@@ -1,0 +1,107 @@
+{
+  "date": "2026-12-04T20:35:19.709Z",
+  "preset": "medium",
+  "viewport": "1920x1080",
+  "race": "20 cars, LODs",
+  "samples": [
+    {
+      "variant": "preset",
+      "spec": "",
+      "frameP50": 23,
+      "frameP95": 49.79999999999927,
+      "fpsP50": 43.47826086956522,
+      "renderMs": 18.21916666660044,
+      "calls": 398
+    },
+    {
+      "variant": "msaa 0 (FXAA)",
+      "spec": "msaa:0",
+      "frameP50": 9.899999999997817,
+      "frameP95": 14.599999999998545,
+      "fpsP50": 101.01010101012328,
+      "renderMs": 5.823055557078785,
+      "calls": 335
+    },
+    {
+      "variant": "bloom off",
+      "spec": "bloom:0,haze:1",
+      "frameP50": 22.899999999997817,
+      "frameP95": 47.5,
+      "fpsP50": 43.66812227074652,
+      "renderMs": 17.043055556880102,
+      "calls": 370
+    },
+    {
+      "variant": "heat haze off",
+      "spec": "haze:0",
+      "frameP50": 21.900000000001455,
+      "frameP95": 46.5,
+      "fpsP50": 45.66210045661797,
+      "renderMs": 15.905833333730698,
+      "calls": 396
+    },
+    {
+      "variant": "motion blur off",
+      "spec": "motionBlur:0",
+      "frameP50": 21.600000000002183,
+      "frameP95": 47.19999999999709,
+      "fpsP50": 46.296296296291615,
+      "renderMs": 15.68472222553359,
+      "calls": 397
+    },
+    {
+      "variant": "preset",
+      "spec": "",
+      "frameP50": 31.100000000002183,
+      "frameP95": 98.09999999999854,
+      "fpsP50": 32.154340836010604,
+      "renderMs": 28.75833333465788,
+      "calls": 366
+    },
+    {
+      "variant": "shadow map 1024",
+      "spec": "shadowMapSize:1024",
+      "frameP50": 36.5,
+      "frameP95": 89.20000000000073,
+      "fpsP50": 27.397260273972602,
+      "renderMs": 30.160833332273697,
+      "calls": 360
+    },
+    {
+      "variant": "shadow far 120",
+      "spec": "shadowFar:120",
+      "frameP50": 40.89999999999782,
+      "frameP95": 77.40000000000146,
+      "fpsP50": 24.44987775061255,
+      "renderMs": 31.03833333220747,
+      "calls": 376
+    },
+    {
+      "variant": "render scale 0.8",
+      "spec": "renderScale:0.8",
+      "frameP50": 28.5,
+      "frameP95": 67.70000000000073,
+      "fpsP50": 35.08771929824562,
+      "renderMs": 22.89666666885217,
+      "calls": 391
+    },
+    {
+      "variant": "msaa 2",
+      "spec": "msaa:2",
+      "frameP50": 24.099999999998545,
+      "frameP95": 43.19999999999709,
+      "fpsP50": 41.49377593361246,
+      "renderMs": 16.716944444841808,
+      "calls": 397
+    },
+    {
+      "variant": "preset",
+      "spec": "",
+      "frameP50": 40,
+      "frameP95": 86.59999999999854,
+      "fpsP50": 25,
+      "renderMs": 31.264722222089766,
+      "calls": 383
+    }
+  ]
+}

@@ -1,0 +1,606 @@
+import * as THREE from 'three';
+import './ui/hud.css';
+import { InputController } from './input/input';
+import { CameraRig } from './render/cameras';
+import { CarView } from './render/carView';
+import { CarEffects } from './render/effects';
+import { ContactShadows } from './render/contactShadows';
+import { RacingLineView } from './render/racingLineView';
+import { LINE_MODES, loadLineMode, saveLineMode } from './render/racingLineModel';
+import { CAMERA_LABEL } from './render/cameras';
+import { driverEye, exhaustOutlet } from './render/car/agp26Model';
+import { SceneRig, specOverrides, type QualityPreset } from './render/scene';
+import { DynamicResolution } from './render/dynamicResolution';
+import { TrackView } from './render/trackView';
+import { createCommand } from './sim/commands';
+import { createDefaultSimulation, RACE_TRACKS, trackName } from './sim/factory';
+import { currentTrack, isComplete, newChampionship, recordRound, type Championship } from './sim/race/championship';
+import { loadChampionship, readTrack, saveChampionship, switchTrack, takePendingStart } from './ui/trackChoice';
+import { showPhonePanel } from './input/hostedPhone';
+import { FixedStepLoop } from './sim/loop';
+import { TestDriver } from './sim/testDriver';
+import { createSnapshot, interpolateSnapshot } from './sim/world';
+import { Hud } from './ui/hud';
+import { TelemetryOverlay } from './ui/telemetryOverlay';
+import { estimateGrip } from './sim/gripEstimate';
+import { AssistsMenu, LEVEL_SHORT, loadAssists } from './ui/assistsMenu';
+import visuals from './content/visuals.json';
+import { AudioEngine } from './audio/audioEngine';
+import type { ListenerMode } from './audio/soundModel';
+import { Race } from './sim/race/race';
+import { AI_DRIVERS, PLAYER_DRIVER, TEAMS, type Driver } from './sim/race/roster';
+import { entrants, gridOrder, qualifying, type QualiResult, type WeekendSettings } from './sim/race/weekend';
+import { MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable } from './ui/raceUi';
+import { AUTO_FLAG_KEY, AutoQualityProbe, QUALITY_KEY, needsAutoQuality } from './ui/autoQuality';
+import type { VehicleSnapshot } from './sim/world';
+
+type Mode = 'menu' | 'practice' | 'qualifying' | 'race';
+/** Timed laps allowed in qualifying. */
+const QUALI_LAPS = 3;
+
+const PRESET_ORDER: QualityPreset[] = ['low', 'medium', 'high'];
+
+function readQuality(): QualityPreset {
+  const fromUrl = new URLSearchParams(location.search).get('quality');
+  if (fromUrl && (PRESET_ORDER as string[]).includes(fromUrl)) return fromUrl as QualityPreset;
+  try {
+    const v = localStorage.getItem(QUALITY_KEY);
+    if (v && (PRESET_ORDER as string[]).includes(v)) return v as QualityPreset;
+  } catch { /* storage unavailable */ }
+  return 'medium';
+}
+
+function boot(): void {
+  const assists = loadAssists(); // shared, mutated in place by the menu; the sim reads it every step
+  const trackId = readTrack(); // ?track= or the stored choice; changing track reloads the page
+  const sim = createDefaultSimulation(assists, { hz: 500, telemetryHz: 100, telemetrySeconds: 600 }, undefined, trackId);
+  const sub = document.querySelector('.hud-top-left .sub');
+  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} · DEVELOPMENT BUILD`;
+  const params = sim.vehicle.p;
+  const quality = readQuality();
+
+  const rig = new SceneRig(document.getElementById('game') as HTMLElement, quality, specOverrides(location.search));
+  // Dynamic resolution (all presets): trims the render resolution while below ~57 FPS. ?dynres=0 turns it off.
+  const dynres = new URLSearchParams(location.search).get('dynres') === '0' ? null : new DynamicResolution((s) => rig.setDynamicScale(s));
+  const aniso = Math.min(8, rig.maxAnisotropy);
+  rig.scene.add(new TrackView(sim.track, aniso).group);
+  const car = new CarView(params, aniso);
+  car.mergeShadows(); // a few shadow casters instead of ~65 per cascade (see CarView.mergeShadows)
+  rig.scene.add(car.root);
+  // Soft contact shadow under every car (one instanced draw); AI roots are added as they are created.
+  const contactShadows = new ContactShadows(params, 24), shadowRoots: THREE.Object3D[] = [car.root];
+  rig.scene.add(contactShadows.mesh);
+  const racingLine = new RacingLineView(sim.track, params, loadLineMode(), aniso);
+  rig.scene.add(racingLine.mesh);
+  const effects = new CarEffects(aniso, quality);
+  rig.scene.add(effects.group);
+  const visual = (visuals.cars as Record<string, { glb: string | null }>)[params.id];
+  if (visual?.glb) void car.tryLoadGlb(`${import.meta.env.BASE_URL}${visual.glb}`);
+
+  // Trackside camera poles every ~250 m, outside the barrier.
+  const poles: THREE.Vector3[] = [];
+  for (let s = 0; s < sim.track.length; s += 250) {
+    const p = sim.track.poseAt(s, (s / 250) % 2 ? sim.track.def.barrierOffset + 6 : -(sim.track.def.barrierOffset + 6));
+    poles.push(new THREE.Vector3(p.x, 9.5, -p.y)); // TV platform above the 4.2 m catch fence
+  }
+  const cameras = new CameraRig(rig.camera, poles, driverEye(params));
+  const input = new InputController(params.steering.maxRoadWheelAngle, params.wheelbase, estimateGrip(params));
+  input.settings.steering = assists.steering;
+  const hud = new Hud();
+  const overlay = new TelemetryOverlay(document.body);
+  const loop = new FixedStepLoop(sim.hz, 0.1);
+  const cmd = createCommand();
+  const view = createSnapshot();
+  const help = document.getElementById('help') as HTMLElement;
+  const pausedEl = document.getElementById('paused') as HTMLElement;
+  let paused = false;
+  let menuPausedGame = false;
+  const menu = new AssistsMenu(assists, () => { input.settings.steering = assists.steering; });
+  const toggleMenu = (show: boolean) => {
+    menu.setVisible(show);
+    if (show && !paused) { menuPausedGame = true; setPaused(true); }
+    if (!show && menuPausedGame) { menuPausedGame = false; setPaused(false); }
+  };
+  let autopilot: TestDriver | null = null;
+
+  // Sound: browsers allow audio only after a user gesture, so start (or resume) on one.
+  const audio = new AudioEngine();
+  const startAudio = () => { audio.start().catch((e: unknown) => console.warn('Audio unavailable:', e)); };
+  window.addEventListener('keydown', startAudio);
+  window.addEventListener('pointerdown', startAudio);
+  const carPos = new THREE.Vector3(), camLocal = new THREE.Vector3();
+  let lastListenDist = -1, radialSpeed = 0; // -1: no previous frame (after a teleport or camera switch)
+
+  /** CPU time of the last frame, split (ms). Read by the performance profile (e2e/perf.spec.ts). */
+  const frameCpu = { simMs: 0, renderMs: 0, totalMs: 0, steps: 0 };
+  // First launch: pick the preset from measured frame times (see ui/autoQuality.ts).
+  const autoProbe = needsAutoQuality(location.search) ? new AutoQualityProbe(quality, (p) => {
+    try { localStorage.setItem(QUALITY_KEY, p); localStorage.setItem(AUTO_FLAG_KEY, `${quality}->${p}`); } catch { /* storage unavailable */ }
+    if (p !== quality) { sessionStorage.setItem('apexgp.autoQualityNote', p); location.reload(); }
+  }) : null;
+  try {
+    const note = sessionStorage.getItem('apexgp.autoQualityNote');
+    if (note) { sessionStorage.removeItem('apexgp.autoQualityNote'); setTimeout(() => hud.showFlash(`GRAPHICS SET TO ${note.toUpperCase()} FOR A SMOOTH FRAME RATE · G TO CHANGE`, 4), 500); }
+  } catch { /* storage unavailable */ }
+  // ---------------------------------------------------------------- race weekend
+  let mode: Mode = 'menu';
+  let race: Race | null = null;
+  let weekend: WeekendSettings | null = null;
+  let seed = 1;
+  let qualiFrom = 0;
+  let quali: QualiResult[] | null = null;
+  let lastOrder: number[] = [];
+  let lastPos = 0, posFlashAt = -Infinity;
+  const mainMenu = new MainMenu(trackId);
+  let championship: Championship | null = loadChampionship();
+  /** True while the current weekend is a championship round (its result counts). */
+  let champRound = false;
+  mainMenu.championship = championship; mainMenu.refresh(); // the constructor drew it without one
+  const modal = new Modal();
+  const raceHud = new RaceHud();
+  const aiViews = new Map<string, CarView>();
+  const aiSnap: VehicleSnapshot = createSnapshot();
+  /** Menus and result screens freeze the simulation without showing the pause box. */
+  const blocked = () => mainMenu.visible || modal.visible;
+  const aiView = (d: Driver): CarView => {
+    let v = aiViews.get(d.code);
+    if (!v) {
+      v = new CarView(params, aniso, { template: car, livery: { team: TEAMS[d.team], number: d.number }, cockpit: false, liveryRes: 2048 });
+      rig.scene.add(v.root);
+      if (carLods) v.attachLods(carLods, car.shadowGeometry);
+      aiViews.set(d.code, v);
+      shadowRoots.push(v.root);
+    }
+    return v;
+  };
+  // Opponent levels of detail: simplified once from the player's car, shared by every opponent.
+  let carLods: Awaited<ReturnType<CarView['buildLods']>> | null = null;
+  // ?lod=0 keeps every opponent on the full model (for matched performance comparisons).
+  if (new URLSearchParams(location.search).get('lod') !== '0') car.buildLods().then((l) => { carLods = l; for (const v of aiViews.values()) v.attachLods(l, car.shadowGeometry); })
+    .catch((e: unknown) => console.warn('Car LODs unavailable, opponents use the full model:', e));
+  /** Camera distance (m) beyond which an opponent drops to LOD1 / LOD2. */
+  const LOD_DIST = [22, 70];
+  const hideAiViews = () => { for (const v of aiViews.values()) v.root.visible = false; };
+
+  const setPaused = (requested: boolean) => {
+    paused = requested || rig.contextLost;
+    audio.setPaused(paused || blocked());
+    pausedEl.classList.toggle('show', paused && !menu.visible && !blocked());
+  };
+  // The browser can take the GPU context away (driver reset, memory pressure): pause until it is back.
+  rig.onContextLost = () => {
+    setPaused(true);
+    hud.showFlash('GRAPHICS RESET BY THE BROWSER · RESTORING… (RELOAD THE PAGE IF IT DOES NOT COME BACK)', 30);
+  };
+  rig.onContextRestored = () => hud.showFlash('GRAPHICS RESTORED · PRESS P TO RESUME', 4);
+  window.addEventListener('blur', () => setPaused(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+
+  const afterTeleport = () => {
+    input.reset();
+    loop.reset();
+    cameras.snap();
+    rig.resetMotion();
+    lastListenDist = -1;
+    effects.reset();
+  };
+
+  const showMenu = () => {
+    race = null; mode = 'menu';
+    modal.hide();
+    raceHud.hideAll();
+    hideAiViews();
+    sim.resetToGrid();
+    afterTeleport();
+    mainMenu.setVisible(true);
+    setPaused(false);
+  };
+
+  const startPractice = () => {
+    race = null; mode = 'practice';
+    mainMenu.setVisible(false); modal.hide();
+    raceHud.hideAll();
+    hideAiViews();
+    sim.resetToGrid();
+    afterTeleport();
+    setPaused(false);
+    hud.showFlash('PRACTICE · R = RESET TO GRID · ESC = MENU', 2.5);
+  };
+
+  const startRace = (w: WeekendSettings, order: number[]) => {
+    mainMenu.setVisible(false); modal.hide();
+    hideAiViews();
+    const drivers = entrants(w.opponents);
+    lastOrder = order;
+    race = new Race({ laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId }, sim);
+    for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
+    mode = 'race';
+    lastPos = race.player.position;
+    race.onEvent = (e) => {
+      if (!race) return;
+      if (e.type === 'lightsOut') hud.showFlash('LIGHTS OUT · GO!', 1.5);
+      else if (e.type === 'chequered') hud.showFlash(e.car.isPlayer ? 'CHEQUERED FLAG · YOU WIN!' : `CHEQUERED FLAG · ${e.car.driver.name.toUpperCase()} WINS`, 3);
+      else if (e.type === 'finish' && e.car.isPlayer) showRaceResults();
+      else if (e.type === 'rejoin' && e.car.isPlayer) hud.showFlash('REJOINED', 1.2);
+    };
+    afterTeleport();
+    setPaused(false);
+  };
+
+  const showRaceResults = () => {
+    if (!race || !weekend) return;
+    const r = race;
+    const title = () => r.phase === 'complete' ? 'RACE RESULT' : 'RACE RESULT · PROVISIONAL (cars still finishing)';
+    const actions = [
+      { label: 'Main menu', key: 'Escape', fn: showMenu },
+      { label: 'Restart race', key: 'KeyR', fn: () => { if (weekend) startRace(weekend, lastOrder); } },
+    ];
+    // A championship round: the result counts once the player moves on (the provisional order if
+    // cars are still finishing).
+    if (champRound) actions.push({ label: 'Championship standings ⏎', key: 'Enter', fn: () => finishChampionshipRound(r) });
+    modal.show(title(), raceTable(r.classification(), r.config.laps), actions);
+    const tick = () => {
+      if (race !== r || !modal.visible) return;
+      modal.setBody(raceTable(r.classification(), r.config.laps));
+      const h = modal.el.querySelector('h2'); if (h) h.textContent = title();
+      if (r.phase !== 'complete') setTimeout(tick, 500);
+    };
+    setTimeout(tick, 500);
+  };
+
+  const startQualifying = (w: WeekendSettings) => {
+    race = null; mode = 'qualifying';
+    mainMenu.setVisible(false); modal.hide();
+    raceHud.hideAll();
+    hideAiViews();
+    // Out lap: start 600 m before the grid so the first timed lap begins at speed.
+    sim.placeAt(-sim.track.def.gridOffset - 600, 0, true);
+    qualiFrom = sim.timing.completedLaps.length;
+    afterTeleport();
+    setPaused(false);
+    weekend = w;
+    hud.showFlash(`QUALIFYING · OUT LAP · ${QUALI_LAPS} TIMED LAPS`, 2.5);
+  };
+
+  const qualiBest = () => {
+    let b = Number.NaN;
+    for (const l of sim.timing.completedLaps.slice(qualiFrom)) if (l.valid && !(l.time >= b)) b = l.time;
+    return b;
+  };
+
+  const endQualifying = () => {
+    if (!weekend) return;
+    const w = weekend;
+    quali = qualifying(entrants(w.opponents), w.difficulty, seed, qualiBest(), trackId);
+    const order = gridOrder('qualifying', entrants(w.opponents), w.difficulty, seed, quali);
+    const me = quali.findIndex((q) => q.entry === 0) + 1;
+    modal.show(`QUALIFYING RESULT · YOU ARE P${me}`, qualiTable(quali) + '<p>Your time is your best valid lap. AI times come from their measured lap pace at this difficulty.</p>', [
+      { label: 'Main menu', key: 'Escape', fn: showMenu },
+      { label: 'Start race ⏎', key: 'Enter', fn: () => startRace(w, order) },
+    ]);
+  };
+
+  const driverByCode = new Map<string, Driver>([PLAYER_DRIVER, ...AI_DRIVERS].map((d) => [d.code, d]));
+  const nameOf = (code: string) => driverByCode.get(code) ?? { name: code, team: 0 };
+
+  const finishChampionshipRound = (r: Race) => {
+    if (!championship || !champRound) return;
+    champRound = false;
+    championship = recordRound(championship, r.classification().map((row) => ({ code: row.car.driver.code, points: row.points })));
+    saveChampionship(championship);
+    mainMenu.championship = championship; mainMenu.refresh();
+    const c = championship;
+    const done = isComplete(c);
+    const next = currentTrack(c);
+    const me = standingsTable(c, nameOf);
+    modal.show(done ? 'CHAMPIONSHIP · FINAL STANDINGS' : `CHAMPIONSHIP · AFTER ROUND ${c.round} OF ${c.calendar.length}`, me, done ? [
+      { label: 'Main menu', key: 'Escape', fn: () => { championship = null; saveChampionship(null); mainMenu.championship = null; mainMenu.refresh(); showMenu(); } },
+    ] : [
+      { label: 'Main menu', key: 'Escape', fn: showMenu },
+      { label: `Next round: ${trackName(next!)} ⏎`, key: 'Enter', fn: continueChampionship },
+    ]);
+  };
+
+  /** Race the championship's next round: here if it is this circuit, otherwise reload on it. */
+  const continueChampionship = () => {
+    const next = championship && currentTrack(championship);
+    if (!championship || !next) return;
+    if (next !== trackId) { switchTrack(next, 'championship'); return; }
+    startWeekend(championship.settings, true);
+  };
+
+  const startWeekend = (w: WeekendSettings, inChampionship = false) => {
+    champRound = inChampionship;
+    weekend = { ...w };
+    seed = (Date.now() % 100000) + 1;
+    if (w.grid === 'qualifying') startQualifying(weekend);
+    else startRace(weekend, gridOrder(w.grid, entrants(w.opponents), w.difficulty, seed));
+  };
+  mainMenu.onGrandPrix = (w) => startWeekend(w);
+  mainMenu.onTrack = (id) => switchTrack(id);
+  mainMenu.onNewChampionship = (w) => {
+    championship = newChampionship(w, RACE_TRACKS);
+    saveChampionship(championship);
+    mainMenu.championship = championship;
+    continueChampionship();
+  };
+  mainMenu.onContinueChampionship = continueChampionship;
+  // Phone pairing (hosted builds; the local launcher has its own panel): a button in the main and
+  // pause menus, since hosts may cover a corner of the page with their own badge.
+  if (document.getElementById('phone-panel')) {
+    mainMenu.onPhone = showPhonePanel; mainMenu.refresh();
+    const pb = pausedEl.querySelector<HTMLButtonElement>('button[data-pause="phone"]');
+    if (pb) pb.hidden = false;
+  }
+  mainMenu.onCredits = () => {
+    mainMenu.setVisible(false);
+    modal.show('CREDITS', creditsHtml(), [{ label: 'Back', key: 'Escape', fn: () => { modal.hide(); mainMenu.setVisible(true); } }]);
+  };
+  mainMenu.onAbandonChampionship = () => {
+    championship = null; saveChampionship(null);
+    mainMenu.championship = null; mainMenu.refresh();
+  };
+  mainMenu.onPractice = startPractice;
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Enter' && mode === 'qualifying' && !blocked()) { e.preventDefault(); endQualifying(); }
+  });
+  pausedEl.querySelectorAll<HTMLButtonElement>('button[data-pause]').forEach((b) => b.addEventListener('click', () => {
+    const act = b.dataset.pause;
+    if (act === 'resume') setPaused(false);
+    else if (act === 'menu') showMenu();
+    else if (act === 'phone') showPhonePanel();
+    else if (act === 'restart') {
+      if (mode === 'race' && weekend) startRace(weekend, lastOrder);
+      else if (mode === 'qualifying' && weekend) startQualifying(weekend);
+      else startPractice();
+    }
+  }));
+
+  const resetCar = () => {
+    if (race) {
+      if (race.started && !race.rejoin(race.player)) hud.showFlash('CANNOT REJOIN · TRAFFIC', 1.2);
+      else if (race.started) afterTeleport();
+      return;
+    }
+    if (mode === 'qualifying' && weekend) { startQualifying(weekend); return; }
+    sim.resetToGrid();
+    input.reset();
+    loop.reset();
+    cameras.snap();
+    rig.resetMotion();
+    lastListenDist = -1;
+    effects.reset();
+    hud.showFlash('RESET TO GRID');
+  };
+
+  const exportCsv = () => {
+    const blob = new Blob([sim.telemetry.toCSV()], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `apexgp-telemetry-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    hud.showFlash('TELEMETRY CSV EXPORTED');
+  };
+
+  // Debug/test hook (used by Playwright smoke tests and for manual inspection in devtools).
+  (window as unknown as { __apex: unknown }).__apex = {
+    sim,
+    setAutopilot(on: boolean) { autopilot = on ? new TestDriver(sim) : null; },
+    get paused() { return paused; },
+    get race() { return race; },
+    frameCpu,
+    get dynamicScale() { return rig.dynamicScale; },
+    get mode() { return mode; },
+    startPractice,
+    startWeekend,
+    showMenu,
+    setPaused,
+    reset: resetCar,
+    assists,
+    menu,
+    renderer: rig.renderer,
+    rig,
+    audio,
+    effects,
+    /** Inspection camera: world position and look-at target (three.js coords), or null to resume. */
+    lookFrom(pos: [number, number, number] | null, target?: [number, number, number]) { debugView = pos ? { pos, target: target ?? [0, 0, 0] } : null; rig.resetMotion(); },
+  };
+  let debugView: { pos: [number, number, number]; target: [number, number, number] } | null = null;
+
+  // Lock-up hint: with ABS off a held brake KEY is 100 % pedal, which locks the fronts once the
+  // downforce fades (below ~220 km/h), and a locked tyre cannot steer. Say so instead of leaving
+  // the player to guess (2026-12-04 feedback: "cannot brake and turn at the same time").
+  let lockTime = 0, lastLockHint = -Infinity;
+  let lastT = performance.now();
+  const hazeA = new THREE.Vector3(), hazeB = new THREE.Vector3();
+  let fpsAcc = 0, fpsFrames = 0, fps = 0;
+  const frame = (now: number) => {
+    requestAnimationFrame(frame);
+    const cpu0 = performance.now();
+    const frameTime = Math.min(0.25, (now - lastT) / 1000);
+    lastT = now;
+    fpsAcc += frameTime; fpsFrames++;
+    if (autoProbe && !autoProbe.done) autoProbe.frame(frameTime * 1000, !document.hidden);
+    dynres?.frame(frameTime * 1000, !document.hidden);
+    if (fpsAcc > 0.5) { fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; }
+
+    input.beginFrame();
+    const a = input.takeActions();
+    if (a.menu && !blocked()) toggleMenu(!menu.visible);
+    if (a.pause && !blocked()) { if (menu.visible) toggleMenu(false); else setPaused(!paused); }
+    if (a.help) help.classList.toggle('show');
+    if (a.reset && !blocked()) resetCar();
+    if (a.camera) { cameras.cycle(); cameras.snap(); rig.resetMotion(); lastListenDist = -1; }
+    if (a.telemetry) overlay.setVisible(!overlay.visible);
+    if (a.toggleAbs) hud.showFlash(`ANTI-LOCK BRAKES ${LEVEL_SHORT[menu.cycle('abs')]}`);
+    if (a.toggleTc) hud.showFlash(`TRACTION CONTROL ${LEVEL_SHORT[menu.cycle('tractionControl')]}`);
+    if (a.toggleAuto) { menu.setAutoShift(!assists.autoShift); hud.showFlash(`GEARBOX ${assists.autoShift ? 'AUTO' : 'MANUAL (Q/E)'}`); }
+    if (a.toggleAssist) hud.showFlash(`STEERING ASSIST ${LEVEL_SHORT[menu.cycle('steering')]}`);
+    if (a.toggleBraking) hud.showFlash(`BRAKING ASSIST ${LEVEL_SHORT[menu.cycle('braking')]}`);
+    if (a.exportCsv) exportCsv();
+    if (a.racingLine) {
+      racingLine.mode = LINE_MODES[(LINE_MODES.indexOf(racingLine.mode) + 1) % LINE_MODES.length];
+      saveLineMode(racingLine.mode);
+      hud.showFlash(`RACING LINE ${racingLine.mode === 'corners' ? 'CORNERS ONLY' : racingLine.mode.toUpperCase()}`);
+    }
+    if (a.mute) hud.showFlash(audio.toggleMute() ? 'SOUND MUTED' : `SOUND ${Math.round(audio.settings.volume * 100)} %`);
+    if (a.volumeUp || a.volumeDown) hud.showFlash(`SOUND ${Math.round(audio.nudgeVolume(a.volumeUp ? 0.1 : -0.1) * 100)} %`);
+    if (a.quality) {
+      const next = PRESET_ORDER[(PRESET_ORDER.indexOf(quality) + 1) % PRESET_ORDER.length];
+      try { localStorage.setItem(QUALITY_KEY, next); } catch { /* ignore */ }
+      location.reload();
+      return;
+    }
+
+    let alpha = 1;
+    const frozen = paused || blocked();
+    const sim0 = performance.now();
+    if (!frozen) {
+      alpha = loop.advance(frameTime, (dt) => {
+        if (autopilot) autopilot.drive(cmd); else input.sample(dt, sim.vehicle.vx, cmd);
+        sim.driverInput.device = autopilot ? 2 : input.source === 'phone' ? 3 : input.source === 'gamepad' ? 1 : 0;
+        sim.driverInput.keys = !autopilot && input.source === 'keyboard' ? input.keyMask : 0;
+        if (race) race.step(cmd); else sim.step(cmd);
+      });
+    } else {
+      loop.reset();
+    }
+    frameCpu.simMs = performance.now() - sim0;
+    frameCpu.steps = frozen ? 0 : loop.stepsLastFrame;
+    if (race) {
+      for (const c of race.cars) {
+        if (c.isPlayer) continue;
+        const v = aiView(c.driver);
+        interpolateSnapshot(c.sim.prev, c.sim.curr, alpha, aiSnap);
+        v.update(aiSnap);
+        const dx = aiSnap.x - rig.camera.position.x, dz = -aiSnap.y - rig.camera.position.z;
+        const d2 = dx * dx + dz * dz;
+        v.setDetail(d2 < LOD_DIST[0] ** 2 ? 0 : d2 < LOD_DIST[1] ** 2 ? 1 : 2);
+        const cv = c.sim.vehicle;
+        if (!frozen) v.setRearLight(cv.speed > 28 && (cv.brake > 0.05 || cv.throttle < 0.02), frameTime);
+      }
+      if (modal.visible) raceHud.hideAll(); else raceHud.update(race, frameTime);
+      const pos = race.player.position;
+      if (race.started && pos !== lastPos && !race.player.finished && now - posFlashAt > 1200) {
+        hud.showFlash(`P${pos}`, 1);
+        posFlashAt = now;
+        lastPos = pos;
+      }
+    } else if (mode === 'qualifying') {
+      const done = sim.timing.completedLaps.length - qualiFrom;
+      raceHud.quali(done + 1, QUALI_LAPS, qualiBest(), sim.timing.timing);
+      if (done >= QUALI_LAPS && !blocked()) endQualifying();
+    }
+    if (!paused && !autopilot && input.source === 'keyboard' && assists.abs === 'off') {
+      const fw = sim.vehicle.wheels;
+      const locked = sim.vehicle.vx > 8 && Math.min(fw[0].slipRatio, fw[1].slipRatio) < -0.35;
+      lockTime = locked ? lockTime + frameTime : 0;
+      if (lockTime > 0.35 && performance.now() - lastLockHint > 15000) {
+        hud.showFlash('FRONTS LOCKED · ABS OFF · EASE OFF THE BRAKE TO TURN · 1 = ABS', 3);
+        lastLockHint = performance.now();
+      }
+    } else lockTime = 0;
+    interpolateSnapshot(sim.prev, sim.curr, alpha, view);
+    car.update(view);
+    contactShadows.update(shadowRoots);
+    racingLine.update(sim.s, sim.vehicle.speed);
+    car.steeringWheel?.update(view.steerInput, sim.vehicle.rpm / params.engine.limiterRpm, sim.vehicle.gear, sim.vehicle.speed * 3.6, paused ? 0 : frameTime);
+    if (!frozen) effects.update(frameTime, view, sim.vehicle, rig.camera, rig.renderer);
+    if (!paused) {
+      // Camera shake: kerbs and bumps through the suspension, plus a light buffet at high speed.
+      const v = sim.vehicle;
+      let kerb = 0, bump = 0;
+      for (const w of v.wheels) { if (w.surface.surface === 1) kerb += 0.25; bump += Math.abs(w.compressionVel); }
+      const fast = Math.min(1, v.speed / 40);
+      cameras.shake = Math.min(1, kerb * fast * 0.9 + Math.min(0.5, bump * 0.6) + 0.15 * Math.max(0, (v.speed - 50) / 40));
+    } else cameras.shake = 0;
+    cameras.update(view, frameTime);
+    if (debugView) { rig.camera.position.set(...debugView.pos); rig.camera.lookAt(...debugView.target); }
+    if (!paused) {
+      const v = sim.vehicle;
+      car.setRearLight(v.speed > 28 && (v.brake > 0.05 || v.throttle < 0.02), frameTime);
+      if (rig.heatHaze) {
+        // Plume from the exhaust, carried back and rising; strongest on throttle at high revs.
+        const c = Math.cos(view.yaw), sn = Math.sin(view.yaw);
+        const ex = exhaustOutlet(params), len = 1.1 + v.speed * 0.012;
+        hazeA.set(view.x + c * ex.x, ex.y + view.heave, -(view.y + sn * ex.x));
+        hazeB.set(view.x + c * (ex.x - len), ex.y + 0.18, -(view.y + sn * (ex.x - len)));
+        const rpmFrac = Math.min(1, v.rpm / params.engine.limiterRpm);
+        rig.camera.updateMatrixWorld();
+        rig.heatHaze.setPlume(rig.camera, hazeA, hazeB, 1.4 * (0.35 + 0.65 * v.throttle) * (0.5 + 0.5 * rpmFrac), now / 1000);
+      }
+    }
+    rig.render(paused ? 0 : frameTime, car.root);
+    if (!paused) {
+      const v = sim.vehicle;
+      carPos.set(view.x, 0.6, -view.y);
+      const dist = rig.camera.position.distanceTo(carPos);
+      if (lastListenDist >= 0 && frameTime > 0) radialSpeed += ((dist - lastListenDist) / frameTime - radialSpeed) * Math.min(1, frameTime * 12);
+      else radialSpeed = 0;
+      lastListenDist = dist;
+      camLocal.copy(carPos).applyMatrix4(rig.camera.matrixWorldInverse);
+      audio.update({
+        rpm: v.rpm, load: v.throttle * v.tcFactor, shifting: v.shiftTimer > 0, speed: v.speed,
+        wheels: v.wheels.map((w) => ({ phi: w.forces.phi, slipRatio: w.slipRatio, surface: w.surface.surface })),
+        mode: (debugView ? 'trackside' : cameras.mode === 'tvpod' ? 'chase' : cameras.mode) as ListenerMode,
+        distance: dist, radialSpeed: Math.max(-120, Math.min(120, radialSpeed)),
+        pan: Math.atan2(camLocal.x, -camLocal.z) / (Math.PI / 2),
+      }, v.gear, sim.wallHits);
+    }
+    const qualityLabel = rig.dynamicScale < 1 ? `${quality} ${Math.round(rig.dynamicScale * 100)}%` : quality;
+    hud.update(sim, assists, { camera: CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
+    overlay.draw(sim);
+    frameCpu.renderMs = rig.frameStats.cpuMs;
+    frameCpu.totalMs = performance.now() - cpu0;
+  };
+
+  document.getElementById('boot')?.remove();
+  if (new URLSearchParams(location.search).get('mode') === 'practice') startPractice();
+  else if (takePendingStart() === 'championship' && championship && currentTrack(championship) === trackId) {
+    showMenu();
+    startWeekend(championship.settings, true);
+  } else showMenu();
+  hud.showFlash('H = CONTROLS · O = ASSISTS · T = TELEMETRY', 3);
+  requestAnimationFrame(frame);
+}
+
+/** Full-screen message in place of the game (the #boot element), for when it cannot start. */
+function showStartError(title: string, body: string, detail?: string): void {
+  const b = document.getElementById('boot');
+  if (!b) return;
+  b.className = 'boot boot-error';
+  b.replaceChildren();
+  const box = document.createElement('div');
+  const h = document.createElement('h2');
+  h.textContent = title;
+  const p = document.createElement('p');
+  p.textContent = body;
+  box.append(h, p);
+  if (detail) {
+    const d = document.createElement('code');
+    d.textContent = detail;
+    box.append(d);
+  }
+  b.append(box);
+}
+
+function hasWebGL2(): boolean {
+  if (new URLSearchParams(location.search).get('simulate') === 'nowebgl') return false; // to test the message
+  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+}
+
+if (!hasWebGL2()) {
+  showStartError(
+    'Your browser cannot run Apex GP',
+    'The game needs WebGL 2 (3D graphics in the browser). Use a current version of Chrome, Edge, Firefox or Safari, '
+    + 'and make sure hardware acceleration is turned on in the browser settings. On some computers, updating the graphics driver helps.',
+  );
+} else {
+  try {
+    boot();
+  } catch (err) {
+    showStartError('Apex GP could not start', 'Something went wrong while starting the game. Reloading the page often helps.', (err as Error).message);
+    throw err;
+  }
+}

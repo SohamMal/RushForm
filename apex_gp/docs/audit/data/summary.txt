@@ -1,0 +1,94 @@
+TYRE F: Fz0 4000 N  mu 1.88  peak Fy 7520 N (mu 1.880) at alpha 9.69 deg; 50% at 2.02, 90% at 5.24 deg; C_alpha(1deg) 118978 N/rad (2077 N/deg)
+TYRE F: peak Fx 7896 N (mu 1.974) at kappa 0.169
+TYRE F: Fy at 12 deg = 95.7 % of peak
+TYRE F: Fy at 15 deg = 91.3 % of peak
+TYRE F: Fy at 20 deg = 86.5 % of peak
+TYRE F: Fy at 30 deg = 81.9 % of peak
+TYRE R: Fz0 4600 N  mu 1.95  peak Fy 8970 N (mu 1.950) at alpha 8.32 deg; 50% at 1.73, 90% at 4.49 deg; C_alpha(1deg) 162913 N/rad (2843 N/deg)
+TYRE R: peak Fx 9418 N (mu 2.047) at kappa 0.176
+TYRE R: Fy at 12 deg = 92.7 % of peak
+TYRE R: Fy at 15 deg = 88.7 % of peak
+TYRE R: Fy at 20 deg = 84.5 % of peak
+TYRE R: Fy at 30 deg = 81.0 % of peak
+AERO 100 km/h: DF 2174 N (0.28x weight) drag 529 N (15 kW) front load share 0.439  axle capability F 1.10 g-equiv R 1.45  ideal ay 2.55 g
+AERO 200 km/h: DF 8696 N (1.11x weight) drag 2117 N (118 kW) front load share 0.437  axle capability F 1.75 g-equiv R 2.31  ideal ay 4.06 g
+AERO 300 km/h: DF 19566 N (2.49x weight) drag 4764 N (397 kW) front load share 0.436  axle capability F 2.72 g-equiv R 3.58  ideal ay 6.30 g
+BRAKE 100 km/h bias 0.50: axle past peak first: FRONT (pedal F 0.57 R 0.65, Fz front share 0.600); full pedal (ABS off): 20.1 m, peak 2.41 g, locked F 1.43 s R 1.31 s
+BRAKE 100 km/h bias 0.52: axle past peak first: FRONT (pedal F 0.55 R 0.67, Fz front share 0.595); full pedal (ABS off): 20.1 m, peak 2.42 g, locked F 1.43 s R 1.30 s
+BRAKE 100 km/h bias 0.54: axle past peak first: FRONT (pedal F 0.53 R 0.69, Fz front share 0.589); full pedal (ABS off): 20.1 m, peak 2.42 g, locked F 1.44 s R 1.29 s
+BRAKE 100 km/h bias 0.56: axle past peak first: FRONT (pedal F 0.51 R 0.71, Fz front share 0.583); full pedal (ABS off): 20.1 m, peak 2.42 g, locked F 1.44 s R 1.28 s
+BRAKE 100 km/h bias 0.58: axle past peak first: FRONT (pedal F 0.49 R 0.74, Fz front share 0.578); full pedal (ABS off): 20.1 m, peak 2.42 g, locked F 1.44 s R 1.26 s
+BRAKE 100 km/h bias 0.60: axle past peak first: FRONT (pedal F 0.47 R 0.77, Fz front share 0.573); full pedal (ABS off): 20.1 m, peak 2.42 g, locked F 1.44 s R 1.23 s
+BRAKE 100 km/h bias 0.62: axle past peak first: FRONT (pedal F 0.46 R 0.80, Fz front share 0.569); full pedal (ABS off): 20.1 m, peak 2.42 g, locked F 1.44 s R 1.19 s
+BRAKE 100 km/h bias 0.64: axle past peak first: FRONT (pedal F 0.44 R 0.83, Fz front share 0.564); full pedal (ABS off): 20.2 m, peak 2.42 g, locked F 1.44 s R 1.35 s
+BRAKE 100 km/h bias 0.66: axle past peak first: FRONT (pedal F 0.43 R 0.87, Fz front share 0.560); full pedal (ABS off): 20.2 m, peak 2.42 g, locked F 1.44 s R 1.34 s
+BRAKE 200 km/h bias 0.50: axle past peak first: REAR (pedal F 0.73 R 0.66, Fz front share 0.587); full pedal (ABS off): 60.0 m, peak 4.27 g, locked F 2.30 s R 2.27 s
+BRAKE 200 km/h bias 0.52: axle past peak first: REAR (pedal F 0.72 R 0.68, Fz front share 0.589); full pedal (ABS off): 60.1 m, peak 4.13 g, locked F 2.34 s R 2.25 s
+BRAKE 200 km/h bias 0.54: axle past peak first: REAR (pedal F 0.71 R 0.69, Fz front share 0.597); full pedal (ABS off): 60.1 m, peak 4.02 g, locked F 2.36 s R 2.23 s
+BRAKE 200 km/h bias 0.56: axle past peak first: FRONT (pedal F 0.69 R 0.70, Fz front share 0.598); full pedal (ABS off): 60.1 m, peak 3.93 g, locked F 2.37 s R 2.20 s
+BRAKE 200 km/h bias 0.58: axle past peak first: FRONT (pedal F 0.67 R 0.71, Fz front share 0.592); full pedal (ABS off): 60.1 m, peak 3.85 g, locked F 2.38 s R 2.17 s
+BRAKE 200 km/h bias 0.60: axle past peak first: FRONT (pedal F 0.65 R 0.76, Fz front share 0.589); full pedal (ABS off): 60.1 m, peak 3.79 g, locked F 2.39 s R 2.13 s
+BRAKE 200 km/h bias 0.62: axle past peak first: FRONT (pedal F 0.63 R 0.80, Fz front share 0.586); full pedal (ABS off): 60.1 m, peak 3.73 g, locked F 2.39 s R 2.09 s
+BRAKE 200 km/h bias 0.64: axle past peak first: FRONT (pedal F 0.62 R 0.82, Fz front share 0.581); full pedal (ABS off): 60.1 m, peak 3.66 g, locked F 2.40 s R 2.03 s
+BRAKE 200 km/h bias 0.66: axle past peak first: FRONT (pedal F 0.60 R 0.85, Fz front share 0.573); full pedal (ABS off): 60.2 m, peak 3.58 g, locked F 2.40 s R 1.96 s
+BRAKE 300 km/h bias 0.50: axle past peak first: REAR (pedal F 0.92 R 0.85, Fz front share 0.583); full pedal (ABS off): 100.4 m, peak 5.32 g, locked F 2.36 s R 2.56 s
+BRAKE 300 km/h bias 0.52: axle past peak first: REAR (pedal F 0.90 R 0.86, Fz front share 0.586); full pedal (ABS off): 100.3 m, peak 5.35 g, locked F 2.41 s R 2.52 s
+BRAKE 300 km/h bias 0.54: axle past peak first: REAR (pedal F 0.89 R 0.87, Fz front share 0.594); full pedal (ABS off): 100.2 m, peak 5.38 g, locked F 2.45 s R 2.48 s
+BRAKE 300 km/h bias 0.56: axle past peak first: FRONT (pedal F 0.87 R 0.89, Fz front share 0.594); full pedal (ABS off): 100.1 m, peak 5.40 g, locked F 2.50 s R 2.41 s
+BRAKE 300 km/h bias 0.58: axle past peak first: FRONT (pedal F 0.85 R 0.91, Fz front share 0.588); full pedal (ABS off): 100.2 m, peak 5.43 g, locked F 2.56 s R 2.32 s
+BRAKE 300 km/h bias 0.60: axle past peak first: FRONT (pedal F 0.83 R 0.95, Fz front share 0.583); full pedal (ABS off): 100.7 m, peak 5.45 g, locked F 2.62 s R 2.25 s
+BRAKE 300 km/h bias 0.62: axle past peak first: FRONT (pedal F 0.81 R 0.98, Fz front share 0.580); full pedal (ABS off): 101.5 m, peak 5.47 g, locked F 2.69 s R 2.17 s
+BRAKE 300 km/h bias 0.64: axle past peak first: FRONT (pedal F 0.79 R -, Fz front share 0.574); full pedal (ABS off): 102.5 m, peak 5.47 g, locked F 2.76 s R 2.07 s
+BRAKE 300 km/h bias 0.66: axle past peak first: FRONT (pedal F 0.78 R -, Fz front share 0.566); full pedal (ABS off): 103.8 m, peak 5.48 g, locked F 2.83 s R 1.97 s
+TRAIL 120 km/h bias 0.54 pedal 0.4: ay 1.86 g beta -0.9 -> max beta 1.3 deg 
+TRAIL 120 km/h bias 0.54 pedal 0.7: ay 1.86 g beta -0.9 -> max beta 5.5 deg 
+TRAIL 120 km/h bias 0.54 pedal 1: ay 1.86 g beta -0.9 -> max beta 4.4 deg 
+TRAIL 120 km/h bias 0.57 pedal 0.4: ay 1.86 g beta -0.9 -> max beta 1.2 deg 
+TRAIL 120 km/h bias 0.57 pedal 0.7: ay 1.86 g beta -0.9 -> max beta 4.4 deg 
+TRAIL 120 km/h bias 0.57 pedal 1: ay 1.86 g beta -0.9 -> max beta 4.8 deg 
+TRAIL 120 km/h bias 0.60 pedal 0.4: ay 1.86 g beta -0.9 -> max beta 1.2 deg 
+TRAIL 120 km/h bias 0.60 pedal 0.7: ay 1.86 g beta -0.9 -> max beta 1.9 deg 
+TRAIL 120 km/h bias 0.60 pedal 1: ay 1.86 g beta -0.9 -> max beta 4.8 deg 
+TRAIL 120 km/h bias 0.63 pedal 0.4: ay 1.86 g beta -0.9 -> max beta 1.1 deg 
+TRAIL 120 km/h bias 0.63 pedal 0.7: ay 1.86 g beta -0.9 -> max beta 1.1 deg 
+TRAIL 120 km/h bias 0.63 pedal 1: ay 1.86 g beta -0.9 -> max beta 3.9 deg 
+TRAIL 200 km/h bias 0.54 pedal 0.4: ay 2.45 g beta -1.5 -> max beta 3.2 deg 
+TRAIL 200 km/h bias 0.54 pedal 0.7: ay 2.45 g beta -1.5 -> max beta 2.3 deg 
+TRAIL 200 km/h bias 0.54 pedal 1: ay 2.45 g beta -1.5 -> max beta 4.4 deg 
+TRAIL 200 km/h bias 0.57 pedal 0.4: ay 2.45 g beta -1.5 -> max beta 2.6 deg 
+TRAIL 200 km/h bias 0.57 pedal 0.7: ay 2.45 g beta -1.5 -> max beta 2.0 deg 
+TRAIL 200 km/h bias 0.57 pedal 1: ay 2.45 g beta -1.5 -> max beta 7.3 deg 
+TRAIL 200 km/h bias 0.60 pedal 0.4: ay 2.45 g beta -1.5 -> max beta 2.2 deg 
+TRAIL 200 km/h bias 0.60 pedal 0.7: ay 2.45 g beta -1.5 -> max beta 1.9 deg 
+TRAIL 200 km/h bias 0.60 pedal 1: ay 2.45 g beta -1.5 -> max beta 7.8 deg 
+TRAIL 200 km/h bias 0.63 pedal 0.4: ay 2.45 g beta -1.5 -> max beta 2.0 deg 
+TRAIL 200 km/h bias 0.63 pedal 0.7: ay 2.45 g beta -1.5 -> max beta 1.8 deg 
+TRAIL 200 km/h bias 0.63 pedal 1: ay 2.45 g beta -1.5 -> max beta 4.0 deg 
+STEP 100 km/h: road wheel 3.28 deg -> yaw rate 0.392 (neutral 0.442, ratio 0.89), ay 1.11 g, t90 70 ms, overshoot 0.2 %
+RAMP 100 km/h: peak ay 2.27 g at road wheel 9.83 deg (beta -1.5, front alpha 8.1, rear alpha 4.2); no spin (end: ay 2.12 g, beta -1.1, 100 km/h)
+STEP 200 km/h: road wheel 0.82 deg -> yaw rate 0.171 (neutral 0.221, ratio 0.78), ay 0.96 g, t90 58 ms, overshoot 5.1 %
+RAMP 200 km/h: peak ay 3.60 g at road wheel 6.15 deg (beta -3.8, front alpha 8.6, rear alpha 4.9); no spin (end: ay 3.21 g, beta -2.7, 199 km/h)
+STEP 270 km/h: road wheel 0.45 deg -> yaw rate 0.120 (neutral 0.164, ratio 0.73), ay 0.91 g, t90 52 ms, overshoot 7.5 %
+RAMP 270 km/h: peak ay 4.89 g at road wheel 5.03 deg (beta -4.6, front alpha 8.7, rear alpha 5.4); no spin (end: ay 4.24 g, beta -3.1, 262 km/h)
+REPLAY t0 20 (73 km/h, ABS off): position error 0.02 m @0.5 s, 0.07 m @1 s; speed -0.0 km/h; yaw 0.35 deg
+REPLAY t0 20 (73 km/h, ABS medium): position error 0.02 m @0.5 s, 0.07 m @1 s; speed -0.0 km/h; yaw 0.35 deg
+REPLAY t0 60 (196 km/h, ABS off): position error 0.14 m @0.5 s, 0.40 m @1 s; speed 2.2 km/h; yaw -0.45 deg
+REPLAY t0 60 (196 km/h, ABS medium): position error 0.14 m @0.5 s, 0.40 m @1 s; speed 2.2 km/h; yaw -0.43 deg
+REPLAY t0 100 (185 km/h, ABS off): position error 0.10 m @0.5 s, 0.27 m @1 s; speed 2.2 km/h; yaw -0.31 deg
+REPLAY t0 100 (185 km/h, ABS medium): position error 0.10 m @0.5 s, 0.27 m @1 s; speed 2.2 km/h; yaw -0.31 deg
+REPLAY t0 140 (111 km/h, ABS off): position error 0.00 m @0.5 s, 0.01 m @1 s; speed 0.0 km/h; yaw 0.44 deg
+REPLAY t0 140 (111 km/h, ABS medium): position error 0.00 m @0.5 s, 0.01 m @1 s; speed 0.0 km/h; yaw 0.44 deg
+REPLAY t0 180 (314 km/h, ABS off): position error 0.00 m @0.5 s, 0.03 m @1 s; speed 0.0 km/h; yaw 0.00 deg
+REPLAY t0 180 (314 km/h, ABS medium): position error 0.00 m @0.5 s, 0.03 m @1 s; speed 0.0 km/h; yaw 0.00 deg
+REPLAY t0 220 (306 km/h, ABS off): position error 0.00 m @0.5 s, 0.00 m @1 s; speed 0.0 km/h; yaw 0.00 deg
+REPLAY t0 220 (306 km/h, ABS medium): position error 0.00 m @0.5 s, 0.00 m @1 s; speed 0.0 km/h; yaw 0.00 deg
+REPLAY t0 260 (331 km/h, ABS off): position error 0.00 m @0.5 s, 0.00 m @1 s; speed -0.0 km/h; yaw 0.00 deg
+REPLAY t0 260 (331 km/h, ABS medium): position error 0.00 m @0.5 s, 0.00 m @1 s; speed -0.0 km/h; yaw 0.00 deg
+REPLAY t0 300 (135 km/h, ABS off): position error 0.09 m @0.5 s, 0.54 m @1 s; speed 1.5 km/h; yaw -0.27 deg
+REPLAY t0 300 (135 km/h, ABS medium): position error 0.17 m @0.5 s, 0.47 m @1 s; speed 1.4 km/h; yaw -1.68 deg
+REPLAY t0 340 (269 km/h, ABS off): position error 0.01 m @0.5 s, 0.02 m @1 s; speed 0.0 km/h; yaw 0.00 deg
+REPLAY t0 340 (269 km/h, ABS medium): position error 0.01 m @0.5 s, 0.02 m @1 s; speed 0.0 km/h; yaw 0.00 deg
+REPLAY t0 380 (166 km/h, ABS off): position error 0.08 m @0.5 s, 0.29 m @1 s; speed -1.7 km/h; yaw -0.49 deg
+REPLAY t0 380 (166 km/h, ABS medium): position error 0.08 m @0.5 s, 0.29 m @1 s; speed -1.7 km/h; yaw -0.49 deg
+REPLAY t0 420 (321 km/h, ABS off): position error 0.01 m @0.5 s, 0.01 m @1 s; speed -0.0 km/h; yaw -0.00 deg
+REPLAY t0 420 (321 km/h, ABS medium): position error 0.01 m @0.5 s, 0.01 m @1 s; speed -0.0 km/h; yaw -0.00 deg

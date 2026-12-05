@@ -1,0 +1,29 @@
+APEX GP - CREDITS
+=================
+
+Track layouts
+-------------
+The circuit layouts Parco Reale, Valle Alto, Ashby Fields and Sahra International are based on
+the TUMFTM racetrack-database, Technical University of Munich
+(https://github.com/TUMFTM/racetrack-database), licensed under the GNU Lesser General Public
+License v3.0 (LGPL-3.0). Full licence text: LICENSE-LGPL-3.0.txt.
+
+Changes made to the data: smoothed, resampled (every 3rd point), origin moved to the start/finish
+line, constant track width, gravel zones derived from curvature, and no elevation (flat). The
+circuit names in the game are original; no circuit branding is used. The original data is
+available from the repository above.
+
+Kestrel Park (test circuit) is an original layout.
+
+Software
+--------
+three.js (https://threejs.org), MIT licence. Copyright notice and licence: LICENSE-three.txt.
+Parts used: the core library, Sky, cascaded shadow maps, GLTF loader, and the post-processing
+passes (EffectComposer, RenderPass, UnrealBloomPass, OutputPass, FXAAPass).
+
+Everything else
+---------------
+The car (AGP-26) and its liveries, all textures, the circuit dressing (barriers, grandstands,
+crowd, pit buildings, trees, boards), the effects, the sounds (synthesised in real time), the
+teams and drivers, and the game code are original work made for this project. Team, driver and
+sponsor names are invented. No real team, driver, car or circuit branding is used.

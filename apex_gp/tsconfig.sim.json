@@ -1,0 +1,9 @@
+{
+  "//": "Compiles the simulation with NO DOM types. Any accidental use of window/document/three in src/sim fails here.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/sim", "src/content"]
+}

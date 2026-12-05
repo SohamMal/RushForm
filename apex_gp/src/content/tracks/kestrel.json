@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "kestrel-park",
+  "name": "Kestrel Park Test Circuit",
+  "description": "Original fictional test circuit: long main straight, heavy-braking T1, mixed-speed infield, fast sweeper, chicane. Flat (no elevation) in M1.",
+  "controlPoints": [
+    [-250, 0], [0, 0], [200, 0], [380, 0],
+    [520, 12], [600, 70], [618, 170],
+    [600, 260], [535, 310], [455, 312],
+    [390, 335], [345, 400], [300, 470], [225, 500], [160, 478],
+    [128, 415], [70, 365], [-40, 375],
+    [-150, 415], [-260, 430], [-360, 405], [-428, 345],
+    [-445, 268], [-418, 205], [-446, 140], [-468, 75], [-440, 18], [-370, 0]
+  ],
+  "sampleSpacing": 1.0,
+  "width": 13,
+  "kerb": { "width": 1.2, "minCurvature": 0.009, "extend": 12 },
+  "runoffSurface": "grass",
+  "gravelZones": [
+    { "from": 470, "to": 700, "side": "right" },
+    { "from": 1170, "to": 1420, "side": "right" },
+    { "from": 2110, "to": 2200, "side": "right" }
+  ],
+  "barrierOffset": 20,
+  "startFinishS": 250,
+  "sectorS": [950, 1900],
+  "gridOffset": 40
+}

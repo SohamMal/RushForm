@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-04T20:40:59.733Z",
+  "preset": "medium",
+  "viewport": "1920x1080",
+  "race": "20 cars, LODs",
+  "samples": [
+    {
+      "variant": "preset",
+      "spec": "",
+      "frameP50": 41.19999999999709,
+      "frameP95": 80.10000000000218,
+      "fpsP50": 24.27184466019589,
+      "renderMs": 31.292499993575944,
+      "calls": 403
+    },
+    {
+      "variant": "msaa 0 (FXAA)",
+      "spec": "msaa:0",
+      "frameP50": 17,
+      "frameP95": 35.599999999998545,
+      "fpsP50": 58.8235294117647,
+      "renderMs": 11.251111109720336,
+      "calls": 399
+    },
+    {
+      "variant": "depth int",
+      "spec": "depthFloat:0",
+      "frameP50": 40.599999999998545,
+      "frameP95": 85.5,
+      "fpsP50": 24.630541871922066,
+      "renderMs": 30.62388888630602,
+      "calls": 407
+    },
+    {
+      "variant": "preset",
+      "spec": "",
+      "frameP50": 41.10000000000218,
+      "frameP95": 76.5,
+      "fpsP50": 24.33090024330771,
+      "renderMs": 31.414444443914626,
+      "calls": 395
+    },
+    {
+      "variant": "msaa 0 (FXAA)",
+      "spec": "msaa:0",
+      "frameP50": 17,
+      "frameP95": 35.29999999999927,
+      "fpsP50": 58.8235294117647,
+      "renderMs": 11.42972221871217,
+      "calls": 342
+    },
+    {
+      "variant": "depth int",
+      "spec": "depthFloat:0",
+      "frameP50": 40.10000000000218,
+      "frameP95": 85,
+      "fpsP50": 24.93765586034777,
+      "renderMs": 30.848888889617392,
+      "calls": 389
+    },
+    {
+      "variant": "preset",
+      "spec": "",
+      "frameP50": 39.70000000000073,
+      "frameP95": 78.60000000000218,
+      "fpsP50": 25.188916876573845,
+      "renderMs": 29.728888891471758,
+      "calls": 403
+    },
+    {
+      "variant": "msaa 0 (FXAA)",
+      "spec": "msaa:0",
+      "frameP50": 18.100000000002183,
+      "frameP95": 34.599999999998545,
+      "fpsP50": 55.24861878452372,
+      "renderMs": 11.403055556615193,
+      "calls": 401
+    },
+    {
+      "variant": "depth int",
+      "spec": "depthFloat:0",
+      "frameP50": 32.30000000000291,
+      "frameP95": 72.69999999999709,
+      "fpsP50": 30.959752321978634,
+      "renderMs": 26.685277778903643,
+      "calls": 383
+    }
+  ]
+}

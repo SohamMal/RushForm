@@ -1,0 +1,9 @@
+ACCEL  0-100 2.27 s | 0-200 4.45 s | 0-250 6.23 s | 0-300 9.27 | v(70 s) 349.4 km/h (TC on)
+BRAKE  ABS high   | 100->0 21.6 m (1.74 s, peak 2.78 g) | 200->0 59.1 m (2.67 s, peak 4.14 g) | 250->0 78.3 m (2.98 s, peak 4.72 g)
+BRAKE  ABS medium | 100->0 21.4 m (1.69 s, peak 2.74 g) | 200->0 59.0 m (2.61 s, peak 4.25 g) | 250->0 76.5 m (2.88 s, peak 4.95 g)
+BRAKE  ABS low    | 100->0 20.9 m (1.64 s, peak 2.70 g) | 200->0 60.4 m (2.62 s, peak 4.43 g) | 250->0 78.9 m (2.91 s, peak 5.35 g)
+BRAKE  ABS off    | 100->0 20.1 m (1.51 s, peak 2.50 g) | 200->0 60.1 m (2.50 s, peak 4.32 g) | 250->0 80.1 m (2.82 s, peak 5.81 g)
+RAMP   72 km/h: 1.95 g (r/r_neutral@0.5g 0.93) | 126 km/h: 2.55 g (r/r_neutral@0.5g 0.83) | 180 km/h: 3.28 g (r/r_neutral@0.5g 0.76) | 252 km/h: 4.52 g (r/r_neutral@0.5g 0.69)
+SURFACE braking 108->0 km/h: asphalt 24.2 m | kerb 26.4 m | grass 41.4 m | gravel 48.5 m | wet 33.0 m
+LAPS   assists (test driver @0.8 grip): 99.721, 96.786, 96.786 | best sectors 29.050 / 35.386 / 32.349 | vmax 345 km/h | max |ay| 2.84 g | max decel 3.39 g | max |beta| 2.9 deg | wall hits 0
+LAPS   no-assists (test driver @0.8 grip): 99.915, 97.018, 97.036 | best sectors 29.055 / 35.435 / 32.527 | vmax 344 km/h | max |ay| 2.76 g | max decel 3.39 g | max |beta| 2.9 deg | wall hits 0

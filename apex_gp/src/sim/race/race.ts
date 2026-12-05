@@ -1,0 +1,379 @@
+import { AiDriver, type AiSkill, type Neighbour } from '../ai/aiDriver';
+import { aiLineFor } from '../ai/aiLine';
+import { createCommand, type Assists, type DriverCommand } from '../commands';
+import { createDefaultSimulation, type TrackId } from '../factory';
+import { Rng } from '../math/rng';
+import { wrapAngle } from '../math/scalar';
+import { SurfaceId } from '../track/surface';
+import type { Simulation } from '../world';
+import { resolveCarContacts } from './contacts';
+import { PLAYER_DRIVER, skillFor, type Difficulty, type Driver } from './roster';
+
+/**
+ * A race: N cars, each its own Simulation (same car model and physics; the AI only produces
+ * commands), plus the rules around them: grid, start lights, laps, positions, gaps, chequered flag,
+ * classification. Rules live here, never in the vehicle model (TECHNICAL_ARCHITECTURE.md).
+ * Deterministic for a seed and a player command sequence.
+ */
+export type RacePhase = 'grid' | 'lights' | 'racing' | 'chequered' | 'complete';
+
+/** AI driver aids: the same assists a player can choose (they act on inputs/torque, not physics). */
+export const AI_ASSISTS: Assists = { autoShift: true, braking: 'off', abs: 'medium', tractionControl: 'medium', steering: 'off' };
+
+/** Points for 1st..10th. */
+export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1] as const;
+
+/** F1-style grid: one car every 8 m, alternating sides. */
+export const GRID_SPACING = 8;
+export const GRID_LATERAL = 2.6;
+/**
+ * Brake pedal used to hold cars on the grid. Below the auto gearbox's 0.3 "hold brake at rest to
+ * select reverse" threshold, otherwise every held car would engage reverse before the lights go out.
+ */
+export const GRID_HOLD_BRAKE = 0.25;
+
+export interface RaceConfig {
+  laps: number;
+  /** AI drivers in the race (the player is added). */
+  drivers: readonly Driver[];
+  difficulty: Difficulty;
+  /** Starting order as indices into the entry list (0 = player, 1.. = drivers[i-1]). */
+  gridOrder: readonly number[];
+  seed: number;
+  trackId?: TrackId;
+  /** Headless tests: drive the player's car with an AI of this skill. */
+  playerAi?: AiSkill;
+}
+
+export class RaceCar {
+  readonly index: number;
+  readonly driver: Driver;
+  readonly sim: Simulation;
+  readonly ai: AiDriver | null;
+  readonly cmd: DriverCommand = createCommand();
+  readonly gridSlot: number;
+  /** Distance covered from the start line (m); negative on the grid. */
+  dist = 0;
+  /** Distance used for classification (frozen when the car takes the flag). */
+  classDist = 0;
+  finished = false;
+  finishTime = Number.NaN;
+  /** Laps after which this car takes the flag (set when the flag falls). */
+  private targetDist = Infinity;
+  position = 0;
+  stuckTime = 0;
+  rejoins = 0;
+  /** Neighbour list reused every step (no allocation). */
+  readonly neighbours: Neighbour[] = [];
+  /** Number of valid entries in `neighbours` this step. */
+  nCount = 0;
+
+  constructor(index: number, driver: Driver, sim: Simulation, ai: AiDriver | null, gridSlot: number) {
+    this.index = index; this.driver = driver; this.sim = sim; this.ai = ai; this.gridSlot = gridSlot;
+  }
+
+  get isPlayer(): boolean { return this.index === 0; }
+  get lapsDone(): number { return Math.max(0, Math.floor(this.classDist / this.sim.track.length + 1e-9)); }
+
+  /** @internal */ setTarget(d: number): void { this.targetDist = d; }
+  /** @internal */ get target(): number { return this.targetDist; }
+  /** @internal */ beginNeighbours(): void { this.nCount = 0; }
+  /** @internal */ addNeighbour(ds: number, other: Simulation): void {
+    let n = this.neighbours[this.nCount];
+    if (!n) { n = { ds: 0, lateral: 0, speed: 0, accel: 0 }; this.neighbours.push(n); }
+    n.ds = ds; n.lateral = other.lateral; n.speed = other.vehicle.speed; n.accel = other.vehicle.ax;
+    this.nCount++;
+  }
+}
+
+export class Race {
+  readonly config: RaceConfig;
+  readonly cars: RaceCar[];
+  readonly player: RaceCar;
+  readonly length: number;
+  readonly dt: number;
+  phase: RacePhase = 'grid';
+  /** Race clock (s) since the race was created; lights go out at lightsOutTime. */
+  time = 0;
+  /** Number of red lights lit (0..5). */
+  lightsLit = 0;
+  readonly lightsOutTime: number;
+  /** Time at which the race started (lights out), for race time. */
+  flagTime = Number.NaN;
+  winnerTime = Number.NaN;
+  /** Cars ordered by position (updated every step). */
+  order: RaceCar[];
+  /** Time the leader first reached each 5 m bin of race distance (for gaps). */
+  private readonly leaderTrace: Float64Array;
+  private leaderBin = -1;
+  private finishCount = 0;
+  /** Callbacks for presentation (flags, overtakes); never affect the simulation. */
+  onEvent: ((e: RaceEvent) => void) | null = null;
+
+  constructor(config: RaceConfig, playerSim: Simulation) {
+    this.config = config;
+    this.dt = playerSim.dt;
+    const track = playerSim.track;
+    this.length = track.length;
+    const rng = new Rng(config.seed);
+    // Lights: one per second from t = 2 s; out 0.4 .. 2.6 s after the fifth (random, as in F1).
+    this.lightsOutTime = 2 + 5 + rng.range(0.4, 2.6);
+    const line = aiLineFor(track, playerSim.vehicle.p);
+    const entries: Driver[] = [PLAYER_DRIVER, ...config.drivers];
+    const slotOf = new Map<number, number>();
+    config.gridOrder.forEach((e, slot) => slotOf.set(e, slot));
+    this.cars = entries.map((d, i) => {
+      const slot = slotOf.get(i) ?? i;
+      let sim = playerSim;
+      let ai: AiDriver | null = i === 0 && config.playerAi ? new AiDriver(sim, line, config.playerAi, config.seed) : null;
+      if (i > 0) {
+        sim = createDefaultSimulation({ ...AI_ASSISTS }, { hz: playerSim.hz, telemetrySeconds: 1 }, playerSim.vehicle.p, config.trackId);
+        ai = new AiDriver(sim, line, skillFor(d, config.difficulty, config.seed), config.seed * 31 + i);
+      }
+      return new RaceCar(i, d, sim, ai, slot);
+    });
+    this.player = this.cars[0];
+    for (const c of this.cars) this.placeOnGrid(c);
+    this.order = this.cars.slice().sort((a, b) => a.gridSlot - b.gridSlot);
+    this.order.forEach((c, i) => { c.position = i + 1; });
+    const bins = Math.ceil(((config.laps + 1) * this.length) / 5) + 2;
+    this.leaderTrace = new Float64Array(bins).fill(Number.NaN);
+  }
+
+  get totalDistance(): number { return this.config.laps * this.length; }
+  /** Race time since lights out (s), or 0 before. */
+  get raceTime(): number { return Math.max(0, this.time - this.lightsOutTime); }
+  get started(): boolean { return this.phase !== 'grid' && this.phase !== 'lights'; }
+
+  private placeOnGrid(c: RaceCar): void {
+    const track = c.sim.track;
+    const s = -track.def.gridOffset - c.gridSlot * GRID_SPACING;
+    c.sim.placeAt(s, c.gridSlot % 2 === 0 ? GRID_LATERAL : -GRID_LATERAL, true);
+    c.dist = track.deltaS(0, c.sim.s);
+    c.classDist = c.dist;
+    c.ai?.resetState();
+  }
+
+  /** Grid / lights / race clock. */
+  private updatePhase(): void {
+    if (this.phase === 'grid' && this.time >= 2) this.phase = 'lights';
+    if (this.phase === 'lights') {
+      this.lightsLit = Math.min(5, Math.max(0, Math.floor(this.time - 2) + 1));
+      if (this.time >= this.lightsOutTime) {
+        this.lightsLit = 0;
+        this.phase = 'racing';
+        for (const c of this.cars) c.ai?.lightsOut();
+        this.onEvent?.({ type: 'lightsOut' });
+      }
+    }
+  }
+
+  /**
+   * Advance every car one fixed step. playerCmd is the player's input (ignored, i.e. held on the
+   * brakes, until the lights go out).
+   */
+  step(playerCmd: DriverCommand): void {
+    this.time += this.dt;
+    this.updatePhase();
+    const hold = !this.started;
+    this.buildNeighbours();
+    for (const c of this.cars) {
+      if (c.ai) c.ai.drive(c.cmd, c.neighbours, hold, c.nCount);
+      else {
+        c.cmd.steer = playerCmd.steer; c.cmd.shiftUp = playerCmd.shiftUp; c.cmd.shiftDown = playerCmd.shiftDown;
+        c.cmd.throttle = hold ? 0 : playerCmd.throttle;
+        c.cmd.brake = hold ? GRID_HOLD_BRAKE : playerCmd.brake;
+      }
+      const prevS = c.sim.s;
+      c.sim.step(c.cmd);
+      const ds = c.sim.track.deltaS(prevS, c.sim.s);
+      if (Math.abs(ds) < 50) c.dist += ds;
+    }
+    resolveCarContacts(this.cars);
+    if (this.started) {
+      for (const c of this.cars) {
+        this.updateProgress(c);
+        if (c.ai) this.checkStuck(c);
+      }
+    }
+    this.updateOrder();
+  }
+
+  private updateProgress(c: RaceCar): void {
+    if (!c.finished) c.classDist = c.dist;
+    const bin = Math.floor(c.dist / 5);
+    while (bin > this.leaderBin && this.leaderBin + 1 < this.leaderTrace.length) {
+      this.leaderBin++;
+      if (this.leaderBin >= 0) this.leaderTrace[this.leaderBin] = this.time;
+    }
+    if (c.finished) return;
+    if (this.phase === 'racing' && c.dist >= this.totalDistance) {
+      // Chequered flag for the leader. Everyone else finishes at their next line crossing.
+      this.phase = 'chequered';
+      this.flagTime = this.time;
+      for (const o of this.cars) if (o !== c) o.setTarget(Math.min(this.totalDistance, (Math.floor(o.dist / this.length) + 1) * this.length));
+      c.setTarget(this.totalDistance);
+      this.onEvent?.({ type: 'chequered', car: c });
+    }
+    if (c.dist >= c.target) {
+      c.finished = true;
+      c.classDist = c.target;
+      const over = c.dist - c.target, v = Math.max(1, c.sim.vehicle.speed);
+      c.finishTime = this.time - over / v - this.lightsOutTime;
+      if (this.finishCount === 0) this.winnerTime = c.finishTime;
+      this.finishCount++;
+      this.onEvent?.({ type: 'finish', car: c });
+      if (this.finishCount === this.cars.length) { this.phase = 'complete'; this.onEvent?.({ type: 'complete' }); }
+    }
+  }
+
+  /** AI recovery: a car stopped off line or facing the wrong way for a few seconds rejoins. */
+  private checkStuck(c: RaceCar): void {
+    const sim = c.sim, v = sim.vehicle, track = sim.track;
+    const pose = track.poseAt(sim.s, 0);
+    const wrongWay = Math.abs(wrapAngle(v.yaw - pose.heading)) > 1.6;
+    const slow = v.speed < 4;
+    const off = Math.abs(sim.lateral) > track.def.width / 2 + 0.5;
+    if ((slow && (off || wrongWay)) || (wrongWay && v.speed < 15) || (slow && c.stuckTime > 0)) c.stuckTime += this.dt;
+    else c.stuckTime = Math.max(0, c.stuckTime - this.dt);
+    if (c.stuckTime > 3) this.rejoin(c);
+  }
+
+  /**
+   * Put a car back on the track edge at its current distance, at rest and facing the right way
+   * (for a spun or beached car). Waits while another car is close behind on that side.
+   */
+  rejoin(c: RaceCar): boolean {
+    const sim = c.sim, track = sim.track;
+    const halfW = track.def.width / 2;
+    const side = sim.lateral >= 0 ? 1 : -1;
+    const lat = side * (halfW - 1.6);
+    for (const o of this.cars) {
+      if (o === c) continue;
+      const ds = track.deltaS(sim.s, o.sim.s);
+      if (ds > -80 && ds < 12 && Math.abs(o.sim.lateral - lat) < 3.5) return false;
+    }
+    sim.placeAt(sim.s, lat, false);
+    c.stuckTime = 0;
+    c.rejoins++;
+    c.ai?.resetState();
+    this.onEvent?.({ type: 'rejoin', car: c });
+    return true;
+  }
+
+  private buildNeighbours(): void {
+    const cars = this.cars, L = this.length;
+    for (const c of cars) c.beginNeighbours();
+    for (let i = 0; i < cars.length; i++) {
+      const a = cars[i];
+      for (let j = i + 1; j < cars.length; j++) {
+        const b = cars[j];
+        let ds = (b.sim.s - a.sim.s) % L;
+        if (ds > L / 2) ds -= L; else if (ds < -L / 2) ds += L;
+        if (ds > 90 || ds < -90) continue;
+        a.addNeighbour(ds, b.sim);
+        b.addNeighbour(-ds, a.sim);
+      }
+    }
+  }
+
+  private updateOrder(): void {
+    const o = this.order;
+    // Insertion sort: order changes rarely, so this is ~O(n) per step.
+    for (let i = 1; i < o.length; i++) {
+      const c = o[i];
+      let j = i - 1;
+      while (j >= 0 && ahead(c, o[j])) { o[j + 1] = o[j]; j--; }
+      o[j + 1] = c;
+    }
+    for (let i = 0; i < o.length; i++) {
+      const c = o[i];
+      if (c.position !== i + 1) {
+        const before = c.position;
+        c.position = i + 1;
+        if (this.started && before > c.position && this.phase !== 'complete') this.onEvent?.({ type: 'overtake', car: c, position: c.position });
+      }
+    }
+  }
+
+  /** Time behind the leader (s) for a car, or NaN before it is known. */
+  gapToLeader(c: RaceCar): number {
+    if (c.finished && Number.isFinite(this.winnerTime)) return c.finishTime - this.winnerTime;
+    if (c.classDist < 0) return Number.NaN;
+    const f = c.classDist / 5, b = Math.floor(f);
+    const t0 = this.leaderTrace[b], t1 = this.leaderTrace[b + 1];
+    if (!Number.isFinite(t0)) return Number.NaN;
+    // Interpolate inside the 5 m bin so cars close together still get distinct gaps.
+    const t = Number.isFinite(t1) ? t0 + (t1 - t0) * (f - b) : t0;
+    return Math.max(0, this.time - t);
+  }
+
+  /** Whole laps behind the leader. */
+  lapsBehind(c: RaceCar): number {
+    const leader = this.order[0];
+    return Math.max(0, Math.floor((leader.classDist - c.classDist) / this.length + 1e-9));
+  }
+
+  /** Current race lap of a car (1-based, clamped to the race length). */
+  lapOf(c: RaceCar): number { return Math.min(this.config.laps, c.lapsDone + 1); }
+
+  /** Fastest valid lap of the race so far. */
+  fastestLap(): { car: RaceCar; time: number } | null {
+    let best: { car: RaceCar; time: number } | null = null;
+    for (const c of this.cars) {
+      const t = c.sim.timing.bestLap;
+      if (Number.isFinite(t) && (!best || t < best.time)) best = { car: c, time: t };
+    }
+    return best;
+  }
+
+  /** Final (or provisional) classification with points. */
+  classification(): ClassifiedResult[] {
+    const fl = this.fastestLap();
+    return this.order.map((c, i) => ({
+      position: i + 1,
+      car: c,
+      finished: c.finished,
+      laps: c.lapsDone,
+      time: c.finishTime,
+      gap: this.gapToLeader(c),
+      lapsBehind: this.lapsBehind(c),
+      bestLap: c.sim.timing.bestLap,
+      fastest: fl?.car === c,
+      points: i < POINTS.length ? POINTS[i] : 0,
+    }));
+  }
+}
+
+export interface ClassifiedResult {
+  position: number;
+  car: RaceCar;
+  finished: boolean;
+  laps: number;
+  time: number;
+  gap: number;
+  lapsBehind: number;
+  bestLap: number;
+  fastest: boolean;
+  points: number;
+}
+
+export type RaceEvent =
+  | { type: 'lightsOut' }
+  | { type: 'chequered'; car: RaceCar }
+  | { type: 'finish'; car: RaceCar }
+  | { type: 'complete' }
+  | { type: 'rejoin'; car: RaceCar }
+  | { type: 'overtake'; car: RaceCar; position: number };
+
+/** True when a should be classified ahead of b. */
+function ahead(a: RaceCar, b: RaceCar): boolean {
+  if (a.classDist !== b.classDist) return a.classDist > b.classDist;
+  if (a.finished && b.finished) return a.finishTime < b.finishTime;
+  return a.gridSlot < b.gridSlot;
+}
+
+/** Is any wheel of the car on track (for HUD/flags). */
+export function onTrack(c: RaceCar): boolean {
+  return c.sim.vehicle.wheels.some((w) => w.surface.surface === SurfaceId.Asphalt || w.surface.surface === SurfaceId.Kerb);
+}

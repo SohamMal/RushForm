@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apex GP | Racing Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; --lime:#d7ff3f; --panel:rgba(8,13,19,.78); }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#101820; color:#f4f7fa; font-family:Inter,Arial,sans-serif; }
+    #game { position:fixed; inset:0; }
+    canvas { display:block; }
+    .topbar { position:fixed; top:22px; left:26px; right:26px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; }
+    .brand { font:900 27px 'Barlow Condensed',sans-serif; letter-spacing:2px; line-height:1; text-shadow:0 2px 12px #000; }
+    .brand span { color:var(--lime); }
+    .sub { margin-top:5px; font-size:9px; letter-spacing:3px; color:#c3cbd2; font-weight:700; }
+    .session { text-align:right; padding:10px 14px; background:var(--panel); border:1px solid #ffffff20; border-radius:7px; backdrop-filter:blur(10px); }
+    .session b { display:block; font:700 14px 'Barlow Condensed'; letter-spacing:1.5px; }
+    .session small { color:#aeb8c2; font-size:9px; letter-spacing:1.5px; }
+    .hud { position:fixed; left:26px; bottom:24px; display:flex; align-items:flex-end; gap:10px; pointer-events:none; }
+    .speedbox { width:164px; padding:12px 16px 10px; background:var(--panel); border:1px solid #ffffff26; border-radius:8px; backdrop-filter:blur(12px); }
+    .speed { font:900 66px/.85 'Barlow Condensed'; letter-spacing:-2px; }
+    .unit { color:var(--lime); font-size:10px; letter-spacing:2px; font-weight:800; margin-top:7px; }
+    .gearbox { width:66px; height:76px; display:flex; flex-direction:column; justify-content:center; align-items:center; background:var(--panel); border:1px solid #ffffff26; border-radius:8px; }
+    .gear { font:800 40px 'Barlow Condensed'; color:var(--lime); }
+    .gearlabel { font-size:8px; letter-spacing:2px; color:#9eabb6; }
+    .timing { position:fixed; right:26px; bottom:24px; width:210px; padding:13px 15px; background:var(--panel); border:1px solid #ffffff26; border-radius:8px; backdrop-filter:blur(12px); }
+    .timingrow { display:flex; justify-content:space-between; margin:5px 0; font-size:11px; color:#aeb8c2; }
+    .timingrow strong { color:white; font-variant-numeric:tabular-nums; font-size:12px; }
+    .timingrow.best strong { color:var(--lime); }
+    .divider { height:1px; background:#ffffff20; margin:9px 0; }
+    .controls { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); display:flex; gap:13px; padding:9px 13px; background:rgba(8,13,19,.62); border:1px solid #ffffff1c; border-radius:6px; color:#c3ccd4; font-size:9px; white-space:nowrap; backdrop-filter:blur(8px); }
+    kbd { display:inline-block; padding:3px 5px; margin-right:3px; border:1px solid #ffffff45; border-radius:3px; color:#fff; font:700 9px Inter; }
+    .flag { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); padding:12px 20px; border-radius:6px; background:rgba(5,10,15,.82); border:1px solid #d7ff3f80; color:var(--lime); font:800 18px 'Barlow Condensed'; letter-spacing:2px; opacity:0; transition:opacity .25s; pointer-events:none; }
+    .flag.show { opacity:1; }
+    .trackname { position:fixed; top:91px; left:27px; color:#d7e0e6; font-size:9px; letter-spacing:2px; text-shadow:0 2px 6px #000; }
+    .help { position:fixed; top:50%; right:26px; transform:translateY(-50%); padding:9px 11px; color:#c4cdd5; background:rgba(8,13,19,.52); border:1px solid #ffffff20; border-radius:5px; font-size:9px; line-height:1.9; pointer-events:none; }
+    @media(max-width:700px) { .topbar{left:14px;right:14px;top:14px}.hud{left:14px;bottom:14px}.timing{right:14px;bottom:14px;width:160px}.controls{display:none}.help{display:none}.speedbox{width:130px}.speed{font-size:54px}.trackname{left:15px;top:78px} }
+  
+    .speedbox,.gearbox,.timing,.session { background:linear-gradient(120deg,#101c24f5,#11222bce); border-radius:3px; border-top:2px solid var(--lime); }
+    .speed,.gear,.timingrow strong {font-family:Consolas,monospace;font-style:italic;}
+    .help {display:none}
+    .brand {font-style:italic;border-left:5px solid var(--lime);padding-left:10px;}
+    .trackname {background:#10212bd9;padding:7px 10px;border-left:2px solid #d7ff3f;}
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="game"></div>
+  <div class="topbar">
+    <div><div class="brand">APEX <span>GP</span></div><div class="sub">GRAND VALLEY MOTORSPORT</div></div>
+    <div class="session"><b>TIME TRIAL</b><small>SESSION 01 · DRY CONDITIONS</small></div>
+  </div>
+  <div class="trackname">CIRCUIT 01 / GRAND VALLEY</div>
+  <div class="hud">
+    <div class="speedbox"><div class="speed" id="speed">000</div><div class="unit">KM/H</div></div>
+    <div class="gearbox"><div class="gear" id="gear">N</div><div class="gearlabel">GEAR</div></div>
+  </div>
+  <div class="timing">
+    <div class="timingrow"><span>LAP</span><strong id="lap">1 / ∞</strong></div>
+    <div class="timingrow"><span>LAST</span><strong id="last">--:--.---</strong></div>
+    <div class="timingrow best"><span>BEST</span><strong id="best">--:--.---</strong></div>
+    <div class="divider"></div>
+    <div class="timingrow"><span>SESSION</span><strong id="sessionTime">00:00.000</strong></div>
+  </div>
+  <div class="controls">
+    <span><kbd>W</kbd><kbd>↑</kbd> ACCELERATE</span><span><kbd>S</kbd><kbd>↓</kbd> BRAKE</span>
+    <span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>SPACE</kbd> HANDBRAKE</span>
+    <span><kbd>C</kbd> CAMERA</span><span><kbd>R</kbd> RESET</span>
+  </div>
+  <div class="help">W / ↑ &nbsp; THROTTLE<br>S / ↓ &nbsp; BRAKE<br>A / D &nbsp; STEER<br>SPACE &nbsp; HANDBRAKE<br>C &nbsp; CAMERA · R &nbsp; RESET</div>
+  <div class="flag" id="flag">LAP COMPLETE</div>
+  <div id="startup" role="status" style="position:fixed;top:42%;left:10%;right:10%;text-align:center;background:#101820;padding:12px">Loading the circuit...</div>
+  <script type="module">
+    const status = document.getElementById('startup');
+    try {
+      await import('three');
+    } catch (error) {
+      status.textContent = 'Three.js could not load. Check your internet connection and access to cdn.jsdelivr.net, then reload.';
+      throw error;
+    }
+    try {
+      await import('./src/main.js');
+      status.remove();
+    } catch (error) {
+      status.textContent = 'The circuit could not start. ' + error.message;
+      throw error;
+    }
+  </script>
+</body>
+</html>

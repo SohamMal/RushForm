@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101819"><title>Apex GP · Wheel</title><link rel="stylesheet" href="./pad.css"></head>
+<body><header><strong>APEX <i>GP</i></strong><span>Wireless wheel</span></header>
+<main><form id="pair"><h1>Pair your wheel</h1><label for="pin">Enter the six digits shown on the laptop.</label><input id="pin" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off"><button>Connect</button></form>
+<section id="drive" hidden><div class="tools"><button id="center">Enable tilt &amp; centre</button><label>Controller mode <select id="mode"><option value="tilt">Tilt</option><option value="touch">Touch slider</option><option value="xbox">Xbox-style</option></select></label></div>
+<div id="xbox" hidden>
+  <div class="shoulders">
+    <button id="lt" class="trigger" aria-label="Brake intensity"><strong>LT</strong> Brake <span>¼ → Full</span></button>
+    <button id="rt" class="trigger" aria-label="Throttle intensity"><strong>RT</strong> Throttle <span>¼ → Full</span></button>
+  </div>
+  <div class="grips">
+    <div id="stick" aria-label="Steering thumbstick"><span id="cap"></span></div>
+    <div class="faces">
+      <button class="face y" data-action="camera" aria-label="Y camera"><b>Y</b>Camera</button>
+      <button class="face x" data-action="pause" aria-label="X pause"><b>X</b>Pause</button>
+      <button class="face b" data-pedal="brake" aria-label="B brake"><b>B</b>Brake</button>
+      <button class="face a" data-pedal="throttle" aria-label="A accelerate"><b>A</b>Gas</button>
+    </div>
+  </div>
+</div>
+<div class="wheel"><span>Left</span><div class="track"><b id="mark"></b></div><span>Right</span></div>
+<input type="range" id="touch" aria-label="Touch steering" min="-100" max="100" value="0" hidden>
+<div class="pedals"><button id="brake">Brake</button><button id="throttle">Accelerate</button></div></section>
+<p id="status" role="status">Connect both devices to the same Wi-Fi.</p></main><script type="module" src="./pad.js"></script></body></html>

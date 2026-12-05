@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apex GP 2.0</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <div id="game"></div>
+
+  <div class="hud-top-left">
+    <div class="brand">APEX <span>GP</span></div>
+    <div class="sub">PARCO REALE GRAND PRIX CIRCUIT · DEVELOPMENT BUILD</div>
+    <div class="interim">AGP-26 CAR MODEL v0.1 · work in progress</div>
+  </div>
+
+  <div class="hud-top-right">
+    <div id="hud-assists" class="assists"></div>
+    <div id="hud-status" class="status"></div>
+  </div>
+
+  <div class="hud-bottom-left panel">
+    <div class="rpm"><div id="hud-rpm-fill" class="rpm-fill"></div></div>
+    <div id="hud-lights" class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="speed-row">
+      <div><div id="hud-speed" class="speed">0</div><div class="unit">KM/H</div></div>
+      <div class="gear-box"><div id="hud-gear" class="gear">1</div><div id="hud-rpm" class="unit">0</div></div>
+      <div class="pedals"><div class="pedal"><div id="hud-thr" class="fill thr"></div></div><div class="pedal"><div id="hud-brk" class="fill brk"></div></div></div>
+    </div>
+    <div class="steer-track"><div id="hud-steer" class="steer-dot"></div></div>
+  </div>
+
+  <div class="hud-bottom-right panel">
+    <div class="row head"><span id="hud-lap">OUT LAP</span><span id="hud-invalid" class="invalid">INVALID</span></div>
+    <div class="row big"><span>CURRENT</span><strong id="hud-cur">-:--.---</strong></div>
+    <div class="row"><span>DELTA</span><strong id="hud-delta">±-.---</strong></div>
+    <div class="row"><span>LAST</span><strong id="hud-last">-:--.---</strong></div>
+    <div class="row best"><span>BEST</span><strong id="hud-best">-:--.---</strong></div>
+    <div class="sectors"><span>S1 <b id="hud-s1">--.---</b></span><span>S2 <b id="hud-s2">--.---</b></span><span>S3 <b id="hud-s3">--.---</b></span></div>
+  </div>
+
+  <div id="hud-flash" class="flash"></div>
+
+  <div id="help" class="overlay">
+    <h2>Controls</h2>
+    <table>
+      <tr><td>W / ↑</td><td>Throttle</td><td>Gamepad RT</td></tr>
+      <tr><td>S / ↓ / Space</td><td>Brake (hold at rest: reverse)</td><td>Gamepad LT</td></tr>
+      <tr><td>A D / ← →</td><td>Steer</td><td>Left stick</td></tr>
+      <tr><td>E / Q</td><td>Shift up / down</td><td>RB / LB</td></tr>
+      <tr><td>C</td><td>Camera: chase / TV pod / cockpit / trackside</td><td>Y</td></tr>
+      <tr><td>L</td><td>Racing line: off / corners only / full</td><td></td></tr>
+      <tr><td>R</td><td>Practice: reset to grid · Race: rejoin the track</td><td>Back</td></tr>
+      <tr><td>P / Esc</td><td>Pause</td><td>Start</td></tr>
+      <tr><td>T</td><td>Telemetry overlay</td><td></td></tr>
+      <tr><td>X</td><td>Export telemetry CSV</td><td></td></tr>
+      <tr><td>O</td><td>Driving assists menu (presets: Easy / Medium / Pro)</td><td></td></tr>
+      <tr><td>1 2 3 4 5</td><td>Cycle ABS / TC / gearbox / steering assist / braking assist</td><td></td></tr>
+      <tr><td>G</td><td>Graphics preset (reloads)</td><td></td></tr>
+      <tr><td>M / − / =</td><td>Sound: mute / volume down / up</td><td></td></tr>
+      <tr><td>H</td><td>This help</td><td></td></tr>
+    </table>
+    <p>Assists modulate driver inputs and engine/brake torque only. The vehicle physics are the same with assists on or off.</p>
+  </div>
+  <div id="paused" class="overlay small"><h2>PAUSED</h2><p>Press P or Esc to resume · O for driving assists</p><div class="menu-foot"><button data-pause="resume">Resume</button> <button data-pause="restart">Restart</button> <button data-pause="phone" hidden>Phone controller</button> <button data-pause="menu">Main menu</button></div></div>
+  <div id="boot" class="boot">Starting simulation…</div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

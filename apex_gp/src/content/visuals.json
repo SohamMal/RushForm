@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "cars": {
+    "agp26": {
+      "glb": null,
+      "status": "code-authored-v0.1",
+      "note": "Original car authored in code (src/render/car/, docs/CAR_MODEL.md). Set glb to a path under public/ to override it with an authored GLB that has recorded provenance."
+    }
+  }
+}

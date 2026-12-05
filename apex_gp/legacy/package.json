@@ -1,0 +1,9 @@
+{
+  "name": "apex-gp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A browser-based 3D open-wheel racing simulator prototype",
+  "scripts": {
+    "start": "python -m http.server 8000"
+  }
+}

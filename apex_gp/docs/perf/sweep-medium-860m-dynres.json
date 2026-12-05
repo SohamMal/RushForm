@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-04T21:40:49.247Z",
+  "preset": "medium",
+  "viewport": "1920x1080",
+  "race": "20 cars, LODs",
+  "samples": [
+    {
+      "variant": "dynres off",
+      "spec": "&dynres=0",
+      "frameP50": 15.799999999999272,
+      "frameP95": 33.099999999998545,
+      "fpsP50": 63.291139240509246,
+      "renderMs": 11.165277777115504,
+      "calls": 338,
+      "scale": 1
+    },
+    {
+      "variant": "dynres on",
+      "spec": "",
+      "frameP50": 13.599999999998545,
+      "frameP95": 33.599999999998545,
+      "fpsP50": 73.52941176471376,
+      "renderMs": 9.242222220367855,
+      "calls": 406,
+      "scale": 1
+    },
+    {
+      "variant": "dynres off",
+      "spec": "&dynres=0",
+      "frameP50": 15.600000000002183,
+      "frameP95": 34.5,
+      "fpsP50": 64.10256410255514,
+      "renderMs": 11.36027777923478,
+      "calls": 381,
+      "scale": 1
+    },
+    {
+      "variant": "dynres on",
+      "spec": "",
+      "frameP50": 14,
+      "frameP95": 33.20000000000073,
+      "fpsP50": 71.42857142857143,
+      "renderMs": 9.296666670176718,
+      "calls": 336,
+      "scale": 1
+    },
+    {
+      "variant": "dynres off",
+      "spec": "&dynres=0",
+      "frameP50": 15.700000000000728,
+      "frameP95": 34.29999999999927,
+      "fpsP50": 63.694267515920615,
+      "renderMs": 11.479999998211861,
+      "calls": 408,
+      "scale": 1
+    },
+    {
+      "variant": "dynres on",
+      "spec": "",
+      "frameP50": 15.099999999998545,
+      "frameP95": 34,
+      "fpsP50": 66.2251655629203,
+      "renderMs": 10.245555555158191,
+      "calls": 379,
+      "scale": 1
+    }
+  ]
+}
