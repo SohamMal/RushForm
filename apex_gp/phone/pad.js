@@ -1,4 +1,4 @@
-import { gatherDescription, readDescription } from './rtc.js';
+import { RTC_CONFIG, gatherDescription, openSignalSocket, readDescription } from './rtc.js';
 let direct = null;
 const el = id => document.getElementById(id);
 const status = message => { el('status').textContent = message; };
@@ -33,7 +33,8 @@ function resetTilt() {
 el('pair').onsubmit = async event => {
   event.preventDefault();
   try {
-    const response = await fetch('/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:el('pin').value})});
+    const pin = el('pin').value.trim(); const response = await fetch('/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin})});
+    if (response.status === 404 || response.status === 405) { pairWithCode(pin); return; }
     if (!response.ok) { status(({409:'Another phone is connected. Close its page and wait four seconds.',429:'Too many attempts. Try again in a minute.'})[response.status] ?? 'Check the pairing code on the laptop.'); return; }
     key = await response.text(); seq = 0; taps.camera = 0; taps.pause = 0;
     el('pair').hidden = true; el('drive').hidden = false; updateMode();
@@ -161,6 +162,97 @@ async function send() {
 }
 setInterval(send,33);
 
+function attachPeerChannel(peer, onConnected) {
+  peer.ondatachannel = e => {
+    const channel = e.channel;
+    if (channel.label !== 'controls') { channel.close(); return; }
+    direct = channel;
+    const connected = () => {
+      key = 'direct'; seq = 0; taps.camera = 0; taps.pause = 0;
+      el('pair').hidden = true; el('drive').hidden = false; updateMode();
+      onConnected?.();
+    };
+    channel.onopen = connected;
+    if (channel.readyState === 'open') connected();
+    channel.onclose = () => {
+      key=''; release(); el('drive').hidden=true; el('pair').hidden=false;
+      status('Disconnected. Enter a new code or open a fresh link from the game.');
+    };
+  };
+}
+
+let activeSignal = null;
+let activePeer = null;
+
+function pairWithCode(rawCode) {
+  const code = String(rawCode).trim();
+  if (!/^\d{6}$/.test(code)) { status('Enter a valid 6-digit code.'); return; }
+  activeSignal?.close(); activeSignal = null;
+  activePeer?.close(); activePeer = null;
+
+  const hostId = `apexgp-v1-${code}`;
+  const phoneId = `${hostId}-p-${Math.random().toString(36).slice(2, 8)}`;
+  let peer = null;
+  let remoteSet = false;
+  let remoteCandidates = [];
+  status('Connecting to game…');
+
+  const timeout = setTimeout(() => {
+    if (!key && activeSignal === sock) {
+      sock.close();
+      status('No game found with that code. Check the 6-digit code in the game.');
+    }
+  }, 12000);
+
+  const sock = openSignalSocket(phoneId, {
+    onOpen() {
+      if (activeSignal !== sock) return;
+      sock.send('OFFER', hostId, { kind: 'hello' });
+    },
+    async onMessage(msg) {
+      if (activeSignal !== sock || !msg.payload) return;
+      if (msg.type === 'ANSWER' && msg.payload.kind === 'offer' && msg.payload.sdp) {
+        peer?.close();
+        peer = new RTCPeerConnection(RTC_CONFIG);
+        activePeer = peer;
+        remoteSet = false;
+        remoteCandidates = [];
+        attachPeerChannel(peer, () => { clearTimeout(timeout); sock.close(); });
+        peer.onicecandidate = e => {
+          if (e.candidate && activePeer === peer) sock.send('CANDIDATE', hostId, { candidate: e.candidate.toJSON() });
+        };
+        peer.onconnectionstatechange = () => {
+          if (activePeer === peer && peer.connectionState === 'failed') {
+            status('Connection failed. Create a new code in the game and try again.');
+          }
+        };
+        try {
+          await peer.setRemoteDescription(msg.payload.sdp);
+          remoteSet = true;
+          for (const c of remoteCandidates) await peer.addIceCandidate(c);
+          remoteCandidates = [];
+          const answer = await peer.createAnswer();
+          await peer.setLocalDescription(answer);
+          if (activePeer === peer && peer.localDescription) {
+            sock.send('ANSWER', hostId, { kind: 'answer', sdp: peer.localDescription.toJSON() });
+          }
+        } catch {
+          status('Pairing failed. Create a new code in the game and try again.');
+        }
+      } else if (msg.type === 'CANDIDATE' && msg.payload.candidate && peer) {
+        if (remoteSet) peer.addIceCandidate(msg.payload.candidate).catch(() => {});
+        else remoteCandidates.push(msg.payload.candidate);
+      }
+    },
+    onError(reason) {
+      clearTimeout(timeout);
+      if (activeSignal === sock) status(reason || 'Could not reach pairing server.');
+    },
+  });
+  activeSignal = sock;
+  window.addEventListener('pagehide', () => { sock.close(); peer?.close(); }, { once: true });
+}
+
 async function pairDirect(offer) {
   const form = el('pair');
   form.innerHTML = '<h1>Pair your wheel</h1><p>Send this reply back to the laptop, paste it in Phone controller and select Connect phone.</p><textarea readonly aria-label="Pairing reply"></textarea><button type="button">Copy reply</button>';
@@ -170,29 +262,14 @@ async function pairDirect(offer) {
     catch { field.select(); status('Copy the selected reply.'); }
   };
   status('Preparing reply…');
-  const peer = new RTCPeerConnection();
+  const peer = new RTCPeerConnection(RTC_CONFIG);
   window.addEventListener('pagehide', () => peer.close(), {once:true});
-  peer.ondatachannel = e => {
-    const channel = e.channel;
-    if (channel.label !== 'controls') { channel.close(); return; }
-    direct = channel;
-    const connected = () => {
-      key = 'direct'; form.hidden = true; el('drive').hidden = false; updateMode();
-    };
-    channel.onopen = connected;
-    if (channel.readyState === 'open') connected();
-    channel.onclose = () => {
-      key=''; release(); el('drive').hidden=true; form.hidden=false;
-      status('Disconnected. Open a fresh pairing link from the laptop.');
-    };
-  };
+  attachPeerChannel(peer);
   await peer.setRemoteDescription(readDescription(offer,'offer'));
   field.value = await gatherDescription(peer, await peer.createAnswer());
   if (!key) status('Reply ready.');
 }
 const offer = new URLSearchParams(location.hash.slice(1)).get('offer');
-if (offer) pairDirect(offer).catch(() => status('Pairing failed. Open a fresh link on the same Wi-Fi.'));
-else if (location.pathname.endsWith('/phone/pad.html')) {
-  el('pair').hidden = true;
-  status('Open Phone controller in the laptop game and create a pairing link.');
-}
+const codeParam = new URLSearchParams(location.search).get('code');
+if (offer) pairDirect(offer).catch(() => status('Pairing failed. Open a fresh link from the game.'));
+else if (codeParam) { el('pin').value = codeParam; pairWithCode(codeParam); }

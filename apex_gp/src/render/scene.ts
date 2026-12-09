@@ -155,6 +155,8 @@ export class SceneRig {
   readonly preset: QualityPreset;
   private readonly spec: PresetSpec;
   private readonly sunDir: THREE.Vector3;
+  private readonly sky: Sky;
+  private readonly outdoorFog: THREE.Fog;
   private readonly sun: THREE.DirectionalLight | null = null;
   private readonly csm: CSM | null = null;
   private readonly csmMaterials = new WeakSet<THREE.Material>();
@@ -164,6 +166,13 @@ export class SceneRig {
   readonly heatHaze: HeatHazePass | null = null;
   /** Pixel ratio of the preset (device ratio, capped, times the preset's render scale). */
   private basePixelRatio = 1;
+  /** Switch between the dark 3D lobby studio backdrop and the outdoor race sky/fog. */
+  setLobbyMode(active: boolean): void {
+    this.sky.visible = !active;
+    this.scene.background = active ? new THREE.Color(0x07090e) : null;
+    this.scene.fog = active ? new THREE.Fog(0x07090e, 14, 38) : this.outdoorFog;
+  }
+
   /** Dynamic-resolution scale on top of the preset (1 = full; see dynamicResolution.ts). */
   dynamicScale = 1;
 
@@ -229,13 +238,15 @@ export class SceneRig {
         c = mix(c, vec3(${hz.r.toFixed(4)}, ${hz.g.toFixed(4)}, ${hz.b.toFixed(4)}), clamp(hzw * hzw * 0.85 + 0.1, 0.0, 1.0));
         gl_FragColor = vec4( c, 1.0 );`);
     };
+    this.sky = sky;
     this.scene.add(sky);
 
     this.scene.environment = outdoorEnvironment(renderer, this.sunDir);
     this.scene.environmentIntensity = 0.85;
     // Aerial perspective: haze starts close and builds slowly, so the far end of a straight and the
     // distant stands soften (was 300–2200 m: everything up to 300 m equally crisp).
-    this.scene.fog = new THREE.Fog(HAZE, 60, 2000);
+    this.outdoorFog = new THREE.Fog(HAZE, 60, 2000);
+    this.scene.fog = this.outdoorFog;
     this.scene.add(new THREE.HemisphereLight(0xd6e6ff, 0x55623f, 0.25));
 
     if (spec.cascades > 0) {

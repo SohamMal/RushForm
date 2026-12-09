@@ -1,0 +1,25 @@
+#mobile-drive { position: fixed; inset: 0; pointer-events: none; z-index: 9; user-select: none; -webkit-user-select: none; }
+#mobile-drive button, #drive-setup button { pointer-events: auto; touch-action: none; color: white; border: 1px solid #ffffff70; background: #111c24b8; border-radius: 12px; font: 700 15px system-ui,sans-serif; }
+.drive-tools,.drive-arrows,.drive-pedals { position: absolute; display: flex; gap: 8px; align-items: flex-end; }
+.drive-tools { top: max(8px,env(safe-area-inset-top)); right: max(12px,env(safe-area-inset-right)); }
+.drive-tools button { min-height: 44px; padding: 0 12px; }
+.drive-arrows,.drive-pedals { bottom: max(12px,env(safe-area-inset-bottom)); }
+.drive-arrows { left: max(12px,env(safe-area-inset-left)); }
+.drive-pedals { right: max(12px,env(safe-area-inset-right)); }
+.drive-arrows[hidden] { display: none; }
+#mobile-drive [data-key] { width: clamp(49px,9vw,90px); height: clamp(60px,18vh,96px); }
+#mobile-drive [data-key=throttle] { height: clamp(78px,25vh,140px); border-top: 3px solid #cced54; }
+#mobile-drive [data-key=brake] { border-top: 3px solid #ff806a; }
+#mobile-drive button.held { background: #d7ff3f; color: #102020; }
+#drive-setup { color: #edf2f5; background: #121b22; border: 1px solid #67757a; border-radius: 12px; max-width: min(380px,85vw); font-family: system-ui,sans-serif; }
+#drive-setup::backdrop { background: #03090ec9; }
+#drive-setup button { min-height: 48px; padding: 0 12px; margin: 3px; }
+.mobile-drive .mainmenu,.mobile-drive .overlay { max-height: 92dvh; max-width: 94vw; overflow-y: auto; box-sizing: border-box; }
+.mobile-drive .hud-bottom-left { left: 50%; transform: translateX(-50%) scale(.68); transform-origin: center bottom; bottom: 4px; width: auto; }
+.mobile-drive .hud-top-left,.mobile-drive .hud-top-right,.mobile-drive .tower,.mobile-drive .hud-bottom-right { display: none; }
+.mobile-drive .race-head,.mobile-drive .quali-panel { left: 10px; top: 8px; right: auto; font-size: 16px; }
+@media (orientation: portrait) { .mobile-drive .hud-bottom-left { bottom: 112px; } }
+.mobile-drive:has(#mobile-drive:not([hidden])):not(:has(.race-head.show,.quali-panel.show)) .hud-bottom-right {
+  display: block; top: max(8px,env(safe-area-inset-top)); left: max(12px,env(safe-area-inset-left)); bottom: auto; right: auto; width: auto; padding: 4px 10px;
+}
+.mobile-drive .hud-bottom-right > :not(.head) { display: none; }

@@ -1,3 +1,4 @@
+import { MobileDrive } from './mobileDrive';
 import type { AssistLevel, DriverCommand } from '../sim/commands';
 import { KeyboardShaper, type DigitalKeys } from './keyboardShaper';
 import type { GripEstimate } from '../sim/gripEstimate';
@@ -40,7 +41,9 @@ export class InputController {
   private readonly pressed = new Set<keyof Actions>();
   private readonly shaper: KeyboardShaper;
   private readonly keys: DigitalKeys = { left: false, right: false, throttle: false, brake: false };
-  source: 'keyboard' | 'gamepad' | 'phone' = 'keyboard';
+  readonly mobile = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches
+    ? new MobileDrive(action => this.pressed.add(action)) : null;
+  source: 'keyboard' | 'gamepad' | 'phone' | 'touch' = 'keyboard';
   private readonly readPhone = openPhoneController(action => this.pressed.add(action));
   private phone: PhoneState | null = null;
   private padShiftUp = false;
@@ -95,6 +98,7 @@ export class InputController {
     this.pad = this.pollGamepad();
     this.phone = this.readPhone?.() ?? null;
     if (this.phone) this.source = 'phone';
+    else if (this.mobile && !this.pad) this.source = 'touch';
     else if (this.source === 'phone') this.source = 'keyboard';
   }
 
@@ -124,12 +128,13 @@ export class InputController {
     }
     const sh = this.shaper;
     sh.steering = this.settings.steering;
-    this.keys.left = this.key('KeyA', 'ArrowLeft');
-    this.keys.right = this.key('KeyD', 'ArrowRight');
-    this.keys.throttle = this.key('KeyW', 'ArrowUp');
-    this.keys.brake = this.key('KeyS', 'ArrowDown', 'Space');
+    const touch = this.mobile?.keys;
+    this.keys.left = !!touch?.left || this.key('KeyA', 'ArrowLeft');
+    this.keys.right = !!touch?.right || this.key('KeyD', 'ArrowRight');
+    this.keys.throttle = !!touch?.throttle || this.key('KeyW', 'ArrowUp');
+    this.keys.brake = !!touch?.brake || this.key('KeyS', 'ArrowDown', 'Space');
     sh.update(dt, speed, this.keys);
-    out.steer = sh.steer;
+    out.steer = this.mobile?.mode === 'tilt' ? this.mobile.steer * sh.steerLimit(Math.abs(speed)) : sh.steer;
     out.throttle = sh.throttle;
     out.brake = sh.brake;
     out.shiftUp = this.key('KeyE', 'ShiftRight') || this.padShiftUp;

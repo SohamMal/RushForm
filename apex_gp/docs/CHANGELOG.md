@@ -1,5 +1,31 @@
 # Changelog
 
+## v2.03 - Private multiplayer (local preview)
+
+- Create a two-driver room, choose a circuit and lap count, and share the invite. Both drivers choose names and team liveries.
+- Race ghost cars with floating rival names, live order and distance, a shared countdown, finish times, best laps, and rematches with swapped grid slots.
+- The static package is supplied in `release/apex-gp-v2.03.zip`. Pairing uses the phone controller’s signaling service. To supply a TURN relay, set `VITE_RACE_ICE_ENDPOINT` before building to an HTTPS endpoint returning an `iceServers` array with short-lived credentials. The packaged build uses STUN.
+
+## v2.02 — Direct mobile driving (local preview)
+
+- Play on a touch phone in landscape. Choose left/right steering buttons or calibrated tilt before entering the paddock. Both layouts support simultaneous steering and touch pedals.
+- Use Pause → Driving controls to switch steering or set the tilt centre. The first usable motion sample sets neutral. Sensor interruptions preserve that centre during the session.
+- The standalone package is `release/apex-gp-v2.02.zip`. v2.01 remains the current released version.
+
+## v2.01 — Cross-network phone controller (2026-12-08)
+- **Phone pairing from any network** (`phone/rtc.js`, `src/input/hostedPhone.ts`, `phone/pad.js`, `phone/pad.html`):
+  - Added public STUN servers (`RTC_CONFIG`) to WebRTC peer connections so desktop and phone no longer need to be on the same Wi-Fi.
+  - Added 6-digit code + short link (`?code=XXXXXX`) pairing via PeerJS's public WebSocket signaling (`wss://0.peerjs.com/peerjs`), replacing manual SDP copy-paste as the primary flow while keeping manual `#offer=` pairing under a collapsible fallback.
+  - Updated `pad.html` to accept either `?code=XXXXXX` links or manual 6-digit code entry on static hosts, while preserving `POST /pair` for the local LAN launcher.
+- **Verification:** `npm run check` passed (typecheck, ESLint, 23 test files / 132 tests, production build). Live cross-network pairing on Netlify not yet tested.
+- **Launch & Track Selection UX** (`src/ui/raceUi.ts`, `src/ui/trackMeta.ts`, `src/ui/trackChoice.ts`, `src/ui/hud.css`, `src/main.ts`):
+  - Replaced the flat startup menu with a 3-step flow: **Launch screen** (`Enter Paddock`) → **Mode selection** (`Grand Prix`, `Championship`, `Practice`) → **Track selection**.
+  - Tracks are now labelled by country (**Italy**, **Mexico**, **Great Britain**, **Bahrain**) with circuit subtitles, a 2D SVG circuit map generated from each track's centerline, difficulty rating + meter, length, and corner count.
+  - Selecting a different track and clicking Start reloads onto that track and launches the chosen session automatically.
+- **3D Lobby Showroom** (`src/render/lobbyView.ts`, `src/render/scene.ts`, `src/main.ts`):
+  - Track, outdoor sky, and HUD car are hidden while in the lobby menus, and shown only when entering Qualifying, Race, or Practice.
+  - Added a 3-car angled studio showroom with dark reflective floor, studio rim lighting, animated kinetic speed-streak backdrop shader, and slow camera drift.
+
 ## Graphics phase 5: car materials, first pass (2026-12-05)
 - **Paint** (`car/materials.ts`): metalness 0.35 → 0.12, roughness 0.38 → 0.32, clear-coat roughness 0.05 → 0.04. The base is a dielectric colour under a hard clear coat, so the colour reads deeper and the coat carries the sharp reflections.
 - **Tyres:** rubber 0x161719 → 0x1f2023, roughness 0.92 → 0.88. Slicks now read dark grey rather than black.

@@ -4,6 +4,8 @@ import { GRID_MODES, LAP_CHOICES, OPPONENT_CHOICES, sanitizeWeekend, type GridMo
 import { formatLap } from './hud';
 import { RACE_TRACKS, trackName, type TrackId } from '../sim/factory';
 import { currentTrack, isComplete, standings, type Championship } from '../sim/race/championship';
+import type { PendingStart } from './trackChoice';
+import { TRACK_META, trackLengthKm, trackMapSvg } from './trackMeta';
 
 /**
  * Race-weekend screens and HUD: main menu, qualifying panel and results, race tower, start lights,
@@ -38,17 +40,22 @@ const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium',
 /** Track name without the generic suffix, for buttons ("Parco Reale", "Ashby Fields"). */
 export const shortTrackName = (id: TrackId): string => trackName(id).replace(/\s+(Grand Prix |International )?Circuit$/i, '');
 
-/** Main menu: circuit, Grand Prix settings, championship, or practice. */
+export type MenuScreen = 'launch' | 'mode' | 'track';
+
+/** Main menu: 3-step launch screen -> mode selection -> track & weekend setup. */
 export class MainMenu {
   readonly el = h('div', 'overlay menu mainmenu');
   settings: WeekendSettings;
   visible = false;
+  screen: MenuScreen = 'launch';
+  pendingMode: PendingStart = 'grandprix';
+  selectedTrack: TrackId;
   /** Championship in progress (shown with Continue / Abandon); set by the game. */
   championship: Championship | null = null;
   onGrandPrix: (w: WeekendSettings) => void = () => {};
   onPractice: () => void = () => {};
-  /** Another circuit was picked (the game reloads on it). */
-  onTrack: (id: TrackId) => void = () => {};
+  /** Another circuit was picked (the game reloads on it and optionally starts right away). */
+  onTrack: (id: TrackId, then?: PendingStart) => void = () => {};
   onNewChampionship: (w: WeekendSettings) => void = () => {};
   onContinueChampionship: () => void = () => {};
   onAbandonChampionship: () => void = () => {};
@@ -58,36 +65,168 @@ export class MainMenu {
 
   constructor(readonly track: TrackId) {
     this.settings = loadWeekend();
+    this.selectedTrack = track;
     document.body.appendChild(this.el);
     this.render();
     window.addEventListener('keydown', (e) => {
       if (!this.visible) return;
-      // Typing in a form field (e.g. the phone pairing panel) must not start a race.
+      // Typing in a form field (e.g. the phone pairing panel) must not trigger menu shortcuts.
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
-      if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); this.start(); }
+      if (e.code === 'Enter') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (this.screen === 'launch') this.go('mode');
+        else if (this.screen === 'track') this.launchSelected();
+      } else if (e.code === 'Escape' && this.screen !== 'launch') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.go(this.screen === 'track' ? 'mode' : 'launch');
+      }
     }, true);
   }
 
-  private start(): void { saveWeekend(this.settings); this.onGrandPrix(this.settings); }
+  private go(screen: MenuScreen): void {
+    this.screen = screen;
+    this.render();
+  }
+
+  private launchSelected(): void {
+    saveWeekend(this.settings);
+    if (this.pendingMode === 'championship') {
+      if (this.championship && !isComplete(this.championship) && !confirm('Start a new championship? The one in progress will be lost.')) return;
+      this.onNewChampionship(this.settings);
+      return;
+    }
+    if (this.selectedTrack !== this.track) {
+      this.onTrack(this.selectedTrack, this.pendingMode);
+      return;
+    }
+    if (this.pendingMode === 'practice') this.onPractice();
+    else this.onGrandPrix(this.settings);
+  }
 
   private render(): void {
+    if (this.screen === 'launch') { this.renderLaunch(); return; }
+    if (this.screen === 'mode') { this.renderMode(); return; }
+    this.renderTrack();
+  }
+
+  private renderLaunch(): void {
+    this.el.innerHTML = `
+      <div class="mm-launch">
+        <div class="mm-badge">SEASON 2026 · v2.03</div>
+        <div class="mm-brand mm-hero">APEX <span>GP</span></div>
+        <p class="mm-tagline">500 Hz open-wheel racing simulator</p>
+        <div class="mm-launch-actions">
+          <button data-act="enter" class="primary mm-enter">Enter Paddock ⏎</button>
+          <div class="mm-launch-sub">
+            ${this.onPhone ? '<button data-act="phone">Phone controller</button>' : ''}
+            <button data-act="duel">Multiplayer</button><button data-act="credits">Credits</button>
+          </div>
+        </div>
+      </div>`;
+    this.el.querySelector('[data-act="enter"]')?.addEventListener('click', () => this.go('mode'));
+    this.el.querySelector('[data-act="phone"]')?.addEventListener('click', () => this.onPhone?.());
+    this.el.querySelector('[data-act="duel"]')?.addEventListener('click', () => location.assign(new URLSearchParams(location.search).get('transport') === 'local' ? '?duel=new&transport=local' : '?duel=new'));
+    this.el.querySelector('[data-act="credits"]')?.addEventListener('click', () => this.onCredits());
+  }
+
+  private renderMode(): void {
+    this.el.innerHTML = `
+      <div class="mm-head">
+        <button class="mm-back" data-act="back">← Back</button>
+        <div class="mm-step">STEP 1 OF 2 · SELECT MODE</div>
+      </div>
+      ${this.championshipPanel()}
+      <div class="mm-modes">
+        <button class="mm-mode-card" data-mode="grandprix">
+          <span class="mm-mode-tag">RACE WEEKEND</span>
+          <strong>Grand Prix</strong>
+          <small>Qualifying, grid start &amp; full race against up to 19 AI cars.</small>
+        </button>
+        <button class="mm-mode-card" data-mode="championship">
+          <span class="mm-mode-tag">${RACE_TRACKS.length} ROUNDS</span>
+          <strong>Championship</strong>
+          <small>World tour across Italy, Mexico, Great Britain &amp; Bahrain.</small>
+        </button>
+        <button class="mm-mode-card" data-mode="practice">
+          <span class="mm-mode-tag">FREE DRIVE</span>
+          <strong>Practice</strong>
+          <small>Solo track session to learn braking points and lines.</small>
+        </button>
+      </div>
+      <div class="menu-foot">
+        <button data-act="duel">Multiplayer</button><button data-act="credits">Credits</button>
+        ${this.onPhone ? '<button data-act="phone">Phone controller</button>' : ''}
+      </div>`;
+    this.el.querySelector('[data-act="back"]')?.addEventListener('click', () => this.go('launch'));
+    this.el.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+      this.pendingMode = b.dataset.mode as PendingStart;
+      this.go('track');
+    }));
+    this.el.querySelector('[data-act="duel"]')?.addEventListener('click', () => location.assign(new URLSearchParams(location.search).get('transport') === 'local' ? '?duel=new&transport=local' : '?duel=new'));
+    this.el.querySelector('[data-act="credits"]')?.addEventListener('click', () => this.onCredits());
+    this.el.querySelector('[data-act="phone"]')?.addEventListener('click', () => this.onPhone?.());
+    this.el.querySelector('[data-act="champ-continue"]')?.addEventListener('click', () => this.onContinueChampionship());
+    this.el.querySelector('[data-act="champ-abandon"]')?.addEventListener('click', () => {
+      if (confirm('Abandon the championship in progress?')) this.onAbandonChampionship();
+    });
+  }
+
+  private renderTrack(): void {
     const w = this.settings;
+    const meta = TRACK_META[this.selectedTrack];
+    const modeTitle = this.pendingMode === 'practice' ? 'PRACTICE' : this.pendingMode === 'championship' ? 'CHAMPIONSHIP' : 'GRAND PRIX';
+    const startLabel = this.pendingMode === 'practice' ? 'Start Practice ⏎' : this.pendingMode === 'championship' ? `Start Championship (${RACE_TRACKS.length} rounds) ⏎` : 'Start Grand Prix ⏎';
     const seg = <T extends string | number>(key: keyof WeekendSettings, opts: readonly T[], label: (v: T) => string) =>
       `<div class="seg" data-key="${key}">${opts.map((o) => `<button data-v="${o}" class="${w[key] === o ? 'on' : ''}">${label(o)}</button>`).join('')}</div>`;
+    const bars = [1, 2, 3].map((i) => `<i class="${i <= meta.diffLevel ? 'on' : ''}"></i>`).join('');
+
     this.el.innerHTML = `
-      <div class="mm-brand">APEX <span>GP</span></div>
-      <div class="mm-sub">${esc(trackName(this.track).toUpperCase())}</div>
-      ${this.championshipPanel()}
-      <h2>Grand Prix</h2>
-      <div class="menu-row"><div class="menu-label">Circuit<small>Real layouts under original names; flat (no elevation yet).</small></div><div class="seg" data-track>${RACE_TRACKS.map((id) => `<button data-v="${id}" class="${id === this.track ? 'on' : ''}">${esc(shortTrackName(id))}</button>`).join('')}</div></div>
-      <div class="menu-row"><div class="menu-label">Race distance</div>${seg('laps', LAP_CHOICES, (v) => `${v} laps`)}</div>
-      <div class="menu-row"><div class="menu-label">Opponents<small>All AI cars drive the same car physics as you.</small></div>${seg('opponents', OPPONENT_CHOICES, (v) => String(v))}</div>
-      <div class="menu-row"><div class="menu-label">AI difficulty<small>Changes how close to the grip limit they drive and how consistent they are; never their car.</small></div>${seg('difficulty', DIFFICULTIES, (v) => DIFF_LABEL[v])}</div>
-      <div class="menu-row"><div class="menu-label">Starting grid<small>Qualifying: set your best lap in up to 3 timed laps.</small></div>${seg('grid', GRID_MODES, (v) => GRID_LABEL[v])}</div>
-      <div class="menu-foot"><button data-act="credits">Credits</button> ${this.onPhone ? '<button data-act="phone">Phone controller</button> ' : ''}<button data-act="practice">Practice (free drive)</button> <button data-act="champ">New championship (${RACE_TRACKS.length} rounds)</button> <button data-act="gp" class="primary">Start Grand Prix ⏎</button></div>`;
+      <div class="mm-head">
+        <button class="mm-back" data-act="back">← Back</button>
+        <div class="mm-step">STEP 2 OF 2 · ${modeTitle} · SELECT TRACK</div>
+      </div>
+      <div class="mm-track-layout">
+        <div class="mm-track-list" data-track>
+          ${RACE_TRACKS.map((id) => {
+            const tm = TRACK_META[id];
+            return `<button data-v="${id}" class="mm-track-card ${id === this.selectedTrack ? 'on' : ''}">
+              <div><strong>${esc(tm.country)}</strong><small>${esc(tm.circuit)}</small></div>
+              <span class="mm-diff diff-${tm.difficulty.toLowerCase()}">${tm.difficulty}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        <div class="mm-track-detail">
+          <div class="mm-map-box">${trackMapSvg(this.selectedTrack)}</div>
+          <div class="mm-detail-head">
+            <div><h3>${esc(meta.country)}</h3><small>${esc(meta.circuit)}</small></div>
+            <div class="mm-diff-meter"><span>Difficulty: <b>${meta.difficulty}</b></span><div class="mm-bars">${bars}</div></div>
+          </div>
+          <p class="mm-track-desc">${esc(meta.summary)}</p>
+          <div class="mm-track-stats">
+            <span><b>${trackLengthKm(this.selectedTrack)} km</b> length</span>
+            <span><b>${meta.turns}</b> corners</span>
+            <span>Flat layout</span>
+          </div>
+        </div>
+      </div>
+      ${this.pendingMode === 'practice' ? '' : `
+      <div class="mm-settings">
+        <div class="menu-row"><div class="menu-label">Race distance</div>${seg('laps', LAP_CHOICES, (v) => `${v} laps`)}</div>
+        <div class="menu-row"><div class="menu-label">Opponents<small>All AI cars drive the same car physics as you.</small></div>${seg('opponents', OPPONENT_CHOICES, (v) => String(v))}</div>
+        <div class="menu-row"><div class="menu-label">AI difficulty<small>Pace and consistency only; never their car.</small></div>${seg('difficulty', DIFFICULTIES, (v) => DIFF_LABEL[v])}</div>
+        <div class="menu-row"><div class="menu-label">Starting grid</div>${seg('grid', GRID_MODES, (v) => GRID_LABEL[v])}</div>
+      </div>`}
+      <div class="menu-foot">
+        ${this.onPhone ? '<button data-act="phone">Phone controller</button> ' : ''}
+        <button data-act="start" class="primary">${startLabel}</button>
+      </div>`;
+
+    this.el.querySelector('[data-act="back"]')?.addEventListener('click', () => this.go('mode'));
     this.el.querySelectorAll<HTMLButtonElement>('[data-track] button').forEach((b) => b.addEventListener('click', () => {
-      const id = b.dataset.v as TrackId;
-      if (id !== this.track) this.onTrack(id);
+      this.selectedTrack = b.dataset.v as TrackId;
+      this.render();
     }));
     this.el.querySelectorAll<HTMLElement>('.seg[data-key]').forEach((sg) => {
       const key = sg.dataset.key as keyof WeekendSettings;
@@ -100,19 +239,8 @@ export class MainMenu {
         this.render();
       }));
     });
-    this.el.querySelector('[data-act="gp"]')?.addEventListener('click', () => this.start());
-    this.el.querySelector('[data-act="practice"]')?.addEventListener('click', () => this.onPractice());
-    this.el.querySelector('[data-act="champ"]')?.addEventListener('click', () => {
-      if (this.championship && !isComplete(this.championship) && !confirm('Start a new championship? The one in progress will be lost.')) return;
-      saveWeekend(this.settings);
-      this.onNewChampionship(this.settings);
-    });
-    this.el.querySelector('[data-act="credits"]')?.addEventListener('click', () => this.onCredits());
+    this.el.querySelector('[data-act="start"]')?.addEventListener('click', () => this.launchSelected());
     this.el.querySelector('[data-act="phone"]')?.addEventListener('click', () => this.onPhone?.());
-    this.el.querySelector('[data-act="champ-continue"]')?.addEventListener('click', () => this.onContinueChampionship());
-    this.el.querySelector('[data-act="champ-abandon"]')?.addEventListener('click', () => {
-      if (confirm('Abandon the championship in progress?')) this.onAbandonChampionship();
-    });
   }
 
   private championshipPanel(): string {
@@ -121,12 +249,14 @@ export class MainMenu {
     const next = currentTrack(c) as TrackId;
     const me = standings(c).findIndex((s) => s.code === 'YOU');
     const where = c.round === 0 ? 'not started' : `you are P${me + 1} on ${standings(c)[me]?.points ?? 0} pts`;
-    return `<div class="mm-champ"><div><b>CHAMPIONSHIP · ROUND ${c.round + 1} OF ${c.calendar.length}</b><small>Next: ${esc(trackName(next))} · ${where} · ${c.settings.laps} laps, ${DIFF_LABEL[c.settings.difficulty]}</small></div>
+    return `<div class="mm-champ"><div><b>CHAMPIONSHIP · ROUND ${c.round + 1} OF ${c.calendar.length}</b><small>Next: ${esc(TRACK_META[next].country)} (${esc(TRACK_META[next].circuit)}) · ${where} · ${c.settings.laps} laps</small></div>
       <div><button data-act="champ-abandon">Abandon</button> <button data-act="champ-continue" class="primary">Continue</button></div></div>`;
   }
 
   /** Re-render (after the championship changed). */
   refresh(): void { this.render(); }
+
+  setScreen(screen: MenuScreen): void { this.screen = screen; this.render(); }
 
   setVisible(v: boolean): void { this.visible = v; this.el.classList.toggle('show', v); }
 }

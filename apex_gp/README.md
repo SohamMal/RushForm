@@ -1,9 +1,10 @@
-# Apex GP 2.0
+# Apex GP
+
+**Mobile preview — v2.02.** Open the game on a touch phone, select a steering mode and enter the paddock. Tilt needs HTTPS and motion access. Change mode or re-centre from Pause → Driving controls. The standalone preview is in `release/apex-gp-v2.02/`.
 
 A browser-based open-wheel racing simulator, rebuilt on a deterministic four-wheel vehicle simulation.
 
-**Current build: M1 (credible driving vertical slice)**: one car, one test circuit, four-wheel physics v1, timing and telemetry.
-The car is the original AGP-26 model authored in code (v0.1, work in progress; see `docs/CAR_MODEL.md`). See `docs/MILESTONES.md` for exactly what is and isn't done.
+**Latest release — v2.01** (package version `2.0.1`). Play Grand Prix, Championship, or Practice on four circuits, with optional phone controls. The ready-to-host build is in [release/apex-gp-v2.01](../release/apex-gp-v2.01/). See the [changelog](docs/CHANGELOG.md) for release details.
 
 ## Run it
 

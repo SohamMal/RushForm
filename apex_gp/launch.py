@@ -4,14 +4,15 @@ Build first with `npm run build` (requires Node.js). Players without Node can us
 The legacy prototype is kept in legacy/ and can still be served with legacy/launch.py.
 """
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
+from multiplayer import Handler as MultiplayerHandler
 from pathlib import Path
 import sys
 import webbrowser
 
 
-class Handler(SimpleHTTPRequestHandler):
-    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript",
+class Handler(MultiplayerHandler):
+    extensions_map = {**MultiplayerHandler.extensions_map, ".js": "text/javascript", ".mjs": "text/javascript",
                       ".svg": "image/svg+xml", ".glb": "model/gltf-binary", ".json": "application/json"}
 
     def log_message(self, *_args):
@@ -26,7 +27,7 @@ def main():
         sys.exit(1)
     serve = partial(Handler, directory=str(root))
     with ThreadingHTTPServer(("127.0.0.1", 0), serve) as server:
-        url = f"http://127.0.0.1:{server.server_port}/"
+        url = f"http://127.0.0.1:{server.server_port}/?transport=local"
         print(f"Apex GP 2.0 is serving at {url}\nKeep this window open while playing.", flush=True)
         webbrowser.open(url)
         try:

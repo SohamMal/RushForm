@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { InputController } from '../src/input/input';
 import { createCommand } from '../src/sim/commands';
+import { RTC_CONFIG, openSignalSocket, randomCode } from '../phone/rtc.js';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -47,4 +48,56 @@ it('samples wireless pedals and steering, then clears expired input', () => {
   input.beginFrame(); input.sample(0.002,20,command);
   expect(input.source).toBe('keyboard');
   expect(command).toMatchObject({steer:0,throttle:0,brake:0});
+});
+
+it('configures STUN servers, generates 6-digit codes, and relays signaling messages', () => {
+  expect(RTC_CONFIG.iceServers?.length).toBeGreaterThan(0);
+  for (let i = 0; i < 10; i++) {
+    expect(randomCode()).toMatch(/^\d{6}$/);
+  }
+
+  const sent: string[] = [];
+  let socketInstance: {
+    url: string;
+    readyState: number;
+    onopen?: () => void;
+    onmessage?: (e: { data: string }) => void;
+    onclose?: () => void;
+    send: (data: string) => void;
+    close: () => void;
+  } | null = null;
+
+  class FakeWebSocket {
+    static OPEN = 1;
+    static CONNECTING = 0;
+    readyState = 1;
+    onopen?: () => void;
+    onmessage?: (e: { data: string }) => void;
+    onerror?: () => void;
+    onclose?: () => void;
+    constructor(public url: string) {
+      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      socketInstance = this;
+    }
+    send(data: string) { sent.push(data); }
+    close() { this.readyState = 3; this.onclose?.(); }
+  }
+  vi.stubGlobal('WebSocket', FakeWebSocket);
+
+  const events: string[] = [];
+  const sock = openSignalSocket('apexgp-v1-123456', {
+    onOpen: () => events.push('open'),
+    onMessage: msg => events.push(`msg:${msg.type}:${msg.src}`),
+    onError: err => events.push(`err:${err}`),
+  });
+  expect(socketInstance!.url).toContain('id=apexgp-v1-123456');
+  socketInstance!.onopen?.();
+  socketInstance!.onmessage?.({ data: JSON.stringify({ type: 'OPEN' }) });
+  socketInstance!.onmessage?.({ data: JSON.stringify({ type: 'OFFER', src: 'phone-1', payload: { kind: 'hello' } }) });
+  sock.send('ANSWER', 'phone-1', { kind: 'offer' });
+  socketInstance!.onmessage?.({ data: JSON.stringify({ type: 'ERROR', payload: { msg: 'Missing peer' } }) });
+  sock.close();
+
+  expect(events).toEqual(['open', 'msg:OFFER:phone-1', 'err:Missing peer']);
+  expect(JSON.parse(sent[0])).toEqual({ type: 'ANSWER', dst: 'phone-1', payload: { kind: 'offer' } });
 });

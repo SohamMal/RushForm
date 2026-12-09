@@ -22,8 +22,9 @@ try {
   await desktop.goto(origin+'/?mode=practice&quality=low');
   await desktop.waitForFunction(()=>window.__apex);
   await desktop.getByText('Phone controller',{exact:true}).click();
-  await desktop.getByText('Create pairing link').click();
-  const link = desktop.getByLabel('Phone pairing link');
+  await desktop.getByText('Manual link (offline / fallback)').click();
+  await desktop.getByText('Create manual link').click();
+  const link = desktop.getByLabel('Manual pairing link');
   await expect(link).toHaveValue(/#offer=/);
   await phone.goto(await link.inputValue());
   const reply = phone.getByLabel('Pairing reply');
