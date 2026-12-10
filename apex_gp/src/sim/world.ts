@@ -160,7 +160,7 @@ export class Simulation {
   }
 
   /** Planar impulse response of the four body corners against the barrier lines. */
-  private resolveBarriers(): void {
+  resolveBarriers(): void {
     const v = this.vehicle, p = v.p;
     const off = this.track.def.barrierOffset;
     const hl = p.bodyLength / 2, hw = p.bodyWidth / 2;

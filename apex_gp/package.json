@@ -1,6 +1,6 @@
 {
   "name": "apex-gp",
-  "version": "2.0.3",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "description": "Apex GP 2.0 - browser-based open-wheel racing simulator",

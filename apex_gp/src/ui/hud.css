@@ -170,3 +170,91 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
   .mm-modes { grid-template-columns: 1fr; }
   .mm-track-layout { grid-template-columns: 1fr; }
 }
+
+.lap-timing:not([hidden]) { position:fixed; top:max(8px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:grid; grid-template-columns:repeat(5,auto); gap:3px 12px; align-items:center; padding:5px 10px; font-variant-numeric:tabular-nums; pointer-events:none; }
+.lap-timing .row { display:flex; flex-direction:column; align-items:flex-start; margin:0; font-size:10px; }
+.lap-timing .row strong { font:700 13px Consolas,monospace; }
+.lap-timing .sectors { grid-column:2/-1; grid-row:2; margin:0; padding:0; }
+#rear-view { grid-column:1; grid-row:2; pointer-events:auto; touch-action:none; user-select:none; color:inherit; background:#253239; border:1px solid #627077; border-radius:4px; padding:5px 8px; }
+#rear-view.active { color:#121800; background:#d7ff3f; }
+.mobile-drive .lap-timing:not([hidden]) { top:max(56px,calc(env(safe-area-inset-top) + 50px)); gap:2px 8px; }
+.mobile-drive .lap-timing .sectors,.mobile-drive .lap-timing .row:has(#hud-delta) { display:none; }
+.mobile-drive #rear-view { grid-column:auto; grid-row:1; min-height:44px; }
+
+/* Frame the live showroom between the masthead and the paddock controls. */
+.overlay.menu.mainmenu:has(.mm-launch) {
+  inset: 0; transform: none; box-sizing: border-box;
+  width: 100%; height: 100%; max-width: none; max-height: none;
+  padding: 0; border: 0; border-radius: 0; backdrop-filter: none; box-shadow: none;
+  background: linear-gradient(180deg,#090712 0%,rgba(9,7,18,.93) 15%,transparent 46%,transparent 66%,#090712 100%);
+}
+.mm-launch {
+  min-height: 100%; box-sizing: border-box; text-align: left;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: clamp(15px,3.5vh,42px) 5vw max(18px,4vh);
+}
+.rf-masthead { border-bottom: 1px solid #827d85; padding-bottom: 1.6vh; color: #fff2dc; }
+.rf-wordmark { margin: 0; width: fit-content; font: 1000 italic clamp(38px,min(15vw,19vh),210px)/.99 'Arial Black',system-ui,sans-serif; letter-spacing: -.075em; transform: skewX(-8deg); }
+.rf-wordmark::after { content: ''; display: block; height: clamp(3px,.7vh,8px); background: linear-gradient(90deg,#d4ed00 80%,transparent 80% 82%,#263aff 82% 92%,transparent 92% 94%,#ff6815 94%); }
+.rf-motto { margin: 1.2vh 0 0; font: italic 750 clamp(10px,1.35vw,19px)/1.4 system-ui,sans-serif; text-transform: uppercase; letter-spacing: .34em; }
+.mm-launch-actions { flex-direction: row; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid #827d85; padding-top: 14px; }
+.mm-launch .mm-enter { background: #d4ed00; color: #090712; border-radius: 0; box-shadow: none; font-style: italic; clip-path: polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%); }
+.mm-launch .mm-enter:hover,.mm-launch .mm-enter:focus-visible { background: #fff2dc; }
+.mm-launch-sub button { color: #fff2dc; border-radius: 0; background: #151220; min-height: 40px; }
+
+/* One continuous race poster, with a dedicated uncropped art panel on phones. */
+.overlay.menu.mainmenu:has(.mm-launch) { background: #080710; }
+.mm-launch { isolation: isolate; position: relative; height: 100%; min-height: 300px; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(12px,3vh,36px) 4vw; }
+.rf-studio { position: absolute; inset: 0; z-index: -1; background: #080710 url('/assets/rushform-studio.webp') center 55% / cover no-repeat; }
+.rf-masthead { position: relative; border: 0; }
+.rf-wordmark { font-size: clamp(46px,min(12vw,15vh),160px); line-height: .93; text-shadow: 0 2px 20px #09071470; }
+.rf-masthead .rf-motto { color: #fff2dc; margin: 1.4vh 0 0 .45em; font-size: clamp(10px,1.1vw,17px); }
+.mm-launch-actions { grid-row: 3; border-top: 1px solid #e6dfd280; background: linear-gradient(0deg,#080710e0,transparent); }
+.mm-launch .mm-enter { padding: 16px clamp(20px,3vw,52px); font-size: clamp(15px,1.35vw,22px); }
+@media (max-aspect-ratio: 1/1) {
+  .mm-launch { padding: max(36px,7vh) 5vw max(24px,env(safe-area-inset-bottom)); background: linear-gradient(150deg,#15112c,#080710 46%); }
+  .rf-studio { position: relative; grid-row: 2; margin: 0 -5vw; z-index: 0; background-size: 128% auto; background-color: transparent; mask-image: linear-gradient(transparent,#000 20%,#000 80%,transparent); }
+  .rf-wordmark { font-size: 15vw; }
+  .mm-launch-actions { align-items: stretch; flex-direction: column; }
+  .mm-launch-sub { justify-content: center; }
+}
+
+/* Utility links share a dock on every paddock screen. */
+.mainmenu button:is([data-act="credits"],[data-act="phone"]) {
+  display:inline-flex; align-items:center; justify-content:center; gap:.65em;
+  min-height:44px; padding:4px 10px; border:0; border-radius:0; background:transparent;
+  color:#fff2dc; font:italic 750 13px/1.2 system-ui,sans-serif; text-transform:uppercase;
+  letter-spacing:.045em; text-shadow:0 1px 5px #080710;
+}
+.mainmenu button[data-act="phone"]::before { content:''; width:9px; height:15px; border:1.6px solid #d4ed00; border-bottom-width:3px; border-radius:2px; transform:rotate(9deg); }
+.mainmenu button[data-act="credits"]::before { content:'i'; display:grid; place-items:center; width:14px; height:14px; border:1.5px solid #d4ed00; border-radius:50%; font:italic bold 11px Georgia,serif; color:#d4ed00; }
+.mainmenu button:is([data-act="credits"],[data-act="phone"]):hover { color:#d4ed00; text-decoration:underline; text-underline-offset:4px; }
+.mainmenu button:focus-visible { outline:2px solid #fff2dc; outline-offset:2px; }
+.mm-launch-sub { gap:clamp(8px,2vw,28px); align-items:center; }
+.overlay.menu.mainmenu:has(.rf-section) {
+  inset:0; transform:none; width:100%; height:100%; max-width:none; max-height:none; box-sizing:border-box;
+  overflow:auto; padding:clamp(16px,4vh,48px) max(5vw,calc((100vw - 1120px)/2)); border:0; border-radius:0;
+  background:linear-gradient(110deg,#090813 12%,#0d0b19eb 55%,#100d209e),url('/assets/rushform-studio.webp') center/cover;
+  color:#fff2dc; backdrop-filter:none;
+}
+.rf-signature { font:italic 950 clamp(20px,3vw,38px)/1 system-ui,sans-serif; letter-spacing:-.07em; }
+.mm-head { border-color:#fff2dc55; }
+.mm-back { background:transparent; border:0; min-height:44px; color:#fff2dc; font-style:italic; }
+.mainmenu .rf-section { margin:clamp(14px,4vh,44px) 0 22px; }
+.mainmenu .rf-section h2 { margin:0; color:#fff2dc; font:italic 950 clamp(34px,6vw,76px)/1 system-ui,sans-serif; letter-spacing:-.06em; text-transform:uppercase; }
+.rf-section span { color:#d4ed00; font:800 11px system-ui,sans-serif; letter-spacing:.14em; }
+.mm-mode-card { --stripe:#d4ed00; min-width:0; padding:clamp(14px,2.4vw,32px); min-height:clamp(130px,26vh,260px); justify-content:flex-end; border:0; border-top:4px solid var(--stripe); border-radius:0; background:#151423eb; }
+.mm-mode-card[data-mode="championship"] { --stripe:#5164ff; }
+.mm-mode-card[data-mode="practice"] { --stripe:#ff792c; }
+.mm-mode-card:hover,.mm-mode-card:focus-visible { background:#282638; border-color:var(--stripe); }
+.mm-mode-card strong,.mm-track-card strong,.mm-detail-head h3 { font-style:italic; font-weight:900; }
+.mm-mode-card strong { font-size:clamp(21px,2.6vw,38px); letter-spacing:-.055em; }
+.mm-mode-card small { color:#d4d0d9; }
+.mm-track-detail,.mm-track-card,.mm-map-box { border-radius:0; background:#12111ee8; }
+.mm-track-card.on { border-left:4px solid #d4ed00; background:#242423; }
+.mainmenu .menu-foot .primary { padding:12px 24px; border:0; border-radius:0; background:#d4ed00; color:#090813; font:italic 900 15px system-ui,sans-serif; text-transform:uppercase; clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%); }
+@media(max-width:700px) { .mm-modes { grid-template-columns:1fr; } .mm-mode-card { min-height:90px; } .mm-track-layout { grid-template-columns:1fr; } }
+#practice-ghost { grid-column:5; grid-row:2; pointer-events:auto; color:#cef9ff; background:#12252d; border:1px solid #5e828c; border-radius:4px; padding:5px 8px; cursor:pointer; }
+.lap-timing:has(#practice-ghost:not([hidden])) .sectors { grid-column:2/5; }
+.mobile-drive #practice-ghost { min-height:44px; }
+.proximity-radar { position:fixed; width:clamp(70px,10vmin,112px); height:auto; left:50%; bottom:16%; transform:translateX(-50%); pointer-events:none; border-radius:50%; background:rgba(9,10,18,.65); }

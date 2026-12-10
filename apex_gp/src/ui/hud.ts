@@ -24,6 +24,7 @@ export class Hud {
   private readonly speed = el('hud-speed');
   private readonly gear = el('hud-gear');
   private readonly rpmFill = el('hud-rpm-fill');
+  private readonly rpmArc = el('rpm-arc');
   private readonly rpmText = el('hud-rpm');
   private readonly lights = Array.from(document.querySelectorAll<HTMLElement>('#hud-lights i'));
   private readonly thr = el('hud-thr');
@@ -55,6 +56,7 @@ export class Hud {
     const e = v.p.engine;
     const frac = Math.min(1, v.rpm / e.limiterRpm);
     this.rpmFill.style.transform = `scaleX(${frac.toFixed(3)})`;
+    this.rpmArc.style.strokeDasharray = `${100 * frac} 100`;
     this.rpmText.textContent = String(Math.round(v.rpm / 10) * 10);
     const shiftAt = v.p.gearbox.autoUpshiftRpm;
     const lit = Math.max(0, Math.min(this.lights.length, Math.round(((v.rpm - (shiftAt - 2500)) / 2500) * this.lights.length)));

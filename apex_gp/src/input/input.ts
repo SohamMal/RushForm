@@ -70,12 +70,16 @@ export class InputController {
     return a;
   }
 
+  get rearViewHeld(): boolean {
+    return this.held.has('KeyV') || !!this.padPrevButtons[11];
+  }
+
   private key(...codes: string[]): boolean { return codes.some((c) => this.held.has(c)); }
 
   private pollGamepad(): { steer: number; thr: number; brk: number; up: boolean; down: boolean } | null {
     const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
     const gp = pads && Array.from(pads).find((p) => p && p.mapping === 'standard');
-    if (!gp) return null;
+    if (!gp) { this.padPrevButtons = []; return null; }
     const dz = this.settings.gamepadDeadzone;
     let x = -(gp.axes[0] ?? 0); // stick left = +steer (physics +Y left)
     x = Math.abs(x) < dz ? 0 : Math.sign(x) * ((Math.abs(x) - dz) / (1 - dz)) ** this.settings.gamepadCurve;

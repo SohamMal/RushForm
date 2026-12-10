@@ -162,9 +162,7 @@ async function send() {
 }
 setInterval(send,33);
 
-function attachPeerChannel(peer, onConnected) {
-  peer.ondatachannel = e => {
-    const channel = e.channel;
+function attachChannel(channel, onConnected) {
     if (channel.label !== 'controls') { channel.close(); return; }
     direct = channel;
     const connected = () => {
@@ -175,10 +173,10 @@ function attachPeerChannel(peer, onConnected) {
     channel.onopen = connected;
     if (channel.readyState === 'open') connected();
     channel.onclose = () => {
-      key=''; release(); el('drive').hidden=true; el('pair').hidden=false;
+      if (direct !== channel) return;
+      direct = null; key=''; release(); el('drive').hidden=true; el('pair').hidden=false;
       status('Disconnected. Enter a new code or open a fresh link from the game.');
     };
-  };
 }
 
 let activeSignal = null;
@@ -193,63 +191,64 @@ function pairWithCode(rawCode) {
   const hostId = `apexgp-v1-${code}`;
   const phoneId = `${hostId}-p-${Math.random().toString(36).slice(2, 8)}`;
   let peer = null;
-  let remoteSet = false;
-  let remoteCandidates = [];
+  const connectionId = 'dc_'+crypto.randomUUID();
   status('Connecting to game…');
 
-  const timeout = setTimeout(() => {
-    if (!key && activeSignal === sock) {
+  let helloRetry;
+  let timeout;
+  function waitForConnection(message, delay) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      clearInterval(helloRetry);
+      if (key || activeSignal !== sock) return;
       sock.close();
-      status('No game found with that code. Check the 6-digit code in the game.');
-    }
-  }, 12000);
+      peer?.close();
+      activeSignal = null;
+      status(message);
+    }, delay);
+  }
 
   const sock = openSignalSocket(phoneId, {
-    onOpen() {
+    async onOpen() {
       if (activeSignal !== sock) return;
-      sock.send('OFFER', hostId, { kind: 'hello' });
-    },
-    async onMessage(msg) {
-      if (activeSignal !== sock || !msg.payload) return;
-      if (msg.type === 'ANSWER' && msg.payload.kind === 'offer' && msg.payload.sdp) {
-        peer?.close();
+      try {
         peer = new RTCPeerConnection(RTC_CONFIG);
         activePeer = peer;
-        remoteSet = false;
-        remoteCandidates = [];
-        attachPeerChannel(peer, () => { clearTimeout(timeout); sock.close(); });
-        peer.onicecandidate = e => {
-          if (e.candidate && activePeer === peer) sock.send('CANDIDATE', hostId, { candidate: e.candidate.toJSON() });
+        attachChannel(peer.createDataChannel('controls', {ordered:false, maxRetransmits:0}), () => {
+          clearInterval(helloRetry);
+          clearTimeout(timeout);
+          sock.close();
+        });
+        await gatherDescription(peer, await peer.createOffer());
+        if (activeSignal !== sock) return;
+        const offer = {type:'data', connectionId, label:'controls', serialization:'raw',
+          reliable:false, sdp:peer.localDescription.toJSON()};
+        const sendOffer = () => {
+          if (activeSignal !== sock) { clearInterval(helloRetry); return; }
+          sock.send('OFFER', hostId, offer);
         };
-        peer.onconnectionstatechange = () => {
-          if (activePeer === peer && peer.connectionState === 'failed') {
-            status('Connection failed. Create a new code in the game and try again.');
-          }
-        };
-        try {
-          await peer.setRemoteDescription(msg.payload.sdp);
-          remoteSet = true;
-          for (const c of remoteCandidates) await peer.addIceCandidate(c);
-          remoteCandidates = [];
-          const answer = await peer.createAnswer();
-          await peer.setLocalDescription(answer);
-          if (activePeer === peer && peer.localDescription) {
-            sock.send('ANSWER', hostId, { kind: 'answer', sdp: peer.localDescription.toJSON() });
-          }
-        } catch {
-          status('Pairing failed. Create a new code in the game and try again.');
-        }
-      } else if (msg.type === 'CANDIDATE' && msg.payload.candidate && peer) {
-        if (remoteSet) peer.addIceCandidate(msg.payload.candidate).catch(() => {});
-        else remoteCandidates.push(msg.payload.candidate);
-      }
+        sendOffer();
+        helloRetry = setInterval(sendOffer, 2500);
+        waitForConnection('The game did not answer the connection offer.', 25000);
+      } catch { status('Could not prepare a wireless connection on this phone.'); }
+    },
+    async onMessage(msg) {
+      if (activeSignal !== sock || msg.src !== hostId || msg.type !== 'ANSWER' ||
+          msg.payload?.connectionId !== connectionId || !msg.payload.sdp || peer?.signalingState !== 'have-local-offer') return;
+      clearInterval(helloRetry);
+      status('Game found. Connecting the wireless wheel.');
+      waitForConnection('Game found, but the direct connection timed out.', 45000);
+      try { await peer.setRemoteDescription(msg.payload.sdp); }
+      catch { status('The phone could not apply the game connection answer.'); }
     },
     onError(reason) {
+      clearInterval(helloRetry);
       clearTimeout(timeout);
       if (activeSignal === sock) status(reason || 'Could not reach pairing server.');
     },
   });
   activeSignal = sock;
+  waitForConnection('Could not reach the pairing service. Use Manual link in the game.', 15000);
   window.addEventListener('pagehide', () => { sock.close(); peer?.close(); }, { once: true });
 }
 
@@ -264,7 +263,7 @@ async function pairDirect(offer) {
   status('Preparing reply…');
   const peer = new RTCPeerConnection(RTC_CONFIG);
   window.addEventListener('pagehide', () => peer.close(), {once:true});
-  attachPeerChannel(peer);
+  peer.ondatachannel = event => attachChannel(event.channel);
   await peer.setRemoteDescription(readDescription(offer,'offer'));
   field.value = await gatherDescription(peer, await peer.createAnswer());
   if (!key) status('Reply ready.');

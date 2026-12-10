@@ -231,7 +231,7 @@ function bannerTexture(aniso: number): THREE.CanvasTexture {
   };
   panel(0, W / 2, '#121418', '#f2f2ee', '#ParcoRealeGP', 190, true);
   panel(W / 2, W / 4, '#8c1d24', '#f2f2ee', 'VOLTANO', 150);
-  panel((3 * W) / 4, W / 4, '#f2f2ee', '#0b2238', 'APEX GP', 150);
+  panel((3 * W) / 4, W / 4, '#f2f2ee', '#0b2238', 'RUSHFORM', 150);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;

@@ -4,7 +4,7 @@ import { readTrack } from './trackChoice';
 import './duel.css';
 
 export interface Entry { name: string; team: number; room: string; host: boolean; laps: number }
-export function leaveDuel() { location.assign(location.pathname + (new URL(location.href).searchParams.get('transport') === 'local' ? '?transport=local' : '')); }
+export function leaveDuel() { location.assign(location.pathname); }
 
 export function duelLobby(launch: (entry: Entry) => void) {
   const url = new URL(location.href);

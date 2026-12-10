@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Apex GP 2.02</title>
+  <title>RUSHFORM 3.0</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
   <div id="game"></div>
 
   <div class="hud-top-left">
-    <div class="brand">APEX <span>GP</span></div>
-    <div class="sub">PARCO REALE GRAND PRIX CIRCUIT · v2.03</div>
+    <div class="brand">RUSH<span>FORM</span></div>
+    <div class="sub">PARCO REALE GRAND PRIX CIRCUIT · v3.0</div>
     <div class="interim">AGP-26 CAR MODEL v0.1 · work in progress</div>
   </div>
 
@@ -21,7 +21,7 @@
   </div>
 
   <div class="hud-bottom-left panel">
-    <div class="rpm"><div id="hud-rpm-fill" class="rpm-fill"></div></div>
+    <svg class="rf-tach" viewBox="0 0 208 100" aria-hidden="true"><path d="M5 96 Q30 8 189 8" pathLength="100"/><path id="rpm-arc" d="M5 96 Q30 8 189 8" pathLength="100"/></svg><div class="rpm"><div id="hud-rpm-fill" class="rpm-fill"></div></div>
     <div id="hud-lights" class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="speed-row">
       <div><div id="hud-speed" class="speed">0</div><div class="unit">KM/H</div></div>
@@ -31,12 +31,14 @@
     <div class="steer-track"><div id="hud-steer" class="steer-dot"></div></div>
   </div>
 
-  <div class="hud-bottom-right panel">
+  <div class="lap-timing panel" hidden>
     <div class="row head"><span id="hud-lap">OUT LAP</span><span id="hud-invalid" class="invalid">INVALID</span></div>
     <div class="row big"><span>CURRENT</span><strong id="hud-cur">-:--.---</strong></div>
     <div class="row"><span>DELTA</span><strong id="hud-delta">±-.---</strong></div>
     <div class="row"><span>LAST</span><strong id="hud-last">-:--.---</strong></div>
     <div class="row best"><span>BEST</span><strong id="hud-best">-:--.---</strong></div>
+    <button id="practice-ghost" type="button" aria-pressed="true" hidden>Ghost on</button>
+    <button id="rear-view" type="button" title="Hold to look behind (V)">Rear view</button>
     <div class="sectors"><span>S1 <b id="hud-s1">--.---</b></span><span>S2 <b id="hud-s2">--.---</b></span><span>S3 <b id="hud-s3">--.---</b></span></div>
   </div>
 
@@ -50,6 +52,7 @@
       <tr><td>A D / ← →</td><td>Steer</td><td>Left stick</td></tr>
       <tr><td>E / Q</td><td>Shift up / down</td><td>RB / LB</td></tr>
       <tr><td>C</td><td>Camera: chase / TV pod / cockpit / trackside</td><td>Y</td></tr>
+      <tr><td>V (hold)</td><td>Rear view</td><td>Right stick click</td></tr>
       <tr><td>L</td><td>Racing line: off / corners only / full</td><td></td></tr>
       <tr><td>R</td><td>Practice: reset to grid · Race: rejoin the track</td><td>Back</td></tr>
       <tr><td>P / Esc</td><td>Pause</td><td>Start</td></tr>

@@ -3,7 +3,7 @@ import { Rng } from '../../sim/math/rng';
 import { tileableFbm, upsampleWrap } from '../proceduralNoise';
 
 /**
- * Canvas textures for circuit dressing. All original: invented brands only ("APEX GP",
+ * Canvas textures for circuit dressing. All original: invented brands only ("RUSHFORM",
  * "PARCO REALE", "KESTREL ENGINEERING", "VOLTANO"), no real sponsors or circuit marks.
  */
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -30,7 +30,7 @@ export function wallTexture(aniso: number): THREE.Texture {
   const rng = new Rng(77);
   ctx.fillStyle = '#b9bcbd'; ctx.fillRect(0, 0, 2048, 128);
   for (let i = 0; i < 5000; i++) { const g = 150 + rng.next() * 60; ctx.fillStyle = `rgb(${g},${g},${g})`; ctx.fillRect(rng.next() * 2048, rng.next() * 128, 2, 2); }
-  const panels: [string, string, string][] = [['APEX GP', '#0b2238', '#c8f53a'], ['PARCO REALE', '#f2f2ee', '#8c1d24'], ['KESTREL ENGINEERING', '#14161a', '#e8e8e8']];
+  const panels: [string, string, string][] = [['RUSHFORM', '#0b2238', '#c8f53a'], ['PARCO REALE', '#f2f2ee', '#8c1d24'], ['KESTREL ENGINEERING', '#14161a', '#e8e8e8']];
   panels.forEach(([text, bg, fg], i) => {
     const x0 = i * 682 + 8;
     ctx.fillStyle = bg; ctx.fillRect(x0, 18, 666, 92);
@@ -101,7 +101,7 @@ export function crowdTexture(aniso: number): THREE.Texture {
 export function garageTexture(aniso: number): THREE.Texture {
   const [c, ctx] = canvas(2048, 256);
   ctx.fillStyle = '#d8dcdf'; ctx.fillRect(0, 0, 2048, 256);
-  const teams = ['APEX GP', 'VOLTANO', 'KESTREL', 'NORDHAVN', 'ORBIS', 'APEX GP', 'VOLTANO', 'KESTREL', 'NORDHAVN', 'ORBIS'];
+  const teams = ['RUSHFORM', 'VOLTANO', 'KESTREL', 'NORDHAVN', 'ORBIS', 'RUSHFORM', 'VOLTANO', 'KESTREL', 'NORDHAVN', 'ORBIS'];
   const colours = ['#0b2238', '#8c1d24', '#1f5f8b', '#2c6b3a', '#5a3a8b'];
   for (let i = 0; i < 10; i++) {
     const x = i * 204.8;

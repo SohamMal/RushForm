@@ -62,7 +62,7 @@ export class CameraRig {
 
   snap(): void { this.initialised = false; }
 
-  update(s: VehicleSnapshot, dt: number): void {
+  update(s: VehicleSnapshot, dt: number, rearView = false): void {
     const cam = this.cam;
     if (!this.initialised) { this.heading = s.yaw; }
     // Heading lag: unwrap then low-pass.
@@ -77,7 +77,14 @@ export class CameraRig {
     const t = this.clock, A = this.shakeLevel;
     const n1 = Math.sin(t * 113) * 0.6 + Math.sin(t * 71 + 1.3) * 0.4, n2 = Math.sin(t * 97 + 0.7) * 0.6 + Math.sin(t * 59 + 2.1) * 0.4;
 
-    if (this.mode === 'chase') {
+    if (rearView) {
+      const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+      cam.fov = 73;
+      cam.position.set(s.x - 2.9*c, 1.15 + s.heave, -s.y + 2.9*sn);
+      this.look.set(s.x - 36*c, 0.75 + s.heave, -s.y + 36*sn);
+      cam.up.set(0, 1, 0);
+      cam.lookAt(this.look);
+    } else if (this.mode === 'chase') {
       cam.fov = 58 + Math.min(10, speed * 0.1);
       const dist = 6.2 + speed * 0.03, height = 1.9 + speed * 0.006;
       const ch = Math.cos(this.heading), sh = Math.sin(this.heading);

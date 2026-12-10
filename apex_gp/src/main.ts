@@ -1,7 +1,11 @@
-import { duelLobby, leaveDuel, type Entry } from './ui/duelLobby';
-import { duelRace } from './ui/duelRace';
+import { trackMapSvg } from './ui/trackMeta';
+
+import { ProximityRadar } from './ui/proximityRadar';
+import { PracticeGhost } from './render/practiceGhost';
+import { recordPracticeLap } from './ui/practiceBest';
 import * as THREE from 'three';
 import './ui/hud.css';
+import './ui/normal.css';
 import { InputController } from './input/input';
 import { CameraRig } from './render/cameras';
 import { CarView } from './render/carView';
@@ -53,13 +57,26 @@ function readQuality(): QualityPreset {
   return 'medium';
 }
 
-function boot(entry?: Entry): void {
-  let duel: ReturnType<typeof duelRace> | undefined;
+async function boot(): Promise<void> {
   const assists = loadAssists(); // shared, mutated in place by the menu; the sim reads it every step
   const trackId = readTrack(); // ?track= or the stored choice; changing track reloads the page
   const sim = createDefaultSimulation(assists, { hz: 500, telemetryHz: 100, telemetrySeconds: 600 }, undefined, trackId);
   const sub = document.querySelector('.hud-top-left .sub');
-  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} · v2.03`;
+  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} · v3.0`;
+  const timingPanel = document.querySelector<HTMLElement>('.lap-timing')!;
+  const rearButton = document.querySelector<HTMLButtonElement>('#rear-view')!;
+  let rearPointer: number | null = null;
+  let lookingBack = false;
+  rearButton.onpointerdown = event => {
+    if (event.button !== 0 || rearPointer !== null) return;
+    event.preventDefault();
+    rearPointer = event.pointerId;
+    rearButton.setPointerCapture(event.pointerId);
+  };
+  rearButton.onpointerup = rearButton.onpointercancel = rearButton.onlostpointercapture = event => {
+    if (event.pointerId === rearPointer) rearPointer = null;
+  };
+  window.addEventListener('blur', () => { rearPointer = null; });
   const params = sim.vehicle.p;
   const quality = readQuality();
 
@@ -69,9 +86,24 @@ function boot(entry?: Entry): void {
   const aniso = Math.min(8, rig.maxAnisotropy);
   const trackView = new TrackView(sim.track, aniso);
   rig.scene.add(trackView.group);
-  const car = new CarView(params, aniso, entry ? { livery: { team: { ...TEAMS[entry.team], accent: entry.host ? "#55dbfb" : "#ff9754" }, number: entry.host ? 26 : 27 } } : {});
+  const car = new CarView(params, aniso);
   car.mergeShadows(); // a few shadow casters instead of ~65 per cascade (see CarView.mergeShadows)
   rig.scene.add(car.root);
+  const ghost = new PracticeGhost('rushform.ghost.v1.' + trackId, () => {
+    const material = new THREE.MeshBasicMaterial({ color: 0x89efff, transparent: true, opacity: 0.28, depthWrite: false });
+    const model = car.shadowGeometry ? new THREE.Mesh(car.shadowGeometry, material) : car.root.clone();
+    model.traverse(node => {
+      if (node instanceof THREE.Mesh) { node.material = material; node.castShadow = false; node.receiveShadow = false; }
+    });
+    rig.scene.add(model);
+    return model;
+  });
+  const ghostButton = document.querySelector<HTMLButtonElement>('#practice-ghost')!;
+  ghostButton.onclick = () => {
+    ghost.enabled = !ghost.enabled;
+    ghostButton.textContent = ghost.enabled ? 'Ghost on' : 'Ghost off';
+    ghostButton.setAttribute('aria-pressed', String(ghost.enabled));
+  };
   const lobby = new LobbyView(params, aniso, car);
   lobby.group.visible = false;
   rig.scene.add(lobby.group);
@@ -98,6 +130,16 @@ function boot(entry?: Entry): void {
   const overlay = new TelemetryOverlay(document.body);
   const loop = new FixedStepLoop(sim.hz, 0.1);
   const cmd = createCommand();
+  const circuitMap = document.createElement('div');
+  circuitMap.className = 'rf-circuit-map';
+  circuitMap.innerHTML = trackMapSvg(trackId);
+  const outline = circuitMap.querySelector('path')!;
+  const marker = circuitMap.querySelector('circle')!;
+  marker.setAttribute('fill', '#fff');
+  document.body.appendChild(circuitMap);
+  const mapLength = outline.getTotalLength();
+  let nextMapTime = 0;
+  const radar = new ProximityRadar();
   const view = createSnapshot();
   const help = document.getElementById('help') as HTMLElement;
   const pausedEl = document.getElementById('paused') as HTMLElement;
@@ -153,7 +195,7 @@ function boot(entry?: Entry): void {
   const aiView = (d: Driver): CarView => {
     let v = aiViews.get(d.code);
     if (!v) {
-      v = new CarView(params, aniso, { template: car, livery: { team: entry && d.code === "DUEL" ? { ...TEAMS[d.team], accent: entry.host ? "#ff9754" : "#55dbfb" } : TEAMS[d.team], number: d.number }, cockpit: false, liveryRes: 2048 });
+      v = new CarView(params, aniso, { template: car, livery: { team: TEAMS[d.team], number: d.number }, cockpit: false, liveryRes: 2048 });
       rig.scene.add(v.root);
       if (carLods) v.attachLods(carLods, car.shadowGeometry);
       aiViews.set(d.code, v);
@@ -204,7 +246,6 @@ function boot(entry?: Entry): void {
   };
 
   const showMenu = () => {
-    if (entry) { leaveDuel(); return; }
     race = null; mode = 'menu';
     modal.hide();
     raceHud.hideAll();
@@ -216,7 +257,10 @@ function boot(entry?: Entry): void {
     setPaused(false);
   };
 
+  let autopilotUsedOnLap = false;
   const startPractice = () => {
+    autopilotUsedOnLap = false;
+    ghost.reset();
     race = null; mode = 'practice';
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
@@ -225,7 +269,7 @@ function boot(entry?: Entry): void {
     sim.resetToGrid();
     afterTeleport();
     setPaused(false);
-    if (!entry && !input.mobile) hud.showFlash('PRACTICE · R = RESET TO GRID · ESC = MENU', 2.5);
+    if (!input.mobile) hud.showFlash('PRACTICE · R = RESET TO GRID · ESC = MENU', 2.5);
   };
 
   const startRace = (w: WeekendSettings, order: number[]) => {
@@ -372,7 +416,7 @@ function boot(entry?: Entry): void {
     if (act === 'resume') setPaused(false);
     else if (act === 'menu') showMenu();
     else if (act === 'phone') showPhonePanel();
-    else if (act === 'restart' && !entry) {
+    else if (act === 'restart') {
       if (mode === 'race' && weekend) startRace(weekend, lastOrder);
       else if (mode === 'qualifying' && weekend) startQualifying(weekend);
       else startPractice();
@@ -380,7 +424,8 @@ function boot(entry?: Entry): void {
   }));
 
   const resetCar = () => {
-    if (entry) return;
+    autopilotUsedOnLap = false;
+    ghost.reset();
     if (race) {
       if (race.started && !race.rejoin(race.player)) hud.showFlash('CANNOT REJOIN · TRAFFIC', 1.2);
       else if (race.started) afterTeleport();
@@ -479,19 +524,41 @@ function boot(entry?: Entry): void {
     }
 
     let alpha = 1;
-    const frozen = duel?.frozen() || paused || blocked() || input.mobile?.configuring;
+    const frozen = paused || blocked() || input.mobile?.configuring;
     const sim0 = performance.now();
     if (!frozen) {
       alpha = loop.advance(frameTime, (dt) => {
         if (autopilot) autopilot.drive(cmd); else input.sample(dt, sim.vehicle.vx, cmd);
         sim.driverInput.device = autopilot ? 2 : (input.source === 'phone' || input.source === 'touch') ? 3 : input.source === 'gamepad' ? 1 : 0;
         sim.driverInput.keys = !autopilot && input.source === 'keyboard' ? input.keyMask : 0;
+        const wasTiming = sim.timing.timing;
+        const lapsBefore = sim.timing.completedLaps.length;
+        if (mode === 'practice' && autopilot) autopilotUsedOnLap = true;
         if (race) race.step(cmd); else sim.step(cmd);
+        if (mode === 'practice' && sim.timing.completedLaps.length > lapsBefore) {
+          const lap = sim.timing.completedLaps[lapsBefore];
+          if (lap.valid && !autopilotUsedOnLap) recordPracticeLap(trackId, lap.time);
+          if (lap.valid && !autopilotUsedOnLap) ghost.finish(lap.time, sim.curr);
+          ghost.reset();
+          autopilotUsedOnLap = !!autopilot;
+        }
+        if (mode === 'practice') {
+          if (sim.timing.timing) ghost.sample(sim.timing.currentLapTime, sim.curr);
+          else if (wasTiming) ghost.reset();
+        }
       });
     } else {
       loop.reset();
     }
     frameCpu.simMs = performance.now() - sim0;
+    circuitMap.hidden = mode === 'menu';
+    if (!circuitMap.hidden && now >= nextMapTime) {
+      nextMapTime = now + 100;
+      const pos = outline.getPointAtLength(mapLength * sim.s / sim.track.length);
+      marker.setAttribute('cx', String(pos.x));
+      marker.setAttribute('cy', String(pos.y));
+    }
+    radar.update(frozen || modal.visible ? null : race, now);
     frameCpu.steps = frozen ? 0 : loop.stepsLastFrame;
     if (race) {
       for (const c of race.cars) {
@@ -540,8 +607,20 @@ function boot(entry?: Entry): void {
       const fast = Math.min(1, v.speed / 40);
       cameras.shake = Math.min(1, kerb * fast * 0.9 + Math.min(0.5, bump * 0.6) + 0.15 * Math.max(0, (v.speed - 50) / 40));
     } else cameras.shake = 0;
+    ghostButton.hidden = mode !== 'practice';
+    ghost.show(mode === 'practice' && sim.timing.timing ? sim.timing.currentLapTime : -1);
+    timingPanel.hidden = mode === 'menu' || !!frozen;
+    if (timingPanel.hidden) rearPointer = null;
+    const rear = !timingPanel.hidden && (input.rearViewHeld || rearPointer !== null);
+    if (rear !== lookingBack) {
+      lookingBack = rear;
+      cameras.snap();
+      rig.resetMotion();
+      lastListenDist = -1;
+      rearButton.classList.toggle('active', rear);
+    }
     if (lobby.group.visible && !debugView) lobby.update(frameTime, rig.camera);
-    else cameras.update(view, frameTime);
+    else cameras.update(view, frameTime, lookingBack);
     if (debugView) { rig.camera.position.set(...debugView.pos); rig.camera.lookAt(...debugView.target); }
     if (!paused) {
       const v = sim.vehicle;
@@ -557,7 +636,6 @@ function boot(entry?: Entry): void {
         rig.heatHaze.setPlume(rig.camera, hazeA, hazeB, 1.4 * (0.35 + 0.65 * v.throttle) * (0.5 + 0.5 * rpmFrac), now / 1000);
       }
     }
-    duel?.frame(view, rig.camera, frameTime);
     rig.render(paused ? 0 : frameTime, car.root);
     if (!paused) {
       const v = sim.vehicle;
@@ -576,7 +654,7 @@ function boot(entry?: Entry): void {
       }, v.gear, sim.wallHits);
     }
     const qualityLabel = rig.dynamicScale < 1 ? `${quality} ${Math.round(rig.dynamicScale * 100)}%` : quality;
-    hud.update(sim, assists, { camera: CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
+    hud.update(sim, assists, { camera: lookingBack ? "rear view" : CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
     overlay.draw(sim);
     frameCpu.renderMs = rig.frameStats.cpuMs;
     frameCpu.totalMs = performance.now() - cpu0;
@@ -584,14 +662,7 @@ function boot(entry?: Entry): void {
 
   document.getElementById('boot')?.remove();
   const pendingStart = takePendingStart();
-  if (entry) {
-    startPractice();
-    pausedEl.querySelector<HTMLButtonElement>('[data-pause="restart"]')?.setAttribute('hidden','');
-    duel = duelRace(entry, sim, back => {
-      sim.placeAt(-sim.track.def.gridOffset - (back ? 6 : 0), back ? 2 : -2, true);
-      afterTeleport(); setPaused(false);
-    }, team => aiView({ ...PLAYER_DRIVER, code:'DUEL', team, number:entry.host ? 27 : 26 }));
-  } else if (new URLSearchParams(location.search).get('mode') === 'practice' || pendingStart === 'practice') startPractice();
+  if (new URLSearchParams(location.search).get('mode') === 'practice' || pendingStart === 'practice') startPractice();
   else if (pendingStart === 'grandprix') startWeekend(mainMenu.settings);
   else if (pendingStart === 'championship' && championship && currentTrack(championship) === trackId) {
     showMenu();
@@ -628,16 +699,13 @@ function hasWebGL2(): boolean {
 
 if (!hasWebGL2()) {
   showStartError(
-    'Your browser cannot run Apex GP',
+    'Your browser cannot run RUSHFORM',
     'The game needs WebGL 2 (3D graphics in the browser). Use a current version of Chrome, Edge, Firefox or Safari, '
     + 'and make sure hardware acceleration is turned on in the browser settings. On some computers, updating the graphics driver helps.',
   );
 } else {
-  try {
-    if (new URLSearchParams(location.search).has('duel')) duelLobby(boot);
-    else boot();
-  } catch (err) {
-    showStartError('Apex GP could not start', 'Something went wrong while starting the game. Reloading the page often helps.', (err as Error).message);
-    throw err;
-  }
+  void boot().catch((err) => {
+    showStartError('RUSHFORM could not start', 'Something went wrong while starting the game. Reloading the page often helps.', (err as Error).message);
+    console.error(err);
+  });
 }

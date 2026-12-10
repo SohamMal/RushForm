@@ -1,3 +1,4 @@
+import { buildEmbankments } from './track/embankment';
 import * as THREE from 'three';
 import { createProjection, type TrackModel } from '../sim/track/trackModel';
 import { asphaltTextures, gravelTexture, kerbTexture } from './textures';
@@ -221,9 +222,11 @@ export class TrackView {
     g.add(buildGrandstands(track, stands, anisotropy, footprints, ao));
     const braking = this.brakingZones(track);
     g.add(buildTrackside(track, braking, footprints, ao, anisotropy));
+    const banks = def.id === 'monza' ? buildEmbankments(track, braking, footprints) : null;
+    if (banks) g.add(banks.mesh);
     g.add(buildGroundAO(track, ao));
     g.add(buildBoards(track, braking, anisotropy));
-    g.add(buildTrees(track, 1500, footprints, anisotropy));
+    g.add(buildTrees(track, 1500, footprints, anisotropy, banks?.groundHeight));
     // Distant woodland ring, 250 m beyond the farthest point of the circuit from its centre.
     let reach = 0;
     for (let i = 0; i < track.path.count; i++) reach = Math.max(reach, Math.hypot(track.path.x[i] - c.x, -track.path.y[i] - c.z));

@@ -1,3 +1,4 @@
+import { practiceBest } from './practiceBest';
 import type { ClassifiedResult, Race, RaceCar } from '../sim/race/race';
 import { DIFFICULTIES, TEAMS, type Difficulty } from '../sim/race/roster';
 import { GRID_MODES, LAP_CHOICES, OPPONENT_CHOICES, sanitizeWeekend, type GridMode, type QualiResult, type WeekendSettings } from '../sim/race/weekend';
@@ -80,7 +81,7 @@ export class MainMenu {
       } else if (e.code === 'Escape' && this.screen !== 'launch') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        this.go(this.screen === 'track' ? 'mode' : 'launch');
+        this.go(this.screen !== 'mode' ? 'mode' : 'launch');
       }
     }, true);
   }
@@ -114,20 +115,20 @@ export class MainMenu {
   private renderLaunch(): void {
     this.el.innerHTML = `
       <div class="mm-launch">
-        <div class="mm-badge">SEASON 2026 · v2.03</div>
-        <div class="mm-brand mm-hero">APEX <span>GP</span></div>
-        <p class="mm-tagline">500 Hz open-wheel racing simulator</p>
-        <div class="mm-launch-actions">
+        <header class="rf-masthead">
+          <h1 class="rf-wordmark">RUSHFORM</h1>
+          <p class="rf-motto">Find your own line.</p>
+        </header>
+        <div class="rf-studio" role="img" aria-label="Blue and lime open-wheel concept car"></div><div class="mm-launch-actions">
           <button data-act="enter" class="primary mm-enter">Enter Paddock ⏎</button>
           <div class="mm-launch-sub">
             ${this.onPhone ? '<button data-act="phone">Phone controller</button>' : ''}
-            <button data-act="duel">Multiplayer</button><button data-act="credits">Credits</button>
+            <button data-act="credits">Credits</button>
           </div>
         </div>
       </div>`;
     this.el.querySelector('[data-act="enter"]')?.addEventListener('click', () => this.go('mode'));
     this.el.querySelector('[data-act="phone"]')?.addEventListener('click', () => this.onPhone?.());
-    this.el.querySelector('[data-act="duel"]')?.addEventListener('click', () => location.assign(new URLSearchParams(location.search).get('transport') === 'local' ? '?duel=new&transport=local' : '?duel=new'));
     this.el.querySelector('[data-act="credits"]')?.addEventListener('click', () => this.onCredits());
   }
 
@@ -135,7 +136,7 @@ export class MainMenu {
     this.el.innerHTML = `
       <div class="mm-head">
         <button class="mm-back" data-act="back">← Back</button>
-        <div class="mm-step">STEP 1 OF 2 · SELECT MODE</div>
+        <span class="rf-series"><b>RUSHFORM FORMULA</b></span><span class="rf-signature">RUSHFORM</span></div><div class="rf-section"><h2>Select mode</h2>
       </div>
       ${this.championshipPanel()}
       <div class="mm-modes">
@@ -156,7 +157,7 @@ export class MainMenu {
         </button>
       </div>
       <div class="menu-foot">
-        <button data-act="duel">Multiplayer</button><button data-act="credits">Credits</button>
+        <button data-act="credits">Credits</button>
         ${this.onPhone ? '<button data-act="phone">Phone controller</button>' : ''}
       </div>`;
     this.el.querySelector('[data-act="back"]')?.addEventListener('click', () => this.go('launch'));
@@ -164,7 +165,6 @@ export class MainMenu {
       this.pendingMode = b.dataset.mode as PendingStart;
       this.go('track');
     }));
-    this.el.querySelector('[data-act="duel"]')?.addEventListener('click', () => location.assign(new URLSearchParams(location.search).get('transport') === 'local' ? '?duel=new&transport=local' : '?duel=new'));
     this.el.querySelector('[data-act="credits"]')?.addEventListener('click', () => this.onCredits());
     this.el.querySelector('[data-act="phone"]')?.addEventListener('click', () => this.onPhone?.());
     this.el.querySelector('[data-act="champ-continue"]')?.addEventListener('click', () => this.onContinueChampionship());
@@ -185,14 +185,14 @@ export class MainMenu {
     this.el.innerHTML = `
       <div class="mm-head">
         <button class="mm-back" data-act="back">← Back</button>
-        <div class="mm-step">STEP 2 OF 2 · ${modeTitle} · SELECT TRACK</div>
+        <span class="rf-signature">RUSHFORM</span></div><div class="rf-section"><span>${modeTitle}</span><h2>Select circuit</h2>
       </div>
       <div class="mm-track-layout">
         <div class="mm-track-list" data-track>
           ${RACE_TRACKS.map((id) => {
             const tm = TRACK_META[id];
             return `<button data-v="${id}" class="mm-track-card ${id === this.selectedTrack ? 'on' : ''}">
-              <div><strong>${esc(tm.country)}</strong><small>${esc(tm.circuit)}</small></div>
+              <div><strong>${esc(shortTrackName(id))}</strong><small>${esc(tm.country)}</small></div>
               <span class="mm-diff diff-${tm.difficulty.toLowerCase()}">${tm.difficulty}</span>
             </button>`;
           }).join('')}
@@ -208,6 +208,7 @@ export class MainMenu {
             <span><b>${trackLengthKm(this.selectedTrack)} km</b> length</span>
             <span><b>${meta.turns}</b> corners</span>
             <span>Flat layout</span>
+            ${this.pendingMode === 'practice' ? `<span>Personal best <b>${formatLap(practiceBest(this.selectedTrack))}</b></span>` : ''}
           </div>
         </div>
       </div>

@@ -185,7 +185,7 @@ export function buildBoards(track: TrackModel, corners: { s: number; side: 1 | -
  * size. Crowns are shaded in their vertex colours (src/render/track/trees.ts). Avoids the reserved
  * footprints.
  */
-export function buildTrees(track: TrackModel, count: number, footprints: Footprint[], aniso = 8): THREE.Group {
+export function buildTrees(track: TrackModel, count: number, footprints: Footprint[], aniso = 8, groundHeight?: (x: number, z: number) => number): THREE.Group {
   const B = track.def.barrierOffset, rng = new Rng(4242);
   const trunkGeo = new THREE.CylinderGeometry(0.17, 0.33, 1, 7).translate(0, 0.5, 0);
   const { leaf: leafMat, needle: needleMat } = treeMaterials(aniso);
@@ -214,17 +214,18 @@ export function buildTrees(track: TrackModel, count: number, footprints: Footpri
     if (Math.abs(proj.lateral) < B + 8 || blocked(proj.s, proj.lateral)) continue;
     const k = 0.75 + rng.next() * 0.7, conifer = rng.next() < 0.3;
     q.setFromAxisAngle(up, rng.next() * 6.28);
+    const baseY = groundHeight?.(pp.x, -pp.y) ?? 0;
     const trunkH = conifer ? 2.2 * k : 3.4 * k;
-    sc.set(k, trunkH, k); pos.set(pp.x, 0, -pp.y); m4.compose(pos, q, sc); trunks.setMatrixAt(nt++, m4);
-    aoBlobs.push([pp.x, -pp.y, (conifer ? 2.2 : 3.2) * k]); // a little wider than the crown
+    sc.set(k, trunkH, k); pos.set(pp.x, baseY, -pp.y); m4.compose(pos, q, sc); trunks.setMatrixAt(nt++, m4);
+    if (baseY < 0.01) aoBlobs.push([pp.x, -pp.y, (conifer ? 2.2 : 3.2) * k]); // a little wider than the crown
     if (conifer) {
-      sc.set(2.4 * k, 9 * k * (0.85 + rng.next() * 0.4), 2.4 * k); pos.set(pp.x, 1.4 * k, -pp.y);
+      sc.set(2.4 * k, 9 * k * (0.85 + rng.next() * 0.4), 2.4 * k); pos.set(pp.x, baseY + 1.4 * k, -pp.y);
       m4.compose(pos, q, sc);
       put(coneKinds[Math.floor(rng.next() * coneKinds.length)], m4, col.setHSL(0.37 + rng.next() * 0.05, 0.4, 0.3 + rng.next() * 0.08));
     } else {
       const r = 2.0 * k;
       sc.set(r * (0.9 + rng.next() * 0.25), r * (1.0 + rng.next() * 0.35), r * (0.9 + rng.next() * 0.25));
-      pos.set(pp.x, trunkH * 0.5, -pp.y); m4.compose(pos, q, sc); // crown hangs low over a short bare trunk
+      pos.set(pp.x, baseY + trunkH * 0.5, -pp.y); m4.compose(pos, q, sc); // crown hangs low over a short bare trunk
       put(broadKinds[Math.floor(rng.next() * broadKinds.length)], m4, col.setHSL(0.22 + rng.next() * 0.08, 0.36 + rng.next() * 0.16, 0.42 + rng.next() * 0.1));
     }
   }

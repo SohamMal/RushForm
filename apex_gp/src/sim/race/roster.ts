@@ -2,7 +2,7 @@ import type { AiSkill } from '../ai/aiDriver';
 import { Rng } from '../math/rng';
 
 /**
- * Fictional teams and drivers. Every name, colour scheme and number is invented for Apex GP; none
+ * Fictional teams and drivers. Every name, colour scheme and number is invented for RUSHFORM; none
  * represents a real team, sponsor or driver (ASSET_POLICY.md: no real liveries or likenesses).
  */
 export interface Team {
@@ -16,7 +16,7 @@ export interface Team {
 }
 
 export const TEAMS: readonly Team[] = [
-  { id: 'apex', name: 'APEX GP', base: '#0b2238', dark: '#071728', accent: '#c8f53a', stripe: '#f4f6f2' },
+  { id: 'apex', name: 'RUSHFORM', base: '#0b2238', dark: '#071728', accent: '#c8f53a', stripe: '#f4f6f2' },
   { id: 'vortex', name: 'VORTEX', base: '#b3121f', dark: '#6e0a12', accent: '#f4f6f2', stripe: '#1a1a1a' },
   { id: 'solaris', name: 'SOLARIS', base: '#e2a21b', dark: '#8a5c08', accent: '#1d1f24', stripe: '#ffffff' },
   { id: 'nordwind', name: 'NORDWIND', base: '#9aa6ae', dark: '#555f66', accent: '#00b3a4', stripe: '#0c1418' },
@@ -38,7 +38,7 @@ export interface Driver {
   rating: number;
 }
 
-/** 19 AI drivers; the player is the second Apex GP driver. */
+/** 19 AI drivers; the player is the second RUSHFORM driver. */
 export const AI_DRIVERS: readonly Driver[] = [
   { name: 'Teodor Vance', code: 'VAN', number: 7, team: 0, rating: 0.72 },
   { name: 'Marco Ilves', code: 'ILV', number: 3, team: 1, rating: 0.95 },

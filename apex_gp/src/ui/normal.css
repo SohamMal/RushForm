@@ -1,0 +1,80 @@
+/* Normal paddock and broadcast graphics, derived from the supplied Normal boards. */
+.rf-series {display:flex; align-items:center; border:1px solid #626469; font:800 clamp(9px,1vw,14px) system-ui; transform:skewX(-5deg)}
+.rf-series>* {padding:8px 12px}.rf-series b {background:#d9f319;color:#101111}.rf-series span {color:#aaa}
+.overlay.menu.mainmenu:has(.rf-section) {background:#090b0d; padding:2vh 3vw; isolation:isolate}
+.mainmenu:has(.mm-modes)::before,.mainmenu:has(.mm-track-list)::before {content:'';position:absolute;z-index:-1;inset:8% 0 6% 28%;background:linear-gradient(90deg,#090b0d,transparent 27%),url('/assets/paddock-studio.webp') center/contain no-repeat;pointer-events:none}
+.mainmenu:has(.mm-track-list)::before {inset:5% 0 5% 30%;opacity:.46}
+.rf-section h2 {border-bottom:2px solid #d5ed26;width:fit-content;padding-bottom:5px}
+.mm-modes {width:clamp(280px,32vw,500px);display:flex;flex-direction:column;gap:6px}
+.mm-mode-card {position:relative;min-height:0;padding:clamp(9px,1.7vh,20px);background:#131418df;border:1px solid #424348;gap:3px}
+.mm-mode-card strong {order:-1;text-transform:uppercase}
+.mm-mode-card:is(:hover,:focus-visible),.mm-modes:not(:hover):not(:focus-within) .mm-mode-card:first-child {border-color:#d7ef28;background:#282b12ed}
+.mm-mode-card:is(:hover,:focus-visible)::after,.mm-modes:not(:hover):not(:focus-within) .mm-mode-card:first-child::after {content:'Select →';padding:5px 8px;color:#111;background:#d9ef23;font-weight:900;text-transform:uppercase}
+.mainmenu:has(.rf-section) .menu-foot {border-top:1px solid #aaa4;text-align:left;padding:8px 0}
+.mm-track-layout {grid-template-columns:minmax(240px,33%) 1fr}
+.mm-track-list {counter-reset:circuit}.mm-track-card {counter-increment:circuit;justify-content:flex-start;background:#101115bf;border:0;border-bottom:1px solid #aaa4}
+.mm-track-card::before {content:counter(circuit,decimal-leading-zero);font:italic 900 clamp(24px,3vw,44px)/1 system-ui;color:#aaa}
+.mm-track-card.on,.mm-track-card.on::before {color:#dcf32a}.mm-track-card .mm-diff {margin-left:auto}
+.mm-track-detail,.mm-map-box {background:transparent;border:0}
+.mm-map-box .tm-svg {width:100%;height:clamp(105px,20vh,230px);filter:drop-shadow(0 2px 4px #090909)}
+.mm-settings {display:flex;flex-wrap:wrap;gap:8px 20px;background:#0e0e12ed;padding:8px}.mm-settings .menu-row {display:block;border:0;padding:0}.mm-settings small {display:none}
+.mm-settings .menu-label {margin-bottom:4px}
+.mm-settings .seg button {min-width:0;padding:5px 8px}
+.rf-circuit-map {position:fixed;right:2vw;bottom:3vh;width:clamp(95px,15vw,230px);pointer-events:none;filter:drop-shadow(0 1px 2px #111)}
+.rf-circuit-map svg {width:100%;height:auto}
+.hud-bottom-left.panel {width:210px;height:105px;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0 0 0 30px}
+.rf-tach {position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#ededed55;stroke-width:8}
+#rpm-arc {stroke:#d5ef29}.hud-bottom-left .rpm,.hud-bottom-left .lights,.hud-bottom-left .steer-track {display:none}
+.hud-bottom-left .speed-row {position:absolute;bottom:4px;left:36px;gap:8px}.hud-bottom-left .speed {font-size:48px;min-width:70px;text-align:right}
+.hud-bottom-left .unit {text-align:right}.hud-bottom-left .gear-box {border:0;background:none}
+.hud-top-left .brand {border:0;border-bottom:2px solid var(--lime);width:fit-content;padding:0}
+.assists span.on,.lap-timing .row.head {background:#d7ef27;color:#111;padding:2px 5px}
+.lap-timing.panel,.race-head {background:#0a0b0d69;border:0;border-radius:0}
+.tower .tr {height:clamp(12px,2.25vh,21px);background:#101014aa;border-bottom:1px solid #fff2}
+#paused.overlay,#assists-menu.overlay,.overlay.results {left:0;top:0;transform:none;width:min(660px,93vw);max-width:none;height:100%;max-height:100%;overflow:auto;padding:clamp(22px,12vh,100px) 3vw 24px;background:linear-gradient(90deg,#090a0df5,#0c0d11ed 70%,#0c0d1190);border:0;border-radius:0;text-align:left}
+#paused.overlay {padding-top:30vh;width:min(450px,90vw)}
+#paused h2,#assists-menu h2,.results h2 {color:#f8f6eb;font-size:clamp(24px,3.5vw,52px);line-height:1;letter-spacing:-.045em;text-transform:uppercase;border-bottom:2px solid var(--lime);padding-bottom:8px}
+#paused .menu-foot {display:grid;gap:5px;max-width:290px}#paused button {text-align:left;text-transform:uppercase;font-style:italic}
+#paused button:first-child {background:var(--lime);color:#111}
+#phone-panel.rf-pairing {position:fixed;z-index:10000;left:50%;top:50%;transform:translate(-50%,-50%);width:min(650px,94vw);max-height:90dvh;overflow:auto;background:#121419fa;border:1px solid #68696a;border-top:3px solid var(--lime);padding:22px;color:#eee;box-shadow:0 0 0 100vmax #0008;font:14px/1.5 system-ui}
+.rf-pairing>summary {font:italic 900 23px system-ui;text-transform:uppercase}.rf-pairing button {padding:8px 14px;background:#d8ef26;color:#111;border:0;cursor:pointer;font-weight:800}.rf-pairing [data-code] {color:var(--lime)}.rf-pairing [data-manual] {border-block:1px solid #fff3;padding:10px 0}
+@media(max-width:700px){.rf-series>*{padding:5px}.mm-modes{width:min(85%,360px)}.mm-track-layout{grid-template-columns:1fr}.rf-series span{display:none}.rf-circuit-map{bottom:22%;width:90px}.mobile-drive .hud-bottom-left.panel{transform:scale(.72);transform-origin:bottom left}}
+@media(max-height:500px){#paused.overlay,#assists-menu.overlay,.overlay.results{padding-top:14px}.rf-section{margin:5px 0!important}.mm-mode-card{padding:6px}}
+.rf-pairing [data-room]:not([hidden]) {display:flow-root;min-height:145px;padding:12px 0}
+.rf-pairing [data-qr] {float:left;width:min(138px,30vw);margin:0 18px 6px 0;image-rendering:pixelated}
+.rf-pairing [data-room] input {max-width:55%;margin-bottom:8px}
+@media(min-width:640px){
+ .rf-pairing[open]::before {content:'';float:left;width:39%;height:150px;margin:56px 18px 8px 0;background:url('/assets/controller-pairing.webp') center/contain no-repeat}
+ .rf-pairing [data-manual]{clear:both}
+}
+/* Circuit briefing uses the available middle row for the route drawing. */
+.mainmenu.show:has(.mm-track-layout) {
+  display:flex; flex-direction:column; gap:clamp(10px,1.6vh,20px);
+  padding-block:clamp(12px,2vh,24px);
+}
+.mainmenu:has(.mm-track-layout)::before { display:none; }
+.mainmenu:has(.mm-track-layout) :is(.mm-head,.rf-section,.mm-track-layout,.menu-foot) { margin:0; }
+.mainmenu:has(.mm-track-layout) .rf-section h2 { font-size:clamp(32px,5.6vh,62px); }
+.mm-track-layout { flex:1 0 auto; grid-template-columns:minmax(230px,29%) minmax(0,1fr); gap:clamp(16px,2.5vw,46px); }
+.mm-track-list {justify-content:center;gap:8px}
+.mm-track-card {min-height:clamp(52px,8vh,84px)}
+.mm-track-detail {display:grid;grid-template-rows:auto minmax(180px,1fr) auto auto;gap:8px;padding:clamp(12px,1.6vw,26px);background:radial-gradient(ellipse at center,#202624,#131616 75%);border:1px solid #ffffff18}
+.mm-detail-head {grid-row:1}
+.mm-map-box {position:relative;min-height:180px;padding:0}
+.mm-map-box .tm-svg {position:absolute;inset:0;width:100%;height:100%;max-height:none}
+.mm-map-box path {vector-effect:non-scaling-stroke}
+.mm-track-stats {flex-wrap:wrap}
+.mm-settings {justify-content:space-between;gap:12px;padding:12px 14px}
+.mainmenu:has(.mm-track-layout) .menu-foot {display:flex;justify-content:flex-end;align-items:center;gap:12px}
+.mainmenu:has(.mm-track-layout) .menu-foot [data-act=phone] {margin-right:auto}
+@media(max-width:700px){
+  .mm-track-layout {grid-template-columns:minmax(0,1fr)}
+  .mm-track-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mm-track-card {padding:8px;gap:6px}.mm-track-card .mm-diff {display:none}
+  .mm-track-detail {grid-template-rows:auto minmax(190px,29vh) auto auto}
+  .mm-settings {justify-content:flex-start}
+}
+/* Keep the frozen track visible while the session menu owns the foreground. */
+#paused.overlay, #assists-menu.overlay, .overlay.results { z-index: 30; }
+body:has(#paused.show, #assists-menu.show, .results.show) :is(.tower, .hud-top-left, .hud-bottom-left, .start-lights, .quali-panel, .flash) { visibility: hidden; }
+body:has(#assists-menu.show) #paused { visibility:hidden; }
