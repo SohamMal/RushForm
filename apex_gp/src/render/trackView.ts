@@ -1,3 +1,6 @@
+import { SurfaceId } from '../sim/track/surface';
+import type { AlpineTerrain } from './track/alpineTerrain';
+import { alpineForest } from './track/alpine';
 import { buildEmbankments } from './track/embankment';
 import * as THREE from 'three';
 import { createProjection, type TrackModel } from '../sim/track/trackModel';
@@ -73,10 +76,18 @@ function strip(track: TrackModel, latA: number, latB: number, y: number, uRepeat
 export class TrackView {
   readonly group = new THREE.Group();
 
-  constructor(track: TrackModel, anisotropy: number) {
+  constructor(track: TrackModel, anisotropy: number, terrain?: AlpineTerrain) {
     const def = track.def, half = def.width / 2, B = def.barrierOffset, L = track.length;
     const g = this.group;
 
+    if (def.id === 'frostfall') {
+      const road = finish(strip(track, half, -half, 0, 14, () => true));
+      if (!terrain) throw new Error('Missing Alpine terrain');
+      g.add(alpineForest(track, road, terrain));
+      const ice = finish(strip(track, -0.4, -half, 0.008, 14, i => track.surfaceAt(i, -half) === SurfaceId.Ice));
+      g.add(new THREE.Mesh(ice, new THREE.MeshStandardMaterial({ color: 0x9fbac8, roughness: 0.19, metalness: 0.12 })));
+      return;
+    }
     // Ground: mown parkland.
     const lawn = lawnTexture(anisotropy);
     lawn.repeat.set(720, 720);

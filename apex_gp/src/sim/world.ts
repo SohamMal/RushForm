@@ -150,7 +150,7 @@ export class Simulation {
     this.time = this.stepCount * this.dt;
     this.updateTrackPosition();
     let off = 0;
-    for (const w of v.wheels) if (w.surface.surface !== SurfaceId.Asphalt && w.surface.surface !== SurfaceId.Kerb) off++;
+    for (const w of v.wheels) if (w.surface.surface !== SurfaceId.Asphalt && w.surface.surface !== SurfaceId.Kerb && w.surface.surface !== SurfaceId.PackedSnow && w.surface.surface !== SurfaceId.Ice) off++;
     this.timing.update(this.s, this.time, this.dt, off === 4);
     this.writeSnapshot(this.curr);
     if (this.stepCount % this.telemetryEvery === 0) this.recordTelemetry();

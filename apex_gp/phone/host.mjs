@@ -9,17 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync, spawn } from 'node:child_process';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const preview = process.argv.includes('--preview-web');
-const root = resolve(here, preview ? '../../../release/web' : '../node_modules/.cache/phone-game');
+const root = resolve(here, '../node_modules/.cache/phone-game');
 if (!existsSync(join(root,'index.html'))) throw Error('Start the game using Play Apex GP with Phone.cmd');
-function interfacePriority(name) {
-  if (/wi[ -]?fi|wireless|wlan/i.test(name) && !/virtual/i.test(name)) return 0;
-  if (/vethernet|virtual|wsl|docker|vpn|tunnel|vmware/i.test(name)) return 2;
-  return 1;
-}
-const addresses = Object.entries(networkInterfaces())
-  .sort(([left], [right]) => interfacePriority(left) - interfacePriority(right))
-  .flatMap(([, entries]) => (entries ?? []).filter(a => a.family === 'IPv4' && !a.internal).map(a => a.address));
+const addresses = Object.values(networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address);
 if (!addresses.length) throw Error('Connect this computer and your phone to the same Wi-Fi.');
 const token = () => randomBytes(24).toString('hex');
 const desktopKey = token(), pin = String(randomInt(100000,1000000));
@@ -48,18 +40,8 @@ if (process.env.APEX_PHONE_CERT && process.env.APEX_PHONE_KEY) {
   }
 }
 function reply(res,status,body='') { res.writeHead(status,{'cache-control':'no-store'}); res.end(body); }
-function serveFile(url,res) {
-  const file = resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
-  if (!file.startsWith(root+sep) || !existsSync(file) || !statSync(file).isFile()) return reply(res,404);
-  res.writeHead(200,{'content-type':({'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.svg':'image/svg+xml'})[extname(file)] ?? 'application/octet-stream'});
-  createReadStream(file).pipe(res);
-}
 const wrong = new Map();
 const mobile = https.createServer({key,cert}, async (req,res) => {
-  if (preview) {
-    if (req.method !== 'GET') return reply(res,405);
-    return serveFile(new URL(req.url,'https://localhost'),res);
-  }
   if (req.method === 'GET' && ['/', '/pad.js','/pad.css','/rtc.js'].includes(req.url)) {
     const name = req.url === '/' ? 'pad.html' : req.url.slice(1);
     res.writeHead(200,{'content-type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css'}[extname(name)],'cache-control':'no-store'});
@@ -97,7 +79,7 @@ const mobile = https.createServer({key,cert}, async (req,res) => {
   } catch { return reply(res,400); }
 });
 
-await new Promise(resolve => mobile.listen(Number(process.env.APEX_PHONE_PORT ?? (preview ? 0 : 8443)),'0.0.0.0',resolve));
+await new Promise(resolve => mobile.listen(Number(process.env.APEX_PHONE_PORT ?? 8443),'0.0.0.0',resolve));
 const links = addresses.map(ip=>'https://'+ip+':'+mobile.address().port);
 const game = http.createServer((req,res) => {
   if (req.headers.host !== '127.0.0.1:'+game.address().port) return reply(res,403);
@@ -108,12 +90,14 @@ const game = http.createServer((req,res) => {
     res.write('data: '+JSON.stringify({links,pin})+'\n\n');
     clients.add(res); res.on('close',()=>clients.delete(res)); return;
   }
-  serveFile(url,res);
+  const file = resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+  if (!file.startsWith(root+sep) || !existsSync(file) || !statSync(file).isFile()) return reply(res,404);
+  res.writeHead(200,{'content-type':({'.js':'text/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.svg':'image/svg+xml'})[extname(file)] ?? 'application/octet-stream'});
+  createReadStream(file).pipe(res);
 });
-if (!preview) await new Promise(resolve=>game.listen(0,'127.0.0.1',resolve));
-const gameUrl = preview ? links[0] : 'http://127.0.0.1:'+game.address().port+'/#phone='+desktopKey;
-if (preview) console.log('Web release preview: '+gameUrl);
-else console.log('Phone: '+links.join(' or ')+'   Pairing code: '+pin+'\nGame: '+gameUrl+'\nKeep this window open while playing.');
+await new Promise(resolve=>game.listen(0,'127.0.0.1',resolve));
+const gameUrl = 'http://127.0.0.1:'+game.address().port+'/#phone='+desktopKey;
+console.log('Phone: '+links.join(' or ')+'   Pairing code: '+pin+'\nGame: '+gameUrl+'\nKeep this window open while playing.');
 console.log('Phone HTTPS certificate SHA-256: '+new X509Certificate(cert).fingerprint256);
 if (!process.env.APEX_NO_OPEN && process.platform==='win32') spawn('rundll32.exe',['url.dll,FileProtocolHandler',gameUrl],{stdio:'ignore'}).unref();
 process.on('SIGINT',()=>process.exit(0));

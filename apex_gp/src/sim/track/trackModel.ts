@@ -298,6 +298,11 @@ export class TrackModel implements GroundQuery {
   surfaceAt(segment: number, lateral: number): SurfaceId {
     const half = this.def.width / 2;
     const a = Math.abs(lateral);
+    if (this.def.id === 'frostfall') {
+      if (a > half) return SurfaceId.LooseSnow;
+      const s = this.sampleS(segment);
+      return s >= 68 && s <= 115 && lateral < -0.4 ? SurfaceId.Ice : SurfaceId.PackedSnow;
+    }
     if (a <= half) return SurfaceId.Asphalt;
     const bit = lateral > 0 ? 1 : 2;
     if (a <= half + this.def.kerb.width && (this.kerbMask[segment] & bit)) return SurfaceId.Kerb;

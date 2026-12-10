@@ -62,7 +62,7 @@ async function boot(): Promise<void> {
   const trackId = readTrack(); // ?track= or the stored choice; changing track reloads the page
   const sim = createDefaultSimulation(assists, { hz: 500, telemetryHz: 100, telemetrySeconds: 600 }, undefined, trackId);
   const sub = document.querySelector('.hud-top-left .sub');
-  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} · v3.0`;
+  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} · v4.0 Hybrid dev`;
   const timingPanel = document.querySelector<HTMLElement>('.lap-timing')!;
   const rearButton = document.querySelector<HTMLButtonElement>('#rear-view')!;
   let rearPointer: number | null = null;
@@ -78,13 +78,16 @@ async function boot(): Promise<void> {
   };
   window.addEventListener('blur', () => { rearPointer = null; });
   const params = sim.vehicle.p;
+  const modelLabel = document.querySelector('.hud-top-left .interim');
+  if (modelLabel && params.id === 'h01') modelLabel.textContent = params.name;
   const quality = readQuality();
 
   const rig = new SceneRig(document.getElementById('game') as HTMLElement, quality, specOverrides(location.search));
   // Dynamic resolution (all presets): trims the render resolution while below ~57 FPS. ?dynres=0 turns it off.
   const dynres = new URLSearchParams(location.search).get('dynres') === '0' ? null : new DynamicResolution((s) => rig.setDynamicScale(s));
   const aniso = Math.min(8, rig.maxAnisotropy);
-  const trackView = new TrackView(sim.track, aniso);
+  const terrain = trackId === 'frostfall' ? await (await import('./render/track/alpineTerrain')).loadAlpineTerrain() : undefined;
+  const trackView = new TrackView(sim.track, aniso, terrain);
   rig.scene.add(trackView.group);
   const car = new CarView(params, aniso);
   car.mergeShadows(); // a few shadow casters instead of ~65 per cascade (see CarView.mergeShadows)
@@ -115,7 +118,7 @@ async function boot(): Promise<void> {
   const effects = new CarEffects(aniso, quality);
   rig.scene.add(effects.group);
   const visual = (visuals.cars as Record<string, { glb: string | null }>)[params.id];
-  if (visual?.glb) void car.tryLoadGlb(`${import.meta.env.BASE_URL}${visual.glb}`);
+  if (params.id !== 'h01' && visual?.glb) void car.tryLoadGlb(`${import.meta.env.BASE_URL}${visual.glb}`);
 
   // Trackside camera poles every ~250 m, outside the barrier.
   const poles: THREE.Vector3[] = [];

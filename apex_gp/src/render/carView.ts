@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { VehicleParams } from '../sim/vehicle/params';
 import type { VehicleSnapshot } from '../sim/world';
 import { applyBodyPose } from './coords';
+import { buildH01 } from './car/h01';
 import { buildAgp26, helmetCentre } from './car/agp26Model';
 import { SteeringWheel } from './car/steeringWheel';
 import { createCarMaterials, createLiveryMaterials, type CarMaterials, type Livery } from './car/materials';
@@ -111,7 +112,7 @@ export class CarView {
       this.triangles = tpl.triangles;
     } else {
       this.mats = createCarMaterials(anisotropy, opts.livery);
-      const model = buildAgp26(p, this.mats);
+      const model = p.id === 'h01' ? buildH01(p, this.mats) : buildAgp26(p, this.mats);
       this.body = mergeByMaterial(model.body);
       this.body.position.y = -this.cg;
       wheels = model.wheels;

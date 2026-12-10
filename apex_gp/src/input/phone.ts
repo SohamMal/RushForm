@@ -1,4 +1,3 @@
-import { drawPairQr } from './pairQr';
 import { openHostedPhone } from './hostedPhone';
 
 export interface PhoneState { steer: number; throttle: number; brake: number; at: number; assistedSteering?: boolean }
@@ -9,32 +8,18 @@ export function openPhoneController(onAction: (action: 'camera' | 'pause') => vo
   if (!key) return openHostedPhone(onAction);
   if (location.hostname !== '127.0.0.1' || !/^[0-9a-f]{48}$/.test(key)) return null;
   const details = document.createElement('details');
-  details.id = 'phone-panel';
-  details.className = 'rf-pairing';
-  details.hidden = true;
-  details.addEventListener('toggle', () => { if (!details.open) details.hidden = true; });
+  details.open = true;
+  details.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:10000;max-width:90vw;background:#102020f5;color:white;border:1px solid #60736d;border-radius:8px;padding:8px 12px;font:14px/1.5 system-ui;pointer-events:auto';
   const summary = document.createElement('summary');
   summary.textContent = 'Pair phone controller';
   const info = document.createElement('div');
-  const close = document.createElement('button');
-  close.textContent = 'Close and return';
-  close.onclick = () => { details.open = false; };
-  details.append(summary, info, close); document.body.append(details);
+  details.append(summary, info); document.body.append(details);
   let latest: PhoneState | null = null, connected = false;
   const events = new EventSource('/phone-events?key='+key);
   events.onmessage = e => {
     const data = JSON.parse(e.data);
     if (Array.isArray(data.links)) {
-      info.replaceChildren();
-      const select = document.createElement('select');
-      select.setAttribute('aria-label', 'Laptop network address');
-      for (const url of data.links) select.add(new Option(url, url));
-      const canvas = document.createElement('canvas');
-      canvas.dataset.qr = '';
-      const redraw = () => { void drawPairQr(canvas, select.value).catch(() => { canvas.hidden = true; }); };
-      select.onchange = redraw;
-      info.append('On the same Wi-Fi, scan or open ', select, canvas, 'Enter code '+data.pin);
-      redraw();
+      info.textContent = 'On the same Wi-Fi, open '+data.links.join(' or ')+' on your phone. Code '+data.pin;
       return;
     }
     latest = data;

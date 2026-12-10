@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://frostfall.gd" id="1"]
+[node name="Frostfall" type="Terrain3D"]
+vertex_spacing = 6.0
+region_size = 256
+script = ExtResource("1")

@@ -5,11 +5,11 @@
  *    loose surfaces it is the value at speed; see looseResistance() for the speed dependence.
  *  - roughness: amplitude (m) of the road-height input fed into suspension.
  */
-export const SurfaceId = { Asphalt: 0, Kerb: 1, Grass: 2, Gravel: 3, WetAsphalt: 4, Runoff: 5 } as const;
+export const SurfaceId = { Asphalt: 0, Kerb: 1, Grass: 2, Gravel: 3, WetAsphalt: 4, Runoff: 5, PackedSnow: 6, Ice: 7, LooseSnow: 8 } as const;
 export type SurfaceId = (typeof SurfaceId)[keyof typeof SurfaceId];
 
 /** Surfaces whose rolling resistance is mostly ploughing (it grows with speed). */
-export const isLoose = (s: SurfaceId): boolean => s === SurfaceId.Grass || s === SurfaceId.Gravel;
+export const isLoose = (s: SurfaceId): boolean => s === SurfaceId.LooseSnow || s === SurfaceId.Grass || s === SurfaceId.Gravel;
 
 /**
  * Rolling-resistance coefficient of a loose surface at ground speed `v` (m/s). Ploughing through
@@ -38,6 +38,9 @@ export const SURFACES: readonly SurfaceProps[] = [
   // Paved, painted run-off behind the kerbs: firm like the road, but paint and dust cost grip, so
   // running wide is safe yet slower. Off track for the track limits (world.ts counts it as off).
   { name: 'runoff', grip: 0.85, rollingResistance: 0.014, roughness: 0.002, wetness: 0 },
+  { name: 'packed-snow', grip: 0.70, rollingResistance: 0.025, roughness: 0.002, wetness: 0 },
+  { name: 'ice', grip: 0.41, rollingResistance: 0.015, roughness: 0.0005, wetness: 0 },
+  { name: 'loose-snow', grip: 0.47, rollingResistance: 0.12, roughness: 0.008, wetness: 0 },
 ];
 
 export interface SurfaceSample {

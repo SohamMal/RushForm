@@ -10,6 +10,7 @@ export interface TrackMeta {
 }
 
 export const TRACK_META: Record<TrackId, TrackMeta> = {
+  frostfall: { country: 'Alpine Forest', circuit: 'Frostfall Pass', difficulty: 'Medium', diffLevel: 2, turns: 9, summary: 'Packed snow and sweeping forest bends.' },
   monza: {
     country: 'Italy',
     circuit: 'Parco Reale',

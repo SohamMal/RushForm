@@ -1,4 +1,6 @@
+import hybridJson from '../content/cars/h01.json';
 import carJson from '../content/cars/agp26.json';
+import frostfall from '../content/tracks/frostfall.json';
 import kestrelJson from '../content/tracks/kestrel.json';
 import monzaJson from '../content/tracks/monza.json';
 import mexicoJson from '../content/tracks/mexico.json';
@@ -17,6 +19,7 @@ export function defaultCarParams(): VehicleParams {
 
 const TRACKS = {
   /** Real-world Monza layout (TUMFTM data), shipped as "Parco Reale". The game's track. */
+  frostfall,
   monza: monzaJson,
   /** Real-world layouts (TUMFTM data, flat), shipped under original names. */
   mexico: mexicoJson,
@@ -50,12 +53,12 @@ export const testTrack = (): TrackModel => loadTrack(TEST_TRACK_ID);
 export function createDefaultSimulation(
   assists: Assists = defaultAssists(),
   opts: WorldOptions = {},
-  params = defaultCarParams(),
+  params: VehicleParams | undefined = undefined,
   trackId: TrackId = DEFAULT_TRACK_ID,
 ): Simulation {
   // Each simulation gets its own view of the track so projection hint caches stay independent.
   const track = loadTrack(trackId).fork();
-  return new Simulation(params, track, assists, opts);
+  return new Simulation(params ?? (trackId === 'frostfall' ? validateVehicleParams(structuredClone(hybridJson)) : defaultCarParams()), track, assists, opts);
 }
 
 /** Simulation on the test circuit the automated tests are calibrated against. */

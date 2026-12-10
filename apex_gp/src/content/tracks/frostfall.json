@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "id": "frostfall",
+  "name": "Frostfall Pass",
+  "description": "A closed alpine forest road.",
+  "controlPoints": [
+    [
+      -340,
+      -85
+    ],
+    [
+      -150,
+      -95
+    ],
+    [
+      45,
+      -140
+    ],
+    [
+      240,
+      -140
+    ],
+    [
+      330,
+      -65
+    ],
+    [
+      410,
+      10
+    ],
+    [
+      390,
+      60
+    ],
+    [
+      305,
+      55
+    ],
+    [
+      240,
+      20
+    ],
+    [
+      195,
+      55
+    ],
+    [
+      215,
+      115
+    ],
+    [
+      310,
+      165
+    ],
+    [
+      295,
+      215
+    ],
+    [
+      180,
+      235
+    ],
+    [
+      25,
+      220
+    ],
+    [
+      -115,
+      185
+    ],
+    [
+      -180,
+      120
+    ],
+    [
+      -195,
+      60
+    ],
+    [
+      -300,
+      30
+    ],
+    [
+      -395,
+      -10
+    ],
+    [
+      -405,
+      -60
+    ]
+  ],
+  "sampleSpacing": 1.0,
+  "width": 11,
+  "kerb": {
+    "width": 0,
+    "minCurvature": 1,
+    "extend": 0
+  },
+  "runoffSurface": "grass",
+  "gravelZones": [],
+  "barrierOffset": 12,
+  "startFinishS": 90,
+  "sectorS": [
+    680,
+    1400
+  ],
+  "gridOffset": 40,
+  "pavedRunoff": 0
+}

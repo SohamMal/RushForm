@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "id": "h01",
+  "name": "H-01 Alpine Experimental Prototype",
+  "notes": "Fictional winter prototype tuning.",
+  "mass": 960,
+  "cgHeight": 0.36,
+  "wheelbase": 2.96,
+  "weightFront": 0.48,
+  "trackFront": 1.6,
+  "trackRear": 1.55,
+  "bodyLength": 4.52,
+  "bodyWidth": 2.1,
+  "inertiaYaw": 1180,
+  "inertiaPitch": 1200,
+  "inertiaRoll": 160,
+  "suspensionFront": {
+    "springRate": 84000.0,
+    "damperBump": 4400,
+    "damperRebound": 6500,
+    "bumpTravel": 0.064,
+    "bumpStopRate": 400000,
+    "antiRollRate": 80000,
+    "rollCentreHeight": 0.04,
+    "unsprungMass": 17
+  },
+  "suspensionRear": {
+    "springRate": 98000.0,
+    "damperBump": 5300,
+    "damperRebound": 8000,
+    "bumpTravel": 0.064,
+    "bumpStopRate": 400000,
+    "antiRollRate": 50000,
+    "rollCentreHeight": 0.08,
+    "unsprungMass": 19
+  },
+  "antiDive": 0.2,
+  "antiSquat": 0.3,
+  "steering": {
+    "maxRoadWheelAngle": 0.35,
+    "ackermann": 0.3
+  },
+  "tyreFront": {
+    "radius": 0.36,
+    "inertia": 1.2,
+    "mu": 1.42,
+    "muXScale": 1.05,
+    "nominalLoad": 4000,
+    "loadSensitivity": 0.1,
+    "slideRatio": 0.86,
+    "slideDecay": 1.0,
+    "cKappa": 35,
+    "cAlpha": 38.080000000000005,
+    "stiffnessLoadExponent": 0.25,
+    "relaxLong": 0.15,
+    "relaxLat": 0.25
+  },
+  "tyreRear": {
+    "radius": 0.36,
+    "inertia": 1.45,
+    "mu": 1.42,
+    "muXScale": 1.05,
+    "nominalLoad": 4600,
+    "loadSensitivity": 0.1,
+    "slideRatio": 0.86,
+    "slideDecay": 1.0,
+    "cKappa": 35,
+    "cAlpha": 46.24,
+    "stiffnessLoadExponent": 0.25,
+    "relaxLong": 0.15,
+    "relaxLat": 0.25
+  },
+  "engine": {
+    "rpm": [
+      1000,
+      3000,
+      5000,
+      7000,
+      8500,
+      10000,
+      11000,
+      12000,
+      12800
+    ],
+    "torque": [
+      162,
+      234,
+      292,
+      364,
+      416,
+      442,
+      416,
+      384,
+      351
+    ],
+    "idleRpm": 2500,
+    "limiterRpm": 12500,
+    "inertia": 0.12,
+    "frictionTorqueBase": 20,
+    "frictionTorquePerRpm": 0.004
+  },
+  "gearbox": {
+    "ratios": [
+      4.6,
+      3.75,
+      3.12,
+      2.64,
+      2.26,
+      1.94,
+      1.64,
+      1.38
+    ],
+    "reverseRatio": 3.6,
+    "finalDrive": 3.44,
+    "efficiency": 0.92,
+    "upshiftTime": 0.04,
+    "downshiftTime": 0.06,
+    "autoUpshiftRpm": 12100,
+    "autoDownshiftRpm": 8200
+  },
+  "clutch": {
+    "maxTorque": 950,
+    "launchRpm": 6500,
+    "stallRpm": 2200
+  },
+  "differential": {
+    "preload": 60,
+    "powerLock": 0.35,
+    "coastLock": 0.25,
+    "viscousGain": 300
+  },
+  "brakes": {
+    "maxTorque": 14500,
+    "bias": 0.6
+  },
+  "aero": {
+    "airDensity": 1.225,
+    "cdA": 1.12,
+    "clA": 1.7,
+    "balanceFront": 0.435
+  }
+}

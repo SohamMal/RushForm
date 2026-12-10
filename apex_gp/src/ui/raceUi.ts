@@ -1,3 +1,4 @@
+import frostfallArt from './assets/frostfall.webp';
 import { practiceBest } from './practiceBest';
 import type { ClassifiedResult, Race, RaceCar } from '../sim/race/race';
 import { DIFFICULTIES, TEAMS, type Difficulty } from '../sim/race/roster';
@@ -41,7 +42,7 @@ const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium',
 /** Track name without the generic suffix, for buttons ("Parco Reale", "Ashby Fields"). */
 export const shortTrackName = (id: TrackId): string => trackName(id).replace(/\s+(Grand Prix |International )?Circuit$/i, '');
 
-export type MenuScreen = 'launch' | 'mode' | 'track';
+export type MenuScreen = 'launch' | 'mode' | 'hybrid' | 'track';
 
 /** Main menu: 3-step launch screen -> mode selection -> track & weekend setup. */
 export class MainMenu {
@@ -66,7 +67,7 @@ export class MainMenu {
 
   constructor(readonly track: TrackId) {
     this.settings = loadWeekend();
-    this.selectedTrack = track;
+    this.selectedTrack = track === 'frostfall' ? RACE_TRACKS[0] : track;
     document.body.appendChild(this.el);
     this.render();
     window.addEventListener('keydown', (e) => {
@@ -108,6 +109,18 @@ export class MainMenu {
 
   private render(): void {
     if (this.screen === 'launch') { this.renderLaunch(); return; }
+    if (this.screen === 'hybrid') {
+      this.el.innerHTML = `<div class="mm-head"><button data-back>Back</button><span class="rf-signature">RUSHFORM HYBRID</span></div>
+        <section class="frostfall-card" style="background-image:linear-gradient(0deg,#0a1727ef,transparent 72%),url('${frostfallArt}')">
+          <div><small>ALPINE FOREST · SOLO DRIVE</small><h2>Frostfall Pass</h2><p>Follow the packed-snow loop past the frozen falls.</p>
+          <button class="primary" data-drive>Drive Frostfall Pass</button></div></section>`;
+      this.el.querySelector('[data-back]')?.addEventListener('click', () => this.go('mode'));
+      this.el.querySelector('[data-drive]')?.addEventListener('click', () => {
+        if (this.track === 'frostfall') this.onPractice();
+        else this.onTrack('frostfall', 'practice');
+      });
+      return;
+    }
     if (this.screen === 'mode') { this.renderMode(); return; }
     this.renderTrack();
   }
@@ -136,7 +149,7 @@ export class MainMenu {
     this.el.innerHTML = `
       <div class="mm-head">
         <button class="mm-back" data-act="back">← Back</button>
-        <span class="rf-series"><b>RUSHFORM FORMULA</b></span><span class="rf-signature">RUSHFORM</span></div><div class="rf-section"><h2>Select mode</h2>
+        <span class="rf-series"><b>01 // RUSHFORM NORMAL</b><button data-hybrid>02 // RUSHFORM HYBRID</button></span><span class="rf-signature">RUSHFORM</span></div><div class="rf-section"><h2>Select mode</h2>
       </div>
       ${this.championshipPanel()}
       <div class="mm-modes">
@@ -161,6 +174,7 @@ export class MainMenu {
         ${this.onPhone ? '<button data-act="phone">Phone controller</button>' : ''}
       </div>`;
     this.el.querySelector('[data-act="back"]')?.addEventListener('click', () => this.go('launch'));
+    this.el.querySelector('[data-hybrid]')?.addEventListener('click', () => this.go('hybrid'));
     this.el.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => {
       this.pendingMode = b.dataset.mode as PendingStart;
       this.go('track');

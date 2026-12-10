@@ -13,7 +13,7 @@ const PENDING_KEY = 'apexgp.pendingStart';
 
 export function readTrack(search = location.search): TrackId {
   const fromUrl = new URLSearchParams(search).get('track');
-  if (isTrackId(fromUrl) && RACE_TRACKS.includes(fromUrl)) return fromUrl;
+  if (isTrackId(fromUrl) && (fromUrl === 'frostfall' || RACE_TRACKS.includes(fromUrl))) return fromUrl;
   try {
     const v = localStorage.getItem(TRACK_KEY);
     if (isTrackId(v) && RACE_TRACKS.includes(v)) return v;
@@ -29,11 +29,12 @@ export type PendingStart = 'championship' | 'grandprix' | 'practice';
 
 export function switchTrack(id: TrackId, then: PendingStart | null = null): void {
   try {
-    localStorage.setItem(TRACK_KEY, id);
+    if (id !== 'frostfall') localStorage.setItem(TRACK_KEY, id);
     if (then) sessionStorage.setItem(PENDING_KEY, then); else sessionStorage.removeItem(PENDING_KEY);
   } catch { /* storage unavailable: the reload still happens, on the stored or default track */ }
   const url = new URL(location.href);
-  url.searchParams.delete('track');
+  if (id === 'frostfall') url.searchParams.set('track', id);
+  else url.searchParams.delete('track');
   location.replace(url.toString());
 }
 

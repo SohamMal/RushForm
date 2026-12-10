@@ -1,0 +1,6 @@
+config_version=5
+[application]
+config/name="Frostfall Pass Terrain"
+run/main_scene="res://frostfall.tscn"
+[rendering]
+renderer/rendering_method="gl_compatibility"
