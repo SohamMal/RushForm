@@ -106,7 +106,7 @@ export class RaceControl {
     } else if (!this.pitOpen) {
       this.pitOpen = true;
       this.notices.push({time:r.raceTime,text:'Pit lane open'});
-      r.onEvent?.({type:'control',text:'Pit lane open.'});
+      r.onEvent?.({type:'control',text:'Pit lane is open.'});
     }
     if (flag === 'yellow' || flag === 'vsc' || flag === 'safety') {
       this.queue = r.order.filter(c=>!c.finished && !c.inPit);
@@ -203,13 +203,13 @@ export class RaceControl {
       if (this.flag === 'safety' && bunched && !this.pitOpen) {
         this.pitOpen = true;
         this.notices.push({time:r.raceTime,text:'Pit lane open'});
-        r.onEvent?.({type:'control',text:'Pit lane open.'});
+        r.onEvent?.({type:'control',text:'Pit lane is open.'});
       }
       if (this.flag === 'safety' && bunched && this.pitOpen && !this.unlapping && !blocked && lappedLeft > 0 && lead > 0) {
         this.unlapping = true; this.unlapStart = r.time;
         for (const c of this.queue) if (r.lapsBehind(c) > 0) this.lapped.add(c.index);
         this.notices.push({time:r.raceTime,text:'Lapped cars may overtake'});
-        r.onEvent?.({type:'control',text:'Lapped cars may now overtake.'});
+        r.onEvent?.({type:'control',text:'Lapped cars are being waved by.'});
       }
       const unlapDone = !this.unlapping || lappedLeft === 0 || r.time - this.unlapStart > 75;
       if (this.flag === 'safety' && age >= 15 && !blocked && unlapDone && (age >= 55 || bunched)) {

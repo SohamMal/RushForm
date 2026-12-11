@@ -165,7 +165,7 @@ export class Stewards {
       else {
         const left = LIMITS_WARNINGS - (n % (LIMITS_WARNINGS + 1)) + 1;
         r.control.notices.push({ time: r.raceTime, text: c.driver.code + ' · track limits warning · ' + left + ' left' });
-        r.onEvent?.({ type: 'control', text: 'Track limits warning for ' + c.driver.code + '.' , car: c });
+        r.onEvent?.({ type: 'control', text: 'Track limits. Keep it on the track. ' + left + (left === 1 ? ' warning' : ' warnings') + ' left.', car: c });
       }
     }
   }

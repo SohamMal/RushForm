@@ -1,4 +1,6 @@
 import { flagTitle } from '../sim/race/raceControl';
+import type { EngineerVoice, RadioPriority } from '../audio/radioVoice';
+import { lines } from './engineerLines';
 import type { Race } from '../sim/race/race';
 import { alternate, type Compound } from '../sim/race/stint';
 
@@ -13,7 +15,8 @@ export class PitRadio {
   private phase = '';
   private forecast = '';
   private lastStatus = '';
-  constructor() {
+  private wasHidden = false;
+  constructor(private readonly voice: EngineerVoice | null = null) {
     this.panel.className = 'pit-radio';
     this.panel.hidden = true;
     this.caption.setAttribute('role', 'status');
@@ -26,42 +29,48 @@ export class PitRadio {
       if (!r || !r.player.stint) return;
       const stint = r.player.stint;
       const lap = r.lapOf(r.player) + Number(r.player.sim.s >= r.length - 390 && r.player.dist > 0);
-      if (lap >= r.config.laps) { this.say('Pit window closed. Stay out to the flag.'); return; }
+      if (lap >= r.config.laps) { this.say(lines.windowClosed()); return; }
       stint.boxLap = lap;
-      this.say('Box on lap ' + lap + ' for ' + stint.next + ' tyres.');
+      this.say(lines.boxConfirm(lap, stint.next));
     };
     this.swap.onclick = () => {
       const stint = this.race?.player.stint;
       if (stint) {
         const choices: Compound[] = ['soft','hard','intermediate','wet'];
-        stint.next = this.race?.config.showers ? choices[(choices.indexOf(stint.next)+1)%choices.length] : alternate(stint.next); this.say('Confirmed. Next set is ' + stint.next + '.'); }
+        stint.next = this.race?.config.showers ? choices[(choices.indexOf(stint.next)+1)%choices.length] : alternate(stint.next); this.say(lines.nextTyre(stint.next)); }
     };
   }
-  say(line: string) {
+  /** Show the line and put it on the radio. Urgent calls cut in; the rest wait their turn. */
+  say(line: string, priority: RadioPriority = 'normal') {
     this.caption.textContent = 'Engineer · ' + line;
-    if ('speechSynthesis' in window) {
-      speechSynthesis.cancel();
-      speechSynthesis.speak(new SpeechSynthesisUtterance(line));
-    }
+    this.voice?.say(line, priority);
   }
   update(r: Race | null, hidden: boolean) {
     const s = r?.player.stint;
+    this.voice?.update();
+    if (hidden && !this.wasHidden) this.voice?.cancel();
+    this.wasHidden = hidden;
     const hidePanel = !s || hidden;
     if (this.panel.hidden !== hidePanel) this.panel.hidden = hidePanel;
     if (this.race !== r) {
       this.race = r; this.forecast = ''; this.phase = ''; this.lastStatus = '';
-      if (s) this.say('Starting on ' + s.compound + '. Box on lap ' + s.boxLap + ' for ' + s.next + '.');
-      else window.speechSynthesis?.cancel();
+      this.voice?.cancel();
+      if (s) this.say(lines.start(s.compound, s.boxLap, s.next));
     }
     if (!s || this.panel.hidden) return;
     if (r?.config.showers && this.forecast !== r.recommendation) {
       this.forecast = r.recommendation;
       if (this.forecast !== 'soft' && !s.active)
-        this.say('Track getting wetter. Recommend ' + this.forecast + ' tyres.');
+        this.say(lines.forecast(this.forecast as 'intermediate' | 'wet'), 'urgent');
     }
     if (this.phase !== s.phase) {
       this.phase = s.phase;
-      if (s.active) this.say(s.phase === 'Pit exit' ? s.compound + ' tyres fitted. Release.' : s.phase === 'Serving penalty' ? 'Stop-go. Hold for ten seconds. No tyres.' : s.phase === 'Pit entry' ? (s.service === 'drivethrough' ? 'Drive-through. Limiter is on. Do not stop.' : 'Pit lane. Limiter is on. Stop in your box.') : s.phase === 'Hold for traffic' ? 'Hold position. Car coming down the lane.' : s.phase + '.');
+      if (s.active) {
+        if (s.phase === 'Pit exit') this.say(s.service === 'tyres' ? lines.release(s.compound) : lines.served(s.service), 'urgent');
+        else if (s.phase === 'Serving penalty') this.say(lines.stopGoHold(), 'urgent');
+        else if (s.phase === 'Pit entry') this.say(lines.pitEntry(s.service), 'urgent');
+        else if (s.phase === 'Hold for traffic') this.say(lines.hold(), 'urgent');
+      }
     }
     const cap = r!.control.speedLimit(r!.player);
     const delta = r!.control.delta(r!,r!.player);
