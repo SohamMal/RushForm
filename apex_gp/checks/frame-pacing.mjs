@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader']});
 try {
   for (const plan of ['Hard','Rain arriving']) {
-    const directory = path.resolve(root, plan === 'baseline' ? '../../release/web' : 'dist');
+    const directory = path.resolve(root, plan === 'baseline' ? '../release/web' : 'dist');
     const page = await browser.newPage({viewport});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

@@ -11,7 +11,7 @@ it('samples wireless pedals and steering, then clears expired input', () => {
     onmessage?: (e: {data: string}) => void;
     constructor() { deliver = value => this.onmessage?.({data:JSON.stringify(value)}); }
   }
-  const node = () => ({ style:{}, append:vi.fn() });
+  const node = () => ({ style:{}, append:vi.fn(), addEventListener:vi.fn() });
   vi.stubGlobal('window',{addEventListener:vi.fn()});
   vi.stubGlobal('document',{createElement:node,body:node()});
   vi.stubGlobal('navigator',{getGamepads:()=>[]});

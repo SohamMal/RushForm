@@ -33,7 +33,7 @@ try {
     }
     await page.route(origin+'/**', async route => {
       const path = new URL(route.request().url()).pathname;
-      const file = new URL('../../../release/web'+(path==='/'?'/index.html':path),import.meta.url);
+      const file = new URL('../../release/web'+(path==='/'?'/index.html':path),import.meta.url);
       const contentType = path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.html')||path==='/'?'text/html':'application/octet-stream';
       try { await route.fulfill({body:await readFile(file),contentType}); }
       catch { await route.fulfill({status:404}); }

@@ -10,7 +10,7 @@ import { spawnSync, spawn } from 'node:child_process';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const preview = process.argv.includes('--preview-web');
-const root = resolve(here, preview ? '../../../release/web' : '../node_modules/.cache/phone-game');
+const root = resolve(here, preview ? '../../release/web' : '../node_modules/.cache/phone-game');
 if (!existsSync(join(root,'index.html'))) throw Error('Start the game using Play Apex GP with Phone.cmd');
 function interfacePriority(name) {
   if (/wi[ -]?fi|wireless|wlan/i.test(name) && !/virtual/i.test(name)) return 0;

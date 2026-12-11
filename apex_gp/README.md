@@ -1,10 +1,8 @@
-# Apex GP
-
-**Mobile preview — v2.02.** Open the game on a touch phone, select a steering mode and enter the paddock. Tilt needs HTTPS and motion access. Change mode or re-centre from Pause → Driving controls. The standalone preview is in `release/apex-gp-v2.02/`.
+# RUSHFORM (formerly Apex GP)
 
 A browser-based open-wheel racing simulator, rebuilt on a deterministic four-wheel vehicle simulation.
 
-**Latest release — v2.01** (package version `2.0.1`). Play Grand Prix, Championship, or Practice on four circuits, with optional phone controls. The ready-to-host build is in [release/apex-gp-v2.01](../release/apex-gp-v2.01/). See the [changelog](docs/CHANGELOG.md) for release details.
+**Latest release: v3.0.0** (git tag `v3.0.0`, package `release/rushform-v3.0.0-formula.zip`). `main` is the 4.0.0 development line: Grand Prix strategy, pit lane, rain and race control. Release notes are in the [changelog](docs/CHANGELOG.md).
 
 ## Run it
 
