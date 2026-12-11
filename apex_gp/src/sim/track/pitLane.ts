@@ -101,12 +101,19 @@ export class PitLane {
     return this.barrier + (this.garageRight - this.barrier) * k;
   }
 
+  /** The paved strip [inner, outer] (m right of the centreline) at d, or null away from the pit lane. */
+  roadRange(d: number): [number, number] | null {
+    const { entryS, exitS, wallRight } = this.def;
+    if (d < entryS || d > exitS) return null;
+    if (this.hasWall(d)) return [wallRight + PIT_WALL_THICKNESS / 2, this.garageRight];
+    const path = this.pathRight(d);
+    return [Math.max(this.halfWidth - 0.3, path - PIT_ROAD_HALF), Math.min(path + PIT_ROAD_HALF, this.outerRight(d))];
+  }
+
   /** Is the point on pit asphalt (as opposed to grass or track)? */
   paved(d: number, right: number): boolean {
-    const { entryS, exitS, wallRight } = this.def;
-    if (d < entryS || d > exitS) return false;
-    if (this.hasWall(d)) return right >= wallRight + PIT_WALL_THICKNESS / 2 && right <= this.garageRight;
-    return Math.abs(right - this.pathRight(d)) <= PIT_ROAD_HALF && right <= this.outerRight(d);
+    const r = this.roadRange(d);
+    return r !== null && right >= r[0] && right <= r[1];
   }
 
   /** Is the car inside the speed-limited part of the pit lane? */
@@ -120,7 +127,4 @@ export class PitLane {
 
   /** Distance d of box k's centre. */
   boxS(k: number): number { return this.def.firstBoxS + k * this.def.boxSpacing; }
-
-  /** Pit entry / exit state of a car, with hysteresis on the track side. */
-  limiterSpan(): [number, number] { return [this.limiterS0, this.limiterS1]; }
 }

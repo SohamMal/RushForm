@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { createProjection, type TrackModel } from '../sim/track/trackModel';
 import { asphaltTextures, gravelTexture, kerbTexture } from './textures';
 import { worldNoise } from './proceduralNoise';
-import { buildBoards, buildGantry, buildPits, buildTrees, type Footprint } from './track/scenery';
+import { buildBoards, buildGantry, buildTrees, type Footprint } from './track/scenery';
+import { buildPitLane } from './track/pitLaneView';
 import { buildGrandstands, type StandSpec } from './track/stands';
 import { buildTrackside } from './track/trackside';
 import { forestSkyline } from './track/trees';
@@ -153,8 +154,9 @@ export class TrackView {
     for (const side of [1, -1] as const) {
       // Wall 1.25 m and debris fence to 4.6 m with a top section canted 0.55 m over the track, as in
       // the reference shots (visual only: the physics barrier line is unchanged).
-      const pitSide = track.def.id === 'monza' && side === -1;
-      for (const [from, to] of pitSide ? [[90, L - 390], [L - 330, L + 30]] : [[0, L]]) {
+      // The pit lane replaces the barrier between its entry and exit roads (its walls are in buildPitLane).
+      const pit = side === -1 ? track.pit : null;
+      for (const [from, to] of pit ? [[pit.def.exitS, L + pit.def.entryS]] : [[0, L]]) {
         wall.add(from, to, side, [{ lat: B, y: 0, v: 0 }, { lat: B, y: WALL_H, v: 1 }], 22.5, 2, true);
         wall.add(from, to, side, [{ lat: B, y: WALL_H, v: 0.99 }, { lat: B + 0.3, y: WALL_H, v: 0.99 }, { lat: B + 0.3, y: 0, v: 0.99 }], 22.5, 2, true);
         fence.add(from, to, side, [{ lat: B + 0.15, y: WALL_H, v: 0 }, { lat: B + 0.15, y: FENCE_H, v: FENCE_H - WALL_H }, { lat: B + 0.15 - FENCE_LEAN, y: FENCE_H + 0.65, v: FENCE_H - WALL_H + 0.85 }], 1, 2, true);
@@ -183,8 +185,10 @@ export class TrackView {
     const m4 = new THREE.Matrix4(), pr = createProjection(), pq = new THREE.Quaternion(), yUp = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
     let np = 0;
     for (const side of [1, -1]) for (let k = 0; k < postsPerSide; k++) {
-      if (track.def.id === 'monza' && side === -1 &&
-          ((k*5 > L-390 && k*5 < L-330) || (k*5 > 30 && k*5 < 90))) continue;
+      if (side === -1 && track.pit) {
+        const d = track.pit.rel(k * 5);
+        if (d > track.pit.def.entryS && d < track.pit.def.exitS) continue;
+      }
       const p = track.poseAt(k * 5, side * (B + 0.2));
       if (Math.abs(track.project(p.x, p.y, pr).lateral) < B - 0.5) continue; // folded inside a tight corner
       pq.setFromAxisAngle(yUp, p.heading + (side > 0 ? 0 : Math.PI)); // local +z towards the track
@@ -222,7 +226,8 @@ export class TrackView {
       ao.push({ s0: 0, s1: L, side, latAt: B, latFar: B - 2.4, clip: true }, { s0: 0, s1: L, side, latAt: B + 0.3, latFar: B + 2.4, clip: true });
     }
     g.add(buildGantry(track, 0));
-    g.add(buildPits(track, -330, 10, -1, roadMat, anisotropy, footprints, ao));
+    const pitLane = buildPitLane(track, roadMat, anisotropy, footprints, ao);
+    if (pitLane) g.add(pitLane);
     const stands: StandSpec[] = [
       { s0: -260, s1: 260, side: 1 as const, rows: 22, gap: 5, roof: true },
       { s0: 60, s1: 300, side: -1 as const, rows: 14, gap: 4, roof: true, seat: 1 },

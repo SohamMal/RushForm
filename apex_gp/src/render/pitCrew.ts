@@ -17,20 +17,6 @@ export class PitCrew {
     this.crew.name = 'tyre-crew';
     this.crew.add(this.blocks, this.helmets, this.wheels);
     this.root.add(this.crew);
-    const markings = this.batch(new THREE.BoxGeometry(), 14);
-    this.root.add(markings);
-    let i = 0;
-    const mark = (s:number, lat:number, length:number, width:number, colour:number) => {
-      const p = track.poseAt(s, lat);
-      this.part(markings, i++, p.x, 0.025, -p.y, length, 0.025, width, colour, p.heading);
-    };
-    const lane = -track.def.barrierOffset - 7;
-    for (const side of [-1,1]) {
-      mark(-190, lane + side * 1.9, 6.2, 0.14, 0xffe54a);
-      mark(-190 + side * 3, lane, 0.18, 3.8, 0xffe54a);
-    }
-    for (let j=0;j<8;j++) mark(-387+j*7, -8-j*3, 3.5, 0.35, 0xffdf49);
-    markings.count = i;
     this.root.visible = false;
   }
   private batch(geo:THREE.BufferGeometry, max:number) {
@@ -45,17 +31,18 @@ export class PitCrew {
     m.setMatrixAt(i,t.matrix); m.setColorAt(i,new THREE.Color(colour));
   }
   update(r:Race|null) {
-    this.root.visible = !!r?.player.stint;
-    if (!r || !this.root.visible || r.time === this.last) return;
-    const s = this.track.deltaS(0,r.player.sim.s);
-    this.crew.visible = Math.abs(s + 190) < 450;
+    const pit = this.track.pit;
+    this.root.visible = !!r?.player.stint && !!pit;
+    if (!r || !pit || !this.root.visible || r.time === this.last) return;
+    // Show the crew while the player is anywhere near the pit lane. Box markings are part of the track.
+    this.crew.visible = pit.rel(r.player.sim.s) > pit.def.entryS - 150 && pit.rel(r.player.sim.s) < pit.def.exitS + 50;
     if (!this.crew.visible) return;
     const workerCar = r.player.inPit ? r.player : r.cars.find(c => c.stint?.phase === 'Changing tyres') ?? r.player;
-    const box = -190 + workerCar.index*6;
+    const box = pit.boxS(workerCar.stint!.box);
     const changing = workerCar.stint?.phase === 'Changing tyres';
     if (box === this.lastBox && this.last >= 0 && (!changing && this.crew.userData.idle || r.time-this.last < 0.04 && r.time>=this.last)) return;
     this.last = r.time; this.lastBox = box; this.crew.userData.idle = !changing;
-    const pose = this.track.poseAt(box,-this.track.def.barrierOffset-7);
+    const pose = this.track.poseAt(((box % this.track.length) + this.track.length) % this.track.length, -pit.workRight);
     this.crew.position.set(pose.x,0,-pose.y); this.crew.rotation.y=pose.heading;
     const progress = changing ? workerCar.stint!.serviceFraction : 0;
     const reach = Math.min(1,progress*8,(1-progress)*8);

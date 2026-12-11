@@ -61,7 +61,7 @@ export class PitRadio {
     }
     if (this.phase !== s.phase) {
       this.phase = s.phase;
-      if (s.active) this.say(s.phase === 'Pit exit' ? s.compound + ' tyres fitted. Release.' : s.phase === 'Pit entry' ? 'Pit lane. Brake to a stop in your yellow box.' : s.phase + '.');
+      if (s.active) this.say(s.phase === 'Pit exit' ? s.compound + ' tyres fitted. Release.' : s.phase === 'Pit entry' ? 'Pit lane. Limiter is on. Stop in your box.' : s.phase === 'Hold for traffic' ? 'Hold position. Car coming down the lane.' : s.phase + '.');
     }
     const cap = r!.control.speedLimit(r!.player);
     const delta = r!.control.delta(r!,r!.player);
@@ -70,11 +70,16 @@ export class PitRadio {
       (r!.control.flag === 'vsc' && !r!.player.inPit ? ' · Δ ' + (delta>=0?'+':'') + delta.toFixed(1) + 's' : '') +
       (r!.player.penalties.length ? ' · +' + r!.player.penalties.length*5 + 's' : '');
     if(this.flag.textContent !== flag)this.flag.textContent=flag;
-    const offset = r!.player.sim.track.deltaS(0, r!.player.sim.s);
+    const pit = r!.player.sim.track.pit;
+    const offset = pit ? pit.rel(r!.player.sim.s) : 0;
     let guide = '';
-    if (s.phase === 'Pit exit') guide = ' · Steer left at the exit opening';
-    else if (s.phase === 'Pit entry') guide = offset > -186 ? ' · Box passed' : ' · Stop in yellow box: ' + Math.max(0, Math.round((-190-offset)/5)*5) + ' m';
-    else if (!s.active && r!.lapOf(r!.player) >= s.boxLap && offset < -330 && offset > -750)
+    if (!pit) guide = '';
+    else if (s.phase === 'Pit exit') guide = ' · Limiter on · follow the lane to the exit';
+    else if (s.phase === 'Hold for traffic') guide = ' · Hold · lane busy';
+    else if (s.phase === 'Pit entry') {
+      const remaining = pit.boxS(s.box) - offset;
+      guide = remaining < -3 ? ' · Box passed' : ' · Stop in your box: ' + Math.max(0, Math.round(remaining / 5) * 5) + ' m';
+    } else if (!s.active && r!.lapOf(r!.player) >= s.boxLap && offset < pit.def.entryS && offset > pit.def.entryS - 420)
       guide = ' · Brake early · pit entry on right';
     const weather = r!.config.showers ? 'Water ' + Math.round(r!.water * 100) + '% · ' : '';
     const status = weather + s.compound.toUpperCase() + ' · ' + Math.round(s.wear * 100) + '% worn · ' +
