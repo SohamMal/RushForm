@@ -22,8 +22,8 @@ test.use({
 
 type Apex = {
   setAutopilot(on: boolean): void; setPaused(p: boolean): void;
-  startWeekend(w: { laps: number; opponents: number; difficulty: string; grid: string }): void;
-  race: { phase: string } | null;
+  startWeekend(w: { laps: number; opponents: number; difficulty: string; grid: string; penalties: string }): void;
+  race: { phase: string; incidents: { current: unknown } } | null;
   frameCpu: { simMs: number; renderMs: number; totalMs: number; steps: number };
   rig: { frameStats: { calls: number; triangles: number } };
 };
@@ -34,9 +34,13 @@ test('frame-spike breakdown', async ({ page }) => {
   await page.goto(`/?mode=practice&quality=medium&dynres=0${process.env.QUERY ?? ''}`);
   await page.waitForFunction(() => (window as unknown as { __apex?: unknown }).__apex !== undefined);
   await page.waitForTimeout(1500);
+  // The first-run help modal pauses the game until dismissed.
+  await page.evaluate(() => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Got it')?.click(); });
   await page.evaluate((m) => {
     const a = (window as unknown as { __apex: Apex }).__apex;
-    if (m === 'race') a.startWeekend({ laps: 5, opponents: 19, difficulty: 'medium', grid: 'pole' });
+    if (m === 'race') a.startWeekend({ laps: 5, opponents: 19, difficulty: 'medium', grid: 'pole', penalties: 'standard' });
+    // Parco Reale asks for the opening slick first; choose the usual Soft to Hard.
+    [...document.querySelectorAll('button')].find((b) => /Soft → Hard/.test(b.textContent ?? ''))?.click();
     a.setAutopilot(true); a.setPaused(false);
   }, mode);
   if (mode === 'race') await page.waitForFunction(() => (window as unknown as { __apex: Apex }).__apex.race?.phase === 'racing', null, { timeout: 90_000 });
@@ -50,7 +54,7 @@ test('frame-spike breakdown', async ({ page }) => {
     await new Promise<void>((res) => {
       const f = (t: number) => {
         const c = a.frameCpu;
-        out.push([t - last, c.simMs, c.renderMs, c.totalMs, c.steps, mem() / 1048576, a.rig.frameStats.calls, a.rig.frameStats.triangles / 1e6]);
+        out.push([t - last, c.simMs, c.renderMs, c.totalMs, c.steps, mem() / 1048576, a.rig.frameStats.calls, a.rig.frameStats.triangles / 1e6, a.race?.incidents.current ? 1 : 0]);
         last = t;
         if (out.length < n) requestAnimationFrame(f); else res();
       };
