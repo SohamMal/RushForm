@@ -13,20 +13,23 @@ const RESTITUTION = 0.2;
 const FRICTION = 0.3;
 const OFFSETS = [1.85, 0, -1.85];
 
-export interface ContactCar { readonly sim: Simulation }
+export interface ContactCar { readonly sim: Simulation; readonly inPit?: boolean; readonly finished?: boolean }
 
 /** Number of contacts (impulses) since the start, for tests/telemetry. */
 export const contactStats: { impulses: number; onContact: ((i: number, j: number, speed: number) => void) | null } = { impulses: 0, onContact: null };
 
-export function resolveCarContacts(cars: readonly ContactCar[]): void {
+export function resolveCarContacts(cars: readonly ContactCar[], report?: (i:number,j:number,speed:number)=>void): void {
   const n = cars.length;
   for (let i = 0; i < n; i++) {
+    if (cars[i].finished || cars[i].inPit) continue;
     const a = cars[i].sim.vehicle;
     for (let j = i + 1; j < n; j++) {
+      if (cars[j].finished || cars[j].inPit) continue;
       const b = cars[j].sim.vehicle;
       const dx0 = b.x - a.x, dy0 = b.y - a.y;
       if (dx0 * dx0 + dy0 * dy0 > 49) continue; // > 7 m apart: cannot touch
       const hit = resolvePair(a, b);
+      if (hit > 0) report?.(i,j,hit);
       if (hit > 0 && contactStats.onContact) contactStats.onContact(i, j, hit);
       if (hit >= 0) {
         cars[i].sim.writeSnapshot(cars[i].sim.curr);

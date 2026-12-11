@@ -1,0 +1,85 @@
+import { flagTitle } from '../sim/race/raceControl';
+import type { Race } from '../sim/race/race';
+import { alternate, type Compound } from '../sim/race/stint';
+
+export class PitRadio {
+  readonly panel = document.createElement('aside');
+  private flag = document.createElement('strong');
+  private status = document.createElement('div');
+  private caption = document.createElement('div');
+  private box = document.createElement('button');
+  private swap = document.createElement('button');
+  private race: Race | null = null;
+  private phase = '';
+  private forecast = '';
+  private lastStatus = '';
+  constructor() {
+    this.panel.className = 'pit-radio';
+    this.panel.hidden = true;
+    this.caption.setAttribute('role', 'status');
+    this.panel.append(this.flag, this.status, this.caption, this.box, this.swap);
+    document.body.append(this.panel);
+    this.box.textContent = 'Box this lap';
+    this.swap.textContent = 'Change next tyre';
+    this.box.onclick = () => {
+      const r = this.race;
+      if (!r || !r.player.stint) return;
+      const stint = r.player.stint;
+      const lap = r.lapOf(r.player) + Number(r.player.sim.s >= r.length - 390 && r.player.dist > 0);
+      if (lap >= r.config.laps) { this.say('Pit window closed. Stay out to the flag.'); return; }
+      stint.boxLap = lap;
+      this.say('Box on lap ' + lap + ' for ' + stint.next + ' tyres.');
+    };
+    this.swap.onclick = () => {
+      const stint = this.race?.player.stint;
+      if (stint) {
+        const choices: Compound[] = ['soft','hard','intermediate','wet'];
+        stint.next = this.race?.config.showers ? choices[(choices.indexOf(stint.next)+1)%choices.length] : alternate(stint.next); this.say('Confirmed. Next set is ' + stint.next + '.'); }
+    };
+  }
+  say(line: string) {
+    this.caption.textContent = 'Engineer · ' + line;
+    if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
+      speechSynthesis.speak(new SpeechSynthesisUtterance(line));
+    }
+  }
+  update(r: Race | null, hidden: boolean) {
+    const s = r?.player.stint;
+    const hidePanel = !s || hidden;
+    if (this.panel.hidden !== hidePanel) this.panel.hidden = hidePanel;
+    if (this.race !== r) {
+      this.race = r; this.forecast = ''; this.phase = ''; this.lastStatus = '';
+      if (s) this.say('Starting on ' + s.compound + '. Box on lap ' + s.boxLap + ' for ' + s.next + '.');
+      else window.speechSynthesis?.cancel();
+    }
+    if (!s || this.panel.hidden) return;
+    if (r?.config.showers && this.forecast !== r.recommendation) {
+      this.forecast = r.recommendation;
+      if (this.forecast !== 'soft' && !s.active)
+        this.say('Track getting wetter. Recommend ' + this.forecast + ' tyres.');
+    }
+    if (this.phase !== s.phase) {
+      this.phase = s.phase;
+      if (s.active) this.say(s.phase === 'Pit exit' ? s.compound + ' tyres fitted. Release.' : s.phase === 'Pit entry' ? 'Pit lane. Brake to a stop in your yellow box.' : s.phase + '.');
+    }
+    const cap = r!.control.speedLimit(r!.player);
+    const delta = r!.control.delta(r!,r!.player);
+    const flag = (r!.control.flag === 'green' ? '' : flagTitle[r!.control.flag].toUpperCase()) +
+      (Number.isFinite(cap) ? ' · ' + Math.round(cap*3.6/5)*5 + ' km/h' : '') +
+      (r!.control.flag === 'vsc' && !r!.player.inPit ? ' · Δ ' + (delta>=0?'+':'') + delta.toFixed(1) + 's' : '') +
+      (r!.player.penalties.length ? ' · +' + r!.player.penalties.length*5 + 's' : '');
+    if(this.flag.textContent !== flag)this.flag.textContent=flag;
+    const offset = r!.player.sim.track.deltaS(0, r!.player.sim.s);
+    let guide = '';
+    if (s.phase === 'Pit exit') guide = ' · Steer left at the exit opening';
+    else if (s.phase === 'Pit entry') guide = offset > -186 ? ' · Box passed' : ' · Stop in yellow box: ' + Math.max(0, Math.round((-190-offset)/5)*5) + ' m';
+    else if (!s.active && r!.lapOf(r!.player) >= s.boxLap && offset < -330 && offset > -750)
+      guide = ' · Brake early · pit entry on right';
+    const weather = r!.config.showers ? 'Water ' + Math.round(r!.water * 100) + '% · ' : '';
+    const status = weather + s.compound.toUpperCase() + ' · ' + Math.round(s.wear * 100) + '% worn · ' +
+      (Number.isFinite(s.boxLap) ? 'Box L' + s.boxLap + ' / ' + s.next : s.stops + ' stops · next ' + s.next) + guide;
+    if (status !== this.lastStatus) { this.status.textContent = status; this.lastStatus = status; }
+    if (this.box.disabled !== s.active) this.box.disabled = this.swap.disabled = s.active;
+  }
+}

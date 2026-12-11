@@ -98,6 +98,11 @@ export function buildStands(track: TrackModel, specs: StandSpec[], aniso: number
 export function buildPits(track: TrackModel, s0: number, s1: number, side: 1 | -1, roadMat: THREE.Material, aniso: number, out: Footprint[], ao: AoRun[] = []): THREE.Group {
   const B = track.def.barrierOffset, f = B + 13;
   const lane = new SweepBuilder(track).add(s0 - 60, s1 + 80, side, [{ lat: B + 0.35, y: 0.004, v: 0 }, { lat: f, y: 0.004, v: 1 }], 14, 3);
+  if (track.def.id === 'monza') {
+    for (const [from, to] of [[s0 - 60, s0], [s1 + 20, s1 + 80]]) {
+      lane.add(from, to, side, [{ lat: track.def.width / 2, y: 0.006, v: 0 }, { lat: B + 0.35, y: 0.006, v: 1 }], 14, 3);
+    }
+  }
   const garages = new SweepBuilder(track).add(s0, s1, side, [{ lat: f, y: 0, v: 0 }, { lat: f, y: 7.5, v: 1 }], 72, 3);
   const shell = new SweepBuilder(track)
     .add(s0, s1, side, [{ lat: f - 2.5, y: 7.5, v: 0 }, { lat: f + 3, y: 7.5, v: 1 }], 8, 3)

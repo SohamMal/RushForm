@@ -1,3 +1,4 @@
+import { AI_DRIVERS, PLAYER_DRIVER } from './roster';
 import type { TrackId } from '../factory';
 import { sanitizeWeekend, type WeekendSettings } from './weekend';
 
@@ -16,6 +17,7 @@ export interface RoundResult {
 
 export interface Championship {
   version: 1;
+  pairedTeams?: true;
   /** Weekend settings for every round (laps, opponents, difficulty, grid). */
   settings: WeekendSettings;
   calendar: TrackId[];
@@ -26,7 +28,7 @@ export interface Championship {
 
 export function newChampionship(settings: WeekendSettings, calendar: readonly TrackId[]): Championship {
   if (!calendar.length) throw new Error('championship needs at least one round');
-  return { version: 1, settings: { ...settings }, calendar: [...calendar], round: 0, results: [] };
+  return { version: 1, pairedTeams:true, settings: { ...settings }, calendar: [...calendar], round: 0, results: [] };
 }
 
 export const isComplete = (c: Championship): boolean => c.round >= c.calendar.length;
@@ -71,5 +73,28 @@ export function sanitizeChampionship(raw: unknown, isTrack: (v: unknown) => v is
   for (const res of r.results) {
     if (!res || !isTrack(res.track) || !Array.isArray(res.order) || typeof res.points !== 'object' || !res.points) return null;
   }
-  return { version: 1, settings: sanitizeWeekend(r.settings), calendar: [...r.calendar], round: r.round as number, results: r.results as RoundResult[] };
+  return { version: 1, pairedTeams:r.pairedTeams === true ? true : undefined, settings: sanitizeWeekend(r.settings), calendar: [...r.calendar], round: r.round as number, results: r.results as RoundResult[] };
+}
+
+export function constructorStandings(c: Championship) {
+  const drivers = new Map([PLAYER_DRIVER,...AI_DRIVERS].map(d => [d.code,d]));
+  const teams = new Map<number,{team:number; points:number; places:number[]}>();
+  for (const round of c.results) {
+    round.order.forEach((code, i) => {
+      const driver = drivers.get(code);
+      if (!driver) return;
+      const row = teams.get(driver.team) ?? {team:driver.team,points:0,places:[]};
+      row.points += round.points[code] ?? 0;
+      row.places[i] = (row.places[i] ?? 0) + 1;
+      teams.set(driver.team,row);
+    });
+  }
+  return [...teams.values()].sort((a,b)=>{
+    if (a.points !== b.points) return b.points-a.points;
+    for (let i=0;i<Math.max(a.places.length,b.places.length);i++) {
+      const diff=(b.places[i]??0)-(a.places[i]??0);
+      if (diff) return diff;
+    }
+    return a.team-b.team;
+  });
 }

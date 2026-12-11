@@ -98,6 +98,7 @@ export class Wheel {
  * Physics frames: world +X east, +Y north, +Z up; body +X forward, +Y left, +Z up.
  */
 export class Vehicle {
+  slickGrip = 1;
   readonly p: VehicleParams;
   readonly assists: Assists;
   readonly wheels: Wheel[];
@@ -392,7 +393,7 @@ export class Vehicle {
       const slipVx = w.omega * t.radius - vl;
       const kappa = w.defX / t.relaxLong + (fade * TAU_LONG * slipVx) / t.relaxLong;
       const tanA = w.defY / t.relaxLat + (fade * TAU_LAT * -vt) / t.relaxLat;
-      brushTyre(t, w.fz, kappa, tanA, w.surface.grip, w.forces);
+      brushTyre(t, w.fz, kappa, tanA, w.surface.grip * this.slickGrip, w.forces);
       w.fx = w.forces.fx; w.fy = w.forces.fy;
       w.fxBody = w.fx * c - w.fy * s;
       w.fyBody = w.fx * s + w.fy * c;

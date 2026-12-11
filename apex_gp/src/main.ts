@@ -1,3 +1,10 @@
+import { drillResult, stewardReport } from './ui/stewardReport';
+import { SafetyCar } from './render/safetyCar';
+import { flagTitle } from './sim/race/raceControl';
+import { Rain } from './render/rain';
+import { PitCrew } from './render/pitCrew';
+import { PitRadio } from './ui/pitRadio';
+import type { Slick } from './sim/race/stint';
 import { trackMapSvg } from './ui/trackMeta';
 
 import { ProximityRadar } from './ui/proximityRadar';
@@ -60,9 +67,11 @@ function readQuality(): QualityPreset {
 async function boot(): Promise<void> {
   const assists = loadAssists(); // shared, mutated in place by the menu; the sim reads it every step
   const trackId = readTrack(); // ?track= or the stored choice; changing track reloads the page
+  document.getElementById('loading-stage')!.textContent = 'Preparing ' + trackName(trackId) + '…';
+  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   const sim = createDefaultSimulation(assists, { hz: 500, telemetryHz: 100, telemetrySeconds: 600 }, undefined, trackId);
   const sub = document.querySelector('.hud-top-left .sub');
-  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} · v3.0`;
+  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} · v4 Formula`;
   const timingPanel = document.querySelector<HTMLElement>('.lap-timing')!;
   const rearButton = document.querySelector<HTMLButtonElement>('#rear-view')!;
   let rearPointer: number | null = null;
@@ -86,6 +95,12 @@ async function boot(): Promise<void> {
   const aniso = Math.min(8, rig.maxAnisotropy);
   const trackView = new TrackView(sim.track, aniso);
   rig.scene.add(trackView.group);
+  const safetyCar = new SafetyCar();
+  rig.scene.add(safetyCar.root);
+  const rain = new Rain();
+  rig.scene.add(rain.mesh);
+  const crew = trackId === 'monza' ? new PitCrew(sim.track) : null;
+  if (crew) rig.scene.add(crew.root);
   const car = new CarView(params, aniso);
   car.mergeShadows(); // a few shadow casters instead of ~65 per cascade (see CarView.mergeShadows)
   rig.scene.add(car.root);
@@ -136,6 +151,12 @@ async function boot(): Promise<void> {
   const outline = circuitMap.querySelector('path')!;
   const marker = circuitMap.querySelector('circle')!;
   marker.setAttribute('fill', '#fff');
+  const controlMarker = marker.cloneNode(false) as SVGCircleElement;
+  controlMarker.setAttribute('fill','#ffbe21');
+  controlMarker.setAttribute('stroke','#171309');
+  controlMarker.setAttribute('r','4');
+  controlMarker.setAttribute('visibility','hidden');
+  marker.before(controlMarker);
   document.body.appendChild(circuitMap);
   const mapLength = outline.getTotalLength();
   let nextMapTime = 0;
@@ -185,17 +206,43 @@ async function boot(): Promise<void> {
   let championship: Championship | null = loadChampionship();
   /** True while the current weekend is a championship round (its result counts). */
   let champRound = false;
+  let scoredRace: Race | null = null;
+  const weekendDrivers = (opponents:number) => champRound && championship?.pairedTeams
+    ? AI_DRIVERS.slice(0,opponents) : entrants(opponents);
   mainMenu.championship = championship; mainMenu.refresh(); // the constructor drew it without one
   const modal = new Modal();
   const raceHud = new RaceHud();
   const aiViews = new Map<string, CarView>();
   const aiSnap: VehicleSnapshot = createSnapshot();
   /** Menus and result screens freeze the simulation without showing the pause box. */
+  const guide = document.querySelector<HTMLDialogElement>('#driver-guide')!;
+  function openGuide(): void {
+    const gamepad = Array.from(navigator.getGamepads?.() ?? []).some(Boolean);
+    const bindings = input.mobile ? ['Gas', 'Brake', 'Arrows or calibrated tilt', 'Pause button']
+      : gamepad ? ['Right trigger', 'Left trigger', 'Left stick', 'Start']
+      : ['W or ↑', 'S or ↓', 'A / D or ← / →', 'P or Esc'];
+    const list = document.getElementById('guide-bindings')!;
+    list.replaceChildren();
+    ['Accelerate', 'Brake', 'Steer', 'Pause'].forEach((label, i) => {
+      const action = document.createElement('dt'), control = document.createElement('dd');
+      action.textContent = label;
+      control.textContent = bindings[i];
+      list.append(action, control);
+    });
+    document.getElementById('guide-help')!.textContent = input.mobile || gamepad
+      ? 'Find this guide again in the pause menu.' : 'Press H on track for all shortcuts. You can reopen this guide from Pause.';
+    guide.showModal();
+  }
+  guide.addEventListener('keydown', event => event.stopPropagation());
+  guide.addEventListener('keyup', event => event.stopPropagation());
+  guide.addEventListener('close', () => {
+    try { localStorage.setItem('rushform.v4.guideSeen', '1'); } catch { /* Storage unavailable. */ }
+  });
   const blocked = () => mainMenu.visible || modal.visible;
   const aiView = (d: Driver): CarView => {
     let v = aiViews.get(d.code);
     if (!v) {
-      v = new CarView(params, aniso, { template: car, livery: { team: TEAMS[d.team], number: d.number }, cockpit: false, liveryRes: 2048 });
+      v = new CarView(params, aniso, { template: car, livery: { team: TEAMS[d.team], number: d.number }, cockpit: false, liveryRes: 1024 });
       rig.scene.add(v.root);
       if (carLods) v.attachLods(carLods, car.shadowGeometry);
       aiViews.set(d.code, v);
@@ -246,6 +293,7 @@ async function boot(): Promise<void> {
   };
 
   const showMenu = () => {
+    sim.vehicle.slickGrip = 1;
     race = null; mode = 'menu';
     modal.hide();
     raceHud.hideAll();
@@ -261,6 +309,7 @@ async function boot(): Promise<void> {
   const startPractice = () => {
     autopilotUsedOnLap = false;
     ghost.reset();
+    sim.vehicle.slickGrip = 1;
     race = null; mode = 'practice';
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
@@ -272,20 +321,27 @@ async function boot(): Promise<void> {
     if (!input.mobile) hud.showFlash('PRACTICE · R = RESET TO GRID · ESC = MENU', 2.5);
   };
 
+  const radio = new PitRadio();
+  let controlDrill = false;
+  let showers = false;
+  let slick: Slick | undefined;
   const startRace = (w: WeekendSettings, order: number[]) => {
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
     hideAiViews();
-    const drivers = entrants(w.opponents);
+    const drivers = weekendDrivers(w.opponents);
     lastOrder = order;
-    race = new Race({ laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId }, sim);
+    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
     race.onEvent = (e) => {
       if (!race) return;
-      if (e.type === 'lightsOut') hud.showFlash('LIGHTS OUT · GO!', 1.5);
-      else if (e.type === 'chequered') hud.showFlash(e.car.isPlayer ? 'CHEQUERED FLAG · YOU WIN!' : `CHEQUERED FLAG · ${e.car.driver.name.toUpperCase()} WINS`, 3);
+      if (e.type === 'flag') radio.say(flagTitle[e.flag] + (e.flag === 'vsc' ? '. Follow the displayed pace. Keep your delta positive.' : e.flag === 'safety' ? '. Form up in order.' : e.flag === 'restart' ? '. Hold position until green.' : '.'));
+      else if (e.type === 'penalty' && e.car.isPlayer) radio.say(e.reason + '. Five second time penalty.');
+      else if (e.type === 'lightsOut') hud.showFlash('LIGHTS OUT · GO!', 1.5);
+      else if (e.type === 'chequered') hud.showFlash(e.car.isPlayer ? 'CHEQUERED FLAG · FIRST ACROSS THE LINE' : `CHEQUERED FLAG · ${e.car.driver.name.toUpperCase()} TAKES THE FLAG`, 3);
+      else if (e.type === 'complete' && champRound) scoreChampionshipRound(race);
       else if (e.type === 'finish' && e.car.isPlayer) showRaceResults();
       else if (e.type === 'rejoin' && e.car.isPlayer) hud.showFlash('REJOINED', 1.2);
     };
@@ -299,22 +355,26 @@ async function boot(): Promise<void> {
     const title = () => r.phase === 'complete' ? 'RACE RESULT' : 'RACE RESULT · PROVISIONAL (cars still finishing)';
     const actions = [
       { label: 'Main menu', key: 'Escape', fn: showMenu },
-      { label: 'Restart race', key: 'KeyR', fn: () => { if (weekend) startRace(weekend, lastOrder); } },
+      { label: 'Restart race', key: 'KeyR', fn: () => { if (weekend && scoredRace !== r) startRace(weekend, lastOrder); } },
     ];
-    // A championship round: the result counts once the player moves on (the provisional order if
-    // cars are still finishing).
-    if (champRound) actions.push({ label: 'Championship standings ⏎', key: 'Enter', fn: () => finishChampionshipRound(r) });
-    modal.show(title(), raceTable(r.classification(), r.config.laps), actions);
+    const report = () => drillResult(r) + raceTable(r.classification(), r.config.laps) + stewardReport(r);
+    const display = () => {
+      const finalActions = champRound && r.phase === 'complete' ? [actions[0],
+        { label: 'Championship standings →', key: 'Enter', fn: () => finishChampionshipRound(r) }] : actions;
+      modal.show(title(),report(),finalActions);
+    };
+    display();
     const tick = () => {
       if (race !== r || !modal.visible) return;
-      modal.setBody(raceTable(r.classification(), r.config.laps));
-      const h = modal.el.querySelector('h2'); if (h) h.textContent = title();
-      if (r.phase !== 'complete') setTimeout(tick, 500);
+      if (r.phase === 'complete') { display(); return; }
+      modal.setBody(report());
+      setTimeout(tick, 500);
     };
     setTimeout(tick, 500);
   };
 
   const startQualifying = (w: WeekendSettings) => {
+    sim.vehicle.slickGrip = 1;
     race = null; mode = 'qualifying';
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
@@ -338,8 +398,8 @@ async function boot(): Promise<void> {
   const endQualifying = () => {
     if (!weekend) return;
     const w = weekend;
-    quali = qualifying(entrants(w.opponents), w.difficulty, seed, qualiBest(), trackId);
-    const order = gridOrder('qualifying', entrants(w.opponents), w.difficulty, seed, quali);
+    quali = qualifying(weekendDrivers(w.opponents), w.difficulty, seed, qualiBest(), trackId);
+    const order = gridOrder('qualifying', weekendDrivers(w.opponents), w.difficulty, seed, quali);
     const me = quali.findIndex((q) => q.entry === 0) + 1;
     modal.show(`QUALIFYING RESULT · YOU ARE P${me}`, qualiTable(quali) + '<p>Your time is your best valid lap. AI times come from their measured lap pace at this difficulty.</p>', [
       { label: 'Main menu', key: 'Escape', fn: showMenu },
@@ -350,18 +410,28 @@ async function boot(): Promise<void> {
   const driverByCode = new Map<string, Driver>([PLAYER_DRIVER, ...AI_DRIVERS].map((d) => [d.code, d]));
   const nameOf = (code: string) => driverByCode.get(code) ?? { name: code, team: 0 };
 
-  const finishChampionshipRound = (r: Race) => {
-    if (!championship || !champRound) return;
-    champRound = false;
-    championship = recordRound(championship, r.classification().map((row) => ({ code: row.car.driver.code, points: row.points })));
+  const scoreChampionshipRound = (r: Race) => {
+    if (!championship || !champRound || r.phase !== 'complete' || scoredRace === r || currentTrack(championship) !== r.config.trackId) return;
+    scoredRace = r;
+    championship = recordRound(championship,r.classification().map(row=>({code:row.car.driver.code,points:row.points})));
     saveChampionship(championship);
     mainMenu.championship = championship; mainMenu.refresh();
+  };
+
+  const finishChampionshipRound = (r: Race) => {
+    scoreChampionshipRound(r);
+    champRound = false;
+    showChampionshipStandings();
+  };
+
+  const showChampionshipStandings = () => {
+    if (!championship) return;
     const c = championship;
     const done = isComplete(c);
     const next = currentTrack(c);
     const me = standingsTable(c, nameOf);
     modal.show(done ? 'CHAMPIONSHIP · FINAL STANDINGS' : `CHAMPIONSHIP · AFTER ROUND ${c.round} OF ${c.calendar.length}`, me, done ? [
-      { label: 'Main menu', key: 'Escape', fn: () => { championship = null; saveChampionship(null); mainMenu.championship = null; mainMenu.refresh(); showMenu(); } },
+      { label: 'Main menu', key: 'Escape', fn: showMenu },
     ] : [
       { label: 'Main menu', key: 'Escape', fn: showMenu },
       { label: `Next round: ${trackName(next!)} ⏎`, key: 'Enter', fn: continueChampionship },
@@ -371,17 +441,41 @@ async function boot(): Promise<void> {
   /** Race the championship's next round: here if it is this circuit, otherwise reload on it. */
   const continueChampionship = () => {
     const next = championship && currentTrack(championship);
-    if (!championship || !next) return;
+    if (!championship) return;
+    if (!next) { mainMenu.setVisible(false); showChampionshipStandings(); return; }
     if (next !== trackId) { switchTrack(next, 'championship'); return; }
     startWeekend(championship.settings, true);
   };
 
   const startWeekend = (w: WeekendSettings, inChampionship = false) => {
+    showers = false;
+    controlDrill = false;
+    slick = undefined;
+    if (trackId === 'monza' && !inChampionship) {
+      champRound = false;
+      weekend = { ...w };
+      seed = (Date.now() % 100000) + 1;
+      mainMenu.setVisible(false);
+      const launch = (choice: Slick) => {
+        slick = choice;
+        if (w.grid === 'qualifying') startQualifying(w);
+        else startRace(w, gridOrder(w.grid, weekendDrivers(w.opponents), w.difficulty, seed));
+      };
+      modal.show('Parco Reale · Race strategy', '<p>Choose your opening slick. Soft tyres give more initial grip and wear faster. Choose Race control drill to practise a VSC and a safety-car restart. Finish the full distance without penalties to save a personal best. Rain arriving starts dry and develops into heavy rain. Green intermediates suit a damp track, blue wets suit standing water. On your box lap, brake early and steer through the opening on the right. Stop inside the marked crew box, then drive out on release.</p>', [
+        { label: 'Back', key: 'Escape', fn: showMenu },
+        { label: 'Race control drill', fn: () => { controlDrill = true; seed = 7461; launch('hard'); } },
+        { label: 'Rain arriving', fn: () => { showers = true; launch('soft'); } },
+        { label: 'Soft → Hard', fn: () => launch('soft') },
+        { label: 'Hard → Soft', fn: () => launch('hard') },
+      ]);
+      return;
+    }
     champRound = inChampionship;
+    if (champRound && trackId === 'monza') slick = 'hard';
     weekend = { ...w };
     seed = (Date.now() % 100000) + 1;
     if (w.grid === 'qualifying') startQualifying(weekend);
-    else startRace(weekend, gridOrder(w.grid, entrants(w.opponents), w.difficulty, seed));
+    else startRace(weekend, gridOrder(w.grid, weekendDrivers(w.opponents), w.difficulty, seed));
   };
   mainMenu.onGrandPrix = (w) => startWeekend(w);
   mainMenu.onTrack = (id, then) => switchTrack(id, then);
@@ -415,6 +509,7 @@ async function boot(): Promise<void> {
     const act = b.dataset.pause;
     if (act === 'resume') setPaused(false);
     else if (act === 'menu') showMenu();
+    else if (act === 'guide') openGuide();
     else if (act === 'phone') showPhonePanel();
     else if (act === 'restart') {
       if (mode === 'race' && weekend) startRace(weekend, lastOrder);
@@ -524,7 +619,8 @@ async function boot(): Promise<void> {
     }
 
     let alpha = 1;
-    const frozen = paused || blocked() || input.mobile?.configuring;
+    const finishingField = !!race && race.player.finished && race.phase !== 'complete' && modal.visible;
+    const frozen = paused || (blocked() && !finishingField) || input.mobile?.configuring;
     const sim0 = performance.now();
     if (!frozen) {
       alpha = loop.advance(frameTime, (dt) => {
@@ -557,7 +653,19 @@ async function boot(): Promise<void> {
       const pos = outline.getPointAtLength(mapLength * sim.s / sim.track.length);
       marker.setAttribute('cx', String(pos.x));
       marker.setAttribute('cy', String(pos.y));
+      const control=race?.control;
+      const visible=!!control && control.flag!=='green' && !control.paceCarInGarage;
+      controlMarker.setAttribute('visibility',visible?'visible':'hidden');
+      if (visible && control) {
+        const distance=control.flag==='safety'||control.flag==='restart'?control.paceDistance:control.hazard;
+        const point=outline.getPointAtLength(mapLength * sim.track.wrapS(distance)/sim.track.length);
+        controlMarker.setAttribute('cx',String(point.x)); controlMarker.setAttribute('cy',String(point.y));
+      }
     }
+    safetyCar.update(race);
+    crew?.update(race);
+    rain.update(race?.water ?? 0, race?.time ?? 0, rig.camera);
+    trackView.setWater(race?.water ?? 0);
     radar.update(frozen || modal.visible ? null : race, now);
     frameCpu.steps = frozen ? 0 : loop.stepsLastFrame;
     if (race) {
@@ -565,6 +673,7 @@ async function boot(): Promise<void> {
         if (c.isPlayer) continue;
         const v = aiView(c.driver);
         interpolateSnapshot(c.sim.prev, c.sim.curr, alpha, aiSnap);
+        v.setCompound(c.stint?.compound ?? 'soft');
         v.update(aiSnap);
         const dx = aiSnap.x - rig.camera.position.x, dz = -aiSnap.y - rig.camera.position.z;
         const d2 = dx * dx + dz * dz;
@@ -594,6 +703,7 @@ async function boot(): Promise<void> {
       }
     } else lockTime = 0;
     interpolateSnapshot(sim.prev, sim.curr, alpha, view);
+    car.setCompound(race?.player.stint?.compound ?? 'soft');
     car.update(view);
     contactShadows.update(shadowRoots);
     racingLine.update(sim.s, sim.vehicle.speed);
@@ -654,6 +764,7 @@ async function boot(): Promise<void> {
       }, v.gear, sim.wallHits);
     }
     const qualityLabel = rig.dynamicScale < 1 ? `${quality} ${Math.round(rig.dynamicScale * 100)}%` : quality;
+    radio.update(race, paused || modal.visible || mode !== 'race');
     hud.update(sim, assists, { camera: lookingBack ? "rear view" : CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
     overlay.draw(sim);
     frameCpu.renderMs = rig.frameStats.cpuMs;
@@ -668,7 +779,12 @@ async function boot(): Promise<void> {
     showMenu();
     startWeekend(championship.settings, true);
   } else showMenu();
-  if (!input.mobile) hud.showFlash('H = CONTROLS · O = ASSISTS · T = TELEMETRY', 3);
+  let seenGuide = false;
+  try { seenGuide = localStorage.getItem('rushform.v4.guideSeen') === '1'; } catch { /* First visit. */ }
+  if (!seenGuide) {
+    openGuide();
+    await new Promise<void>(resolve => guide.addEventListener('close', () => resolve(), { once: true }));
+  }
   requestAnimationFrame(frame);
 }
 

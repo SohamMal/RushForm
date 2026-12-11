@@ -178,6 +178,14 @@ export class Simulation {
       const pr = this.track.project(v.x + rx, v.y + ry, this.cornerProj, 10 + k);
       let pen = 0, nx = 0, ny = 0;
       if (pr.lateral > off) { pen = pr.lateral - off; nx = -pr.nx; ny = -pr.ny; }
+      else if (this.track.def.id === 'monza' && pr.lateral < -off + 3 &&
+               (pr.s >= this.track.length - 390 || pr.s <= 90)) {
+        const mouth = pr.s < 90 && pr.s > 30 || pr.s >= this.track.length - 390 && pr.s < this.track.length - 330;
+        const outside = this.lateral < -off;
+        if (pr.lateral < -off - 12) { pen = -off - 12 - pr.lateral; nx = pr.nx; ny = pr.ny; }
+        else if (!mouth && outside && pr.lateral > -off - 0.3) { pen = pr.lateral + off + 0.3; nx = -pr.nx; ny = -pr.ny; }
+        else if (!mouth && !outside && pr.lateral < -off) { pen = -off - pr.lateral; nx = pr.nx; ny = pr.ny; }
+      }
       else if (pr.lateral < -off) { pen = -off - pr.lateral; nx = pr.nx; ny = pr.ny; }
       if (pen <= 0) continue;
       // World-frame velocity of the corner.

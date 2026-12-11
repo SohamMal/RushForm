@@ -49,7 +49,12 @@ export class Hud {
     this.flashTimer = seconds;
   }
 
+  private assistMarkup = '';
+  private hudElapsed = 0;
   update(sim: Simulation, assists: Assists, extra: { camera: string; quality: string; fps: number; input: string; brakingActive: boolean }, dt: number): void {
+    this.hudElapsed += dt;
+    if (this.hudElapsed < 1/30) return;
+    dt = this.hudElapsed; this.hudElapsed = 0;
     const v = sim.vehicle, tm = sim.timing;
     this.speed.textContent = String(Math.round(Math.abs(v.vx) * 3.6));
     this.gear.textContent = v.shiftTimer > 0 ? '·' : v.gear === 0 ? 'N' : v.gear < 0 ? 'R' : String(v.gear);
@@ -89,9 +94,10 @@ export class Hud {
       `<span class="${level !== 'off' ? 'on' : ''}${active ? ' active' : ''}">${name} ${LEVEL_SHORT[level]}</span>`;
     const tcActive = v.tcFactor < 0.95;
     const absActive = v.wheels.some((w) => w.absFactor < 0.95);
-    this.assists.innerHTML = lvl(assists.braking, 'BRK', extra.brakingActive) + lvl(assists.abs, 'ABS', absActive)
+    const markup = lvl(assists.braking, 'BRK', extra.brakingActive) + lvl(assists.abs, 'ABS', absActive)
       + lvl(assists.tractionControl, 'TC', tcActive) + lvl(assists.steering, 'STR')
       + `<span class="on">${assists.autoShift ? 'AUTO' : 'MANUAL'}</span>`;
+    if (markup !== this.assistMarkup) { this.assists.innerHTML = markup; this.assistMarkup = markup; }
     this.status.textContent = `${extra.camera.toUpperCase()} · ${extra.quality.toUpperCase()} · ${extra.input.toUpperCase()} · ${extra.fps.toFixed(0)} FPS`;
     if (this.flashTimer > 0) {
       this.flashTimer -= dt;

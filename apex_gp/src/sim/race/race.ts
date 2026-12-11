@@ -1,3 +1,4 @@
+import { RaceControl, type Flag } from './raceControl';
 import { AiDriver, type AiSkill, type Neighbour } from '../ai/aiDriver';
 import { aiLineFor } from '../ai/aiLine';
 import { createCommand, type Assists, type DriverCommand } from '../commands';
@@ -32,7 +33,12 @@ export const GRID_LATERAL = 2.6;
  */
 export const GRID_HOLD_BRAKE = 0.25;
 
+import { Stint, type Slick } from './stint';
+
 export interface RaceConfig {
+  controlDrill?: boolean;
+  showers?: boolean;
+  startingSlick?: Slick;
   laps: number;
   /** AI drivers in the race (the player is added). */
   drivers: readonly Driver[];
@@ -61,6 +67,10 @@ export class RaceCar {
   /** Laps after which this car takes the flag (set when the flag falls). */
   private targetDist = Infinity;
   position = 0;
+  readonly penalties: string[] = [];
+  stint?: Stint;
+  get inPit() { return !!this.stint?.active; }
+  vscStart = 0;
   stuckTime = 0;
   rejoins = 0;
   /** Neighbour list reused every step (no allocation). */
@@ -87,6 +97,13 @@ export class RaceCar {
 }
 
 export class Race {
+  readonly control: RaceControl;
+  private readonly contact = (i:number,j:number,speed:number) => {
+    if (this.config.startingSlick && speed >= 7 && !this.cars[i].finished && !this.cars[j].finished)
+      this.control.report(this,this.cars[i].sim.s,speed>=19,speed<11);
+  };
+  water = 0;
+  recommendation: 'soft' | 'intermediate' | 'wet' = 'soft';
   readonly config: RaceConfig;
   readonly cars: RaceCar[];
   readonly player: RaceCar;
@@ -119,6 +136,7 @@ export class Race {
     // Lights: one per second from t = 2 s; out 0.4 .. 2.6 s after the fifth (random, as in F1).
     this.lightsOutTime = 2 + 5 + rng.range(0.4, 2.6);
     const line = aiLineFor(track, playerSim.vehicle.p);
+    this.control = new RaceControl(config.startingSlick ? line : undefined);
     const entries: Driver[] = [PLAYER_DRIVER, ...config.drivers];
     const slotOf = new Map<number, number>();
     config.gridOrder.forEach((e, slot) => slotOf.set(e, slot));
@@ -127,12 +145,24 @@ export class Race {
       let sim = playerSim;
       let ai: AiDriver | null = i === 0 && config.playerAi ? new AiDriver(sim, line, config.playerAi, config.seed) : null;
       if (i > 0) {
-        sim = createDefaultSimulation({ ...AI_ASSISTS }, { hz: playerSim.hz, telemetrySeconds: 1 }, playerSim.vehicle.p, config.trackId);
+        sim = createDefaultSimulation({ ...AI_ASSISTS }, { hz: playerSim.hz, telemetrySeconds: 1, telemetryHz: 2 }, playerSim.vehicle.p, config.trackId);
         ai = new AiDriver(sim, line, skillFor(d, config.difficulty, config.seed), config.seed * 31 + i);
       }
       return new RaceCar(i, d, sim, ai, slot);
     });
     this.player = this.cars[0];
+    for (const c of this.cars) {
+      c.sim.vehicle.slickGrip = 1;
+      if (config.startingSlick) {
+        const slick = c.isPlayer ? config.startingSlick : c.index % 2 ? 'soft' : 'hard';
+        c.stint = new Stint(slick, Math.max(1, Math.min(config.laps-1, Math.round(config.laps * (slick === 'soft' ? 0.35 : 0.65)))), config.laps);
+        if (config.showers) {
+          c.stint.next = 'intermediate';
+          c.stint.boxLap = Math.max(1, Math.round(config.laps * 0.32));
+        }
+        c.stint.drive(c.sim, 0);
+      }
+    }
     for (const c of this.cars) this.placeOnGrid(c);
     this.order = this.cars.slice().sort((a, b) => a.gridSlot - b.gridSlot);
     this.order.forEach((c, i) => { c.position = i + 1; });
@@ -176,24 +206,51 @@ export class Race {
     this.time += this.dt;
     this.updatePhase();
     const hold = !this.started;
-    this.buildNeighbours();
+    const plan = this.player.sim.stepCount % 5 === 0;
+    if (this.config.showers && this.player.sim.stepCount % 50 === 0) {
+      const progress = Math.max(0, this.order[0].dist / this.totalDistance);
+      this.water = Math.min(1, Math.max(0, (progress - 0.12) / 0.64));
+      this.recommendation = this.water > 0.72 ? 'wet' : this.water > 0.25 ? 'intermediate' : 'soft';
+      for (const c of this.cars) c.stint?.setForecast(this.water, this.lapOf(c), this.recommendation,
+        !c.isPlayer && this.recommendation !== 'soft');
+    }
+    if (plan) {
+      this.buildNeighbours();
+      if (this.config.startingSlick) this.control.update(this,5*this.dt);
+    }
     for (const c of this.cars) {
-      if (c.ai) c.ai.drive(c.cmd, c.neighbours, hold, c.nCount);
+      if (c.ai) {
+        if (plan) c.ai.drive(c.cmd, c.neighbours, hold, c.nCount, this.dt * 5);
+      }
       else {
         c.cmd.steer = playerCmd.steer; c.cmd.shiftUp = playerCmd.shiftUp; c.cmd.shiftDown = playerCmd.shiftDown;
         c.cmd.throttle = hold ? 0 : playerCmd.throttle;
         c.cmd.brake = hold ? GRID_HOLD_BRAKE : playerCmd.brake;
       }
       const prevS = c.sim.s;
-      c.sim.step(c.cmd);
+      const wallHits = c.sim.wallHits;
+      const entrySpeed = c.sim.curr.speed;
+      const stint = c.stint;
+      if (stint) {
+        if (c.ai) {
+          const offset = c.sim.track.deltaS(0, prevS);
+          if (!c.finished && this.started && this.lapOf(c) >= stint.boxLap &&
+              offset > -800 && offset < -690) stint.guiding = true;
+          if (stint.guiding) stint.guide(c.sim, c.cmd, c.index);
+        }
+        this.control.supervise(this,c,this.dt);
+        stint.step(c.sim, c.cmd, c.index);
+      } else c.sim.step(c.cmd);
+      if (stint && !c.finished && !c.inPit && c.sim.wallHits !== wallHits && entrySpeed-c.sim.curr.speed > 5)
+        this.control.report(this,c.sim.s,entrySpeed-c.sim.curr.speed > 14,entrySpeed-c.sim.curr.speed < 9);
       const ds = c.sim.track.deltaS(prevS, c.sim.s);
       if (Math.abs(ds) < 50) c.dist += ds;
     }
-    resolveCarContacts(this.cars);
+    resolveCarContacts(this.cars,this.contact);
     if (this.started) {
       for (const c of this.cars) {
         this.updateProgress(c);
-        if (c.ai) this.checkStuck(c);
+        if (plan && c.ai && !c.inPit) this.checkStuck(c);
       }
     }
     this.updateOrder();
@@ -234,8 +291,8 @@ export class Race {
     const wrongWay = Math.abs(wrapAngle(v.yaw - pose.heading)) > 1.6;
     const slow = v.speed < 4;
     const off = Math.abs(sim.lateral) > track.def.width / 2 + 0.5;
-    if ((slow && (off || wrongWay)) || (wrongWay && v.speed < 15) || (slow && c.stuckTime > 0)) c.stuckTime += this.dt;
-    else c.stuckTime = Math.max(0, c.stuckTime - this.dt);
+    if ((slow && (off || wrongWay)) || (wrongWay && v.speed < 15) || (slow && c.stuckTime > 0)) c.stuckTime += 5 * this.dt;
+    else c.stuckTime = Math.max(0, c.stuckTime - 5 * this.dt);
     if (c.stuckTime > 3) this.rejoin(c);
   }
 
@@ -268,6 +325,7 @@ export class Race {
       const a = cars[i];
       for (let j = i + 1; j < cars.length; j++) {
         const b = cars[j];
+        if (a.finished || b.finished || a.inPit || b.inPit) continue;
         let ds = (b.sim.s - a.sim.s) % L;
         if (ds > L / 2) ds -= L; else if (ds < -L / 2) ds += L;
         if (ds > 90 || ds < -90) continue;
@@ -330,13 +388,16 @@ export class Race {
   /** Final (or provisional) classification with points. */
   classification(): ClassifiedResult[] {
     const fl = this.fastestLap();
-    return this.order.map((c, i) => ({
+    const corrected = (c: RaceCar) => c.finishTime + 5*c.penalties.length;
+    const ordered = this.order.slice().sort((a,b) => b.lapsDone-a.lapsDone ||
+      (a.finished && b.finished ? corrected(a)-corrected(b) : Number(b.finished)-Number(a.finished) || b.classDist-a.classDist));
+    return ordered.map((c, i) => ({
       position: i + 1,
       car: c,
       finished: c.finished,
       laps: c.lapsDone,
-      time: c.finishTime,
-      gap: this.gapToLeader(c),
+      time: corrected(c),
+      gap: c.finished && ordered[0].finished ? corrected(c)-corrected(ordered[0]) : this.gapToLeader(c),
       lapsBehind: this.lapsBehind(c),
       bestLap: c.sim.timing.bestLap,
       fastest: fl?.car === c,
@@ -359,6 +420,8 @@ export interface ClassifiedResult {
 }
 
 export type RaceEvent =
+  | { type: 'flag'; flag:Flag }
+  | { type: 'penalty'; car:RaceCar; reason:string }
   | { type: 'lightsOut' }
   | { type: 'chequered'; car: RaceCar }
   | { type: 'finish'; car: RaceCar }

@@ -5,13 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>RUSHFORM 3.0</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    #boot { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; background:#10131c; color:#fff; font:600 1rem system-ui; }
+    #boot strong { display:block; font:italic 850 clamp(2.4rem,8vw,5rem) system-ui; letter-spacing:-.06em; }
+    #boot progress { width:100%; accent-color:#b9ef58; }
+    #driver-guide { box-sizing:border-box; width:min(26rem,92vw); max-height:88dvh; overflow:auto; padding:1.6rem; border:1px solid #555c6c; border-radius:12px; background:#171c27; color:#fafafa; font:1rem/1.45 system-ui; }
+    #driver-guide::backdrop { background:#080b13dc; }
+    #driver-guide h2 { margin:0; font-size:1.65rem; }
+    #driver-guide dl { display:grid; grid-template-columns:auto 1fr; gap:.6rem 1rem; }
+    #driver-guide dd { margin:0; font-weight:bold; }
+    #driver-guide button { padding:.7rem 1.2rem; background:#b9ef58; color:#10131c; border:0; border-radius:5px; font:inherit; cursor:pointer; }
+  </style>
 </head>
 <body>
   <div id="game"></div>
 
   <div class="hud-top-left">
     <div class="brand">RUSH<span>FORM</span></div>
-    <div class="sub">PARCO REALE GRAND PRIX CIRCUIT · v3.0</div>
+    <div class="sub">PARCO REALE GRAND PRIX CIRCUIT · v4 Formula preview</div>
     <div class="interim">AGP-26 CAR MODEL v0.1 · work in progress</div>
   </div>
 
@@ -66,8 +77,14 @@
     </table>
     <p>Assists modulate driver inputs and engine/brake torque only. The vehicle physics are the same with assists on or off.</p>
   </div>
-  <div id="paused" class="overlay small"><h2>PAUSED</h2><p>Press P or Esc to resume · O for driving assists</p><div class="menu-foot"><button data-pause="resume">Resume</button> <button data-pause="restart">Restart</button> <button data-pause="phone" hidden>Phone controller</button> <button data-pause="menu">Main menu</button></div></div>
-  <div id="boot" class="boot">Starting simulation…</div>
+  <div id="paused" class="overlay small"><h2>PAUSED</h2><p>Press P or Esc to resume · O for driving assists</p><div class="menu-foot"><button data-pause="resume">Resume</button> <button data-pause="guide">Driving guide</button> <button data-pause="restart">Restart</button> <button data-pause="phone" hidden>Phone controller</button> <button data-pause="menu">Main menu</button></div></div>
+  <div id="boot" class="boot"><div role="status"><strong>RUSHFORM</strong><p id="loading-stage">Loading Formula…</p><progress aria-label="Loading game"></progress></div></div>
+  <dialog id="driver-guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Your first lap</h2>
+    <p>Brake before the corner, steer through it, then ease back onto the throttle.</p>
+    <dl id="guide-bindings"></dl><p id="guide-help"></p>
+    <form method="dialog"><button autofocus>Got it</button></form>
+  </dialog>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

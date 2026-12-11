@@ -1,3 +1,4 @@
+import { constructorStandings } from '../sim/race/championship';
 import { practiceBest } from './practiceBest';
 import type { ClassifiedResult, Race, RaceCar } from '../sim/race/race';
 import { DIFFICULTIES, TEAMS, type Difficulty } from '../sim/race/roster';
@@ -246,7 +247,8 @@ export class MainMenu {
 
   private championshipPanel(): string {
     const c = this.championship;
-    if (!c || isComplete(c)) return '';
+    if (!c) return '';
+    if (isComplete(c)) return '<div class="mm-champ"><b>Completed championship</b><button data-act="champ-continue">Season results</button></div>';
     const next = currentTrack(c) as TrackId;
     const me = standings(c).findIndex((s) => s.code === 'YOU');
     const where = c.round === 0 ? 'not started' : `you are P${me + 1} on ${standings(c)[me]?.points ?? 0} pts`;
@@ -295,7 +297,7 @@ export function qualiTable(q: QualiResult[]): string {
 }
 
 export function raceTable(rows: ClassifiedResult[], laps: number): string {
-  return `<table class="res"><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>TIME / GAP</th><th>BEST LAP</th><th>PTS</th></tr>${rows.map((r) => {
+  return `<table class="res"><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>TIME / GAP</th><th>BEST LAP</th>${rows[0]?.car.stint ? '<th>STOPS</th><th>PEN</th>' : ''}<th>PTS</th></tr>${rows.map((r) => {
     const c = r.car;
     let t: string;
     if (!r.finished) t = r.lapsBehind > 0 ? `+${r.lapsBehind} LAP${r.lapsBehind > 1 ? 'S' : ''} · running` : 'running';
@@ -303,7 +305,7 @@ export function raceTable(rows: ClassifiedResult[], laps: number): string {
     else if (r.laps < laps) t = `+${laps - r.laps} LAP${laps - r.laps > 1 ? 'S' : ''}`;
     else t = formatGap(r.gap);
     return `<tr class="${c.isPlayer ? 'me' : ''}"><td>${r.position}</td><td><i class="tc" style="background:${teamColour(c)};border-color:${teamAccent(c)}"></i>${esc(c.driver.name)}</td><td>${TEAMS[c.driver.team].name}</td><td>${t}</td>
-      <td class="${r.fastest ? 'fl' : ''}">${formatLap(r.bestLap)}</td><td>${r.finished || r.position <= 10 ? r.points || '' : ''}</td></tr>`;
+      <td class="${r.fastest ? 'fl' : ''}">${formatLap(r.bestLap)}</td>${c.stint ? `<td>${c.stint.stops}</td><td title="${esc(c.penalties.join(', '))}">${c.penalties.length ? '+' + c.penalties.length * 5 + 's' : '–'}</td>` : ''}<td>${r.finished || r.position <= 10 ? r.points || '' : ''}</td></tr>`;
   }).join('')}</table>`;
 }
 
@@ -314,6 +316,9 @@ export class RaceHud {
   private readonly lights = h('div', 'start-lights', '<i></i><i></i><i></i><i></i><i></i>');
   private readonly qpanel = h('div', 'quali-panel');
   private lastTower = 0;
+  private headerKey = '';
+  private towerMarkup = '';
+  private lit = -1;
 
   constructor() {
     document.body.append(this.tower, this.header, this.lights, this.qpanel);
@@ -334,11 +339,19 @@ export class RaceHud {
     this.tower.classList.add('show');
     this.header.classList.add('show');
     const p = race.player;
-    this.header.innerHTML = `<span class="pos">P${p.position}<small>/${race.cars.length}</small></span><span class="lap">LAP ${race.lapOf(p)}<small>/${race.config.laps}</small></span>`;
+    const lap = race.lapOf(p);
+    const key = [p.position, race.cars.length, lap, race.config.laps].join('/');
+    if (this.headerKey !== key) {
+      this.headerKey = key;
+      this.header.innerHTML = `<span class="pos">P${p.position}<small>/${race.cars.length}</small></span><span class="lap">LAP ${race.lapOf(p)}<small>/${race.config.laps}</small></span>`;
+    }
     // Lights.
     const showLights = race.phase === 'lights' || (race.phase === 'racing' && race.raceTime < 1.2);
     this.lights.classList.toggle('show', showLights);
-    this.lights.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i < race.lightsLit));
+    if (this.lit !== race.lightsLit) {
+      this.lit = race.lightsLit;
+      this.lights.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i < this.lit));
+    }
     // Tower at ~8 Hz is plenty.
     this.lastTower -= dt;
     if (this.lastTower > 0) return;
@@ -356,18 +369,32 @@ export class RaceHud {
           gap = Number.isFinite(g) ? `+${Math.max(0, g).toFixed(1)}` : '';
         }
       }
-      const flag = c.finished ? '<b class="chq">▚</b>' : '';
+      const flag = c.inPit ? '<b>PIT</b>' : c.finished ? '<b class="chq">▚</b>' : '';
       const fast = fl?.car === c ? '<b class="flp">◷</b>' : '';
       return `<div class="tr ${c.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><i style="background:${teamColour(c)};border-color:${teamAccent(c)}"></i><span class="c">${c.driver.code}</span>${flag}${fast}<span class="g">${gap}</span></div>`;
     });
-    this.tower.innerHTML = rows.join('');
+    const markup = rows.join('');
+    if (markup !== this.towerMarkup) {
+      this.tower.innerHTML = markup;
+      this.towerMarkup = markup;
+    }
   }
 }
 
 /** Championship standings table (after `round` rounds). */
 export function standingsTable(c: Championship, nameOf: (code: string) => { name: string; team: number }): string {
   const rows = standings(c);
-  return `<table class="res"><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>WINS</th><th>PTS</th></tr>${rows.map((r, i) => {
+  const teams = constructorStandings(c);
+  const constructorTable = '<h3>Constructors</h3><table class="res"><tr><th>POS</th><th>CONSTRUCTOR</th><th>WINS</th><th>PTS</th></tr>' +
+    teams.map((row,i)=>`<tr class="${row.team===0?'me':''}"><td>${i+1}</td><td>${TEAMS[row.team].name}</td><td>${row.places[0]??0}</td><td>${row.points}</td></tr>`).join('')+'</table>';
+  let you=0, teammate=0;
+  for (const round of c.results) {
+    const a=round.order.indexOf('YOU'), b=round.order.indexOf('VAN');
+    if (a<0 || b<0) continue;
+    if(a<b) you++; else teammate++;
+  }
+  const duel = `<p>Race finishes ahead · You ${you} – ${teammate} Teodor Vance</p>`;
+  return duel + constructorTable + `<h3>Drivers</h3><table class="res"><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>WINS</th><th>PTS</th></tr>${rows.map((r, i) => {
     const d = nameOf(r.code), t = TEAMS[d.team];
     return `<tr class="${r.code === 'YOU' ? 'me' : ''}"><td>${i + 1}</td><td><i class="tc" style="background:${t.base};border-color:${t.accent}"></i>${esc(d.name)}</td><td>${t.name}</td><td>${r.wins || ''}</td><td>${r.points}</td></tr>`;
   }).join('')}</table>`;

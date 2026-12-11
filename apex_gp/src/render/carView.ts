@@ -5,7 +5,7 @@ import type { VehicleSnapshot } from '../sim/world';
 import { applyBodyPose } from './coords';
 import { buildAgp26, helmetCentre } from './car/agp26Model';
 import { SteeringWheel } from './car/steeringWheel';
-import { createCarMaterials, createLiveryMaterials, type CarMaterials, type Livery } from './car/materials';
+import { sidewallTexture, createCarMaterials, createLiveryMaterials, type CarMaterials, type Livery } from './car/materials';
 import { buildCarLods, mergeByMaterialIn, mergeForShadow, mergeShadowCasters, shadowProxy, type LodLevel } from './car/carLod';
 
 export interface CarViewOptions {
@@ -82,6 +82,14 @@ export class CarView {
   detail = 0;
   /** Rear (rain) light: dim normally, flashing while the hybrid system harvests. */
   private readonly rearLight: THREE.MeshStandardMaterial;
+  private readonly wallMaterials: THREE.MeshStandardMaterial[];
+  private readonly maps: Record<import('../sim/race/stint').Compound, THREE.Texture>;
+  private compound = 'soft';
+  setCompound(compound: import('../sim/race/stint').Compound) {
+    if (this.compound === compound) return;
+    this.compound = compound;
+    for (const mat of this.wallMaterials) mat.map = this.maps[compound];
+  }
   private flashClock = 0;
 
   constructor(p: VehicleParams, anisotropy = 8, opts: CarViewOptions = {}) {
@@ -117,6 +125,20 @@ export class CarView {
       wheels = model.wheels;
       this.triangles = model.triangles;
     }
+    this.maps = tpl?.maps ?? { soft: this.mats.sidewallF.map!, hard: sidewallTexture(anisotropy, '#f5f4ed'), intermediate: sidewallTexture(anisotropy, '#30ca67'), wet: sidewallTexture(anisotropy, '#3489ed') };
+    if (tpl) {
+      for (const key of ['sidewallF','sidewallR'] as const) {
+        const source = tpl.mats[key], own = source.clone();
+        own.map = this.maps.soft;
+        this.mats[key] = own;
+        this.swap.set(source, own);
+      }
+      for (const wheel of wheels) wheel.spin.traverse(o => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) m.material = this.swap.get(m.material as THREE.Material) ?? m.material;
+      });
+    }
+    this.wallMaterials = [this.mats.sidewallF, this.mats.sidewallR];
     this.wheelParts = wheels;
     this.rearLight = this.mats.rainLight;
     this.bodyPivot.add(this.body);

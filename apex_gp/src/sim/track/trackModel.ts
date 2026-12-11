@@ -58,6 +58,10 @@ export class TrackModel implements GroundQuery {
   private readonly cellStart: Int32Array;
   private readonly cellItems: Int32Array;
   private readonly hints: Int32Array;
+  private readonly segmentCells: Int32Array;
+  private readonly segmentDx: Float64Array;
+  private readonly segmentDy: Float64Array;
+  private readonly segmentLengthSquared: Float64Array;
   private readonly tmp = createProjection();
   private readonly proj = createProjection();
 
@@ -131,6 +135,10 @@ export class TrackModel implements GroundQuery {
     this.gx0 = minX - pad; this.gy0 = minY - pad;
     this.gw = Math.ceil((maxX - minX + 2 * pad) / this.cell);
     this.gh = Math.ceil((maxY - minY + 2 * pad) / this.cell);
+    this.segmentCells = new Int32Array(n*4);
+    this.segmentDx = new Float64Array(n);
+    this.segmentDy = new Float64Array(n);
+    this.segmentLengthSquared = new Float64Array(n);
     const buckets: number[][] = Array.from({ length: this.gw * this.gh }, () => []);
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
@@ -138,6 +146,12 @@ export class TrackModel implements GroundQuery {
       const ay = Math.min(path.y[i], path.y[j]), by = Math.max(path.y[i], path.y[j]);
       const c0 = Math.floor((ax - this.gx0) / this.cell), c1 = Math.floor((bx - this.gx0) / this.cell);
       const r0 = Math.floor((ay - this.gy0) / this.cell), r1 = Math.floor((by - this.gy0) / this.cell);
+      const dx = path.x[j] - path.x[i], dy = path.y[j] - path.y[i];
+      this.segmentDx[i] = dx; this.segmentDy[i] = dy;
+      this.segmentLengthSquared[i] = dx*dx + dy*dy || 1e-9;
+      const base = 4*i;
+      this.segmentCells[base] = c0; this.segmentCells[base+1] = c1;
+      this.segmentCells[base+2] = r0; this.segmentCells[base+3] = r1;
       for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) buckets[r * this.gw + c].push(i);
     }
     let maxSeg = 0;
@@ -197,10 +211,10 @@ export class TrackModel implements GroundQuery {
   copyHint(from: number, to: number): void { this.hints[to] = this.hints[from]; }
 
   private projectOnSegment(i: number, x: number, y: number, out: TrackProjection): number {
-    const p = this.path, n = p.count, j = (i + 1) % n;
+    const p = this.path;
     const ax = p.x[i], ay = p.y[i];
-    const dx = p.x[j] - ax, dy = p.y[j] - ay;
-    const len2 = dx * dx + dy * dy || 1e-9;
+    const dx = this.segmentDx[i], dy = this.segmentDy[i];
+    const len2 = this.segmentLengthSquared[i];
     let u = ((x - ax) * dx + (y - ay) * dy) / len2;
     u = u < 0 ? 0 : u > 1 ? 1 : u;
     const ex = x - (ax + u * dx), ey = y - (ay + u * dy);
@@ -214,10 +228,10 @@ export class TrackModel implements GroundQuery {
 
   /** Squared distance from (x, y) to segment i: the same arithmetic as projectOnSegment, without the outputs. */
   private segDist2(i: number, x: number, y: number): number {
-    const p = this.path, n = p.count, j = i + 1 === n ? 0 : i + 1;
+    const p = this.path;
     const ax = p.x[i], ay = p.y[i];
-    const dx = p.x[j] - ax, dy = p.y[j] - ay;
-    const len2 = dx * dx + dy * dy || 1e-9;
+    const dx = this.segmentDx[i], dy = this.segmentDy[i];
+    const len2 = this.segmentLengthSquared[i];
     let u = ((x - ax) * dx + (y - ay) * dy) / len2;
     u = u < 0 ? 0 : u > 1 ? 1 : u;
     const ex = x - (ax + u * dx), ey = y - (ay + u * dy);
@@ -245,12 +259,9 @@ export class TrackModel implements GroundQuery {
       // The winner and the tie order (first in cell order) are the same as scanning every cell.
       let bound = Infinity;
       if (hint >= 0) {
-        const p = this.path;
         for (let o = -2; o <= 2; o++) {
-          const seg = (hint + o + n) % n, j = seg + 1 === n ? 0 : seg + 1;
-          const sc0 = Math.floor((Math.min(p.x[seg], p.x[j]) - this.gx0) / cell), sc1 = Math.floor((Math.max(p.x[seg], p.x[j]) - this.gx0) / cell);
-          const sr0 = Math.floor((Math.min(p.y[seg], p.y[j]) - this.gy0) / cell), sr1 = Math.floor((Math.max(p.y[seg], p.y[j]) - this.gy0) / cell);
-          if (sc1 < c0 || sc0 > c1 || sr1 < r0 || sr0 > r1) continue;
+          const seg = (hint + o + n) % n, base = seg*4, bounds = this.segmentCells;
+          if (bounds[base+1] < c0 || bounds[base] > c1 || bounds[base+3] < r0 || bounds[base+2] > r1) continue;
           let di = Math.abs(seg - hint);
           if (di > half) di = n - di;
           const d = Math.sqrt(this.segDist2(seg, x, y)) + di * segLen * 0.01;
@@ -309,7 +320,9 @@ export class TrackModel implements GroundQuery {
 
   sample(x: number, y: number, slot: number, out: SurfaceSample): void {
     const pr = this.project(x, y, this.proj, slot);
-    const id = this.surfaceAt(pr.segment, pr.lateral);
+    const pitPavement = pr.lateral < -this.def.width / 2 && this.def.id === 'monza' &&
+      (pr.s >= this.length - 390 || pr.s <= 90) && pr.lateral > -this.def.barrierOffset - 13;
+    const id = pitPavement ? SurfaceId.Asphalt : this.surfaceAt(pr.segment, pr.lateral);
     const props = SURFACES[id];
     out.surface = id;
     out.grip = props.grip;

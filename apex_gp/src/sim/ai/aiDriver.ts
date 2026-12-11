@@ -135,9 +135,9 @@ export class AiDriver {
     return 1 - k * 0.05 * (0.5 + 0.5 * hashNoise(this.seed * 7919 + sec * 31 + this.lap * 104729));
   }
 
-  drive(out: DriverCommand, neighbours: readonly Neighbour[], hold: boolean, count = neighbours.length): DriverCommand {
+  drive(out: DriverCommand, neighbours: readonly Neighbour[], hold: boolean, count = neighbours.length, dt = this.sim.dt): DriverCommand {
     const sim = this.sim, v = sim.vehicle, track = sim.track, line = this.line;
-    const dt = sim.dt;
+
     out.shiftUp = false; out.shiftDown = false;
     if (hold) {
       this.mode = 'grid';
@@ -167,7 +167,7 @@ export class AiDriver {
     const cornerness = clamp((75 - vLine) / 45, 0, 1);
     // Lane choice at 50 Hz: score lateral offsets from the racing line against every nearby car.
     if (--this.planClock <= 0) {
-      this.planClock = 10;
+      this.planClock = Math.max(1, Math.round(0.02 / dt));
       this.laneDev = this.chooseLane(neighbours, count, s, lineHere, myLat, vLine, cornerness, halfW);
     }
     // Speed: never close on a car in my lane (now, or the lane I am moving to).
@@ -226,6 +226,7 @@ export class AiDriver {
 
     // ---------------------------------------------------------------- pedals
     if (recovering) vt = Math.min(vt, 14);
+    vt *= Math.sqrt(Math.min(1, v.slickGrip));
     this.targetSpeed = vt;
     if (launching) { out.throttle = 0; out.brake = 0; this.throttle = 0; return out; }
     const err = vt - speed;

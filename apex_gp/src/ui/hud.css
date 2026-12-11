@@ -258,3 +258,5 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .lap-timing:has(#practice-ghost:not([hidden])) .sectors { grid-column:2/5; }
 .mobile-drive #practice-ghost { min-height:44px; }
 .proximity-radar { position:fixed; width:clamp(70px,10vmin,112px); height:auto; left:50%; bottom:16%; transform:translateX(-50%); pointer-events:none; border-radius:50%; background:rgba(9,10,18,.65); }
+.pit-radio { position:fixed; z-index:8; right:12px; top:32%; max-width:min(265px,40vw); background:#101821ef; border-left:3px solid #f2c64e; padding:8px 12px; color:white; font:13px/1.5 system-ui; }
+.pit-radio button { margin:5px 4px 0 0; padding:5px; cursor:pointer; }
