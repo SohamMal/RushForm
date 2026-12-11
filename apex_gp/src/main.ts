@@ -1,5 +1,6 @@
 import { drillResult, stewardReport } from './ui/stewardReport';
 import { SafetyCar } from './render/safetyCar';
+import { IncidentView } from './render/incidentView';
 import { flagTitle } from './sim/race/raceControl';
 import { Rain } from './render/rain';
 import { PitCrew } from './render/pitCrew';
@@ -97,6 +98,8 @@ async function boot(): Promise<void> {
   rig.scene.add(trackView.group);
   const safetyCar = new SafetyCar();
   rig.scene.add(safetyCar.root);
+  const incidentView = new IncidentView();
+  rig.scene.add(incidentView.root);
   const rain = new Rain();
   rig.scene.add(rain.mesh);
   const crew = trackId === 'monza' ? new PitCrew(sim.track) : null;
@@ -331,7 +334,7 @@ async function boot(): Promise<void> {
     hideAiViews();
     const drivers = weekendDrivers(w.opponents);
     lastOrder = order;
-    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId }, sim);
+    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal' }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
@@ -663,6 +666,7 @@ async function boot(): Promise<void> {
       }
     }
     safetyCar.update(race);
+    incidentView.update(race);
     crew?.update(race);
     rain.update(race?.water ?? 0, race?.time ?? 0, rig.camera);
     trackView.setWater(race?.water ?? 0);

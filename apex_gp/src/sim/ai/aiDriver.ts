@@ -79,6 +79,12 @@ export class AiDriver {
   /** Called when the start lights go out. */
   lightsOut(): void { this.launchClock = 0; }
   /** Called after the car is placed somewhere new (grid, rejoin). */
+  /** Set when the planner is braking hard from high speed: the start of a heavy braking zone. */
+  private hardBraking = false;
+  /** Brakes have failed (an incident staged by the race director). */
+  faulted = false;
+  brakingZoneAhead(): boolean { return this.hardBraking; }
+  failBrakes(): void { this.faulted = true; }
   resetState(): void { this.dev = 0; this.throttle = 0; this.laneDev = 0; this.planClock = 0; }
 
   /**
@@ -240,6 +246,9 @@ export class AiDriver {
     this.throttle = thr > this.throttle ? Math.min(thr, this.throttle + rate * dt) : thr;
     out.throttle = this.throttle;
     out.brake = err < -0.4 ? clamp(-err * (following ? 0.5 : 0.28), 0, 1) : 0;
+    this.hardBraking = out.brake > 0.6 && speed > 50;
+    // A brake failure: no brakes, and the driver can only go straight on while the car is fast.
+    if (this.faulted) { out.brake = 0; out.throttle = 0; if (speed > 20) out.steer = 0; }
     return out;
   }
 }

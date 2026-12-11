@@ -1,4 +1,5 @@
 import { RaceControl, type Flag } from './raceControl';
+import { IncidentDirector, type IncidentFrequency } from './incidents';
 import { AiDriver, type AiSkill, type Neighbour } from '../ai/aiDriver';
 import { aiLineFor } from '../ai/aiLine';
 import { createCommand, type Assists, type DriverCommand } from '../commands';
@@ -47,6 +48,8 @@ export interface RaceConfig {
   gridOrder: readonly number[];
   seed: number;
   trackId?: TrackId;
+  /** How often the race director stages a crash. Default 'off' (tests); the game passes 'normal'. */
+  incidents?: IncidentFrequency;
   /** Headless tests: drive the player's car with an AI of this skill. */
   playerAi?: AiSkill;
 }
@@ -69,7 +72,12 @@ export class RaceCar {
   position = 0;
   readonly penalties: string[] = [];
   stint?: Stint;
-  get inPit() { return !!this.stint?.active; }
+  /** In the pit lane, or taken to the garage: skipped by traffic, contact and recovery logic. */
+  get inPit() { return this.retired || !!this.stint?.active; }
+  /** Out of the race after an incident (parked in its garage). */
+  retired = false;
+  /** Largest speed lost in one impact since last cleared (m/s). */
+  impact = 0;
   vscStart = 0;
   stuckTime = 0;
   rejoins = 0;
@@ -98,7 +106,10 @@ export class RaceCar {
 
 export class Race {
   readonly control: RaceControl;
+  readonly incidents: IncidentDirector;
   private readonly contact = (i:number,j:number,speed:number) => {
+    this.cars[i].impact = Math.max(this.cars[i].impact, speed);
+    this.cars[j].impact = Math.max(this.cars[j].impact, speed);
     if (this.config.startingSlick && speed >= 7 && !this.cars[i].finished && !this.cars[j].finished)
       this.control.report(this,this.cars[i].sim.s,speed>=19,speed<11);
   };
@@ -137,6 +148,7 @@ export class Race {
     this.lightsOutTime = 2 + 5 + rng.range(0.4, 2.6);
     const line = aiLineFor(track, playerSim.vehicle.p);
     this.control = new RaceControl(config.startingSlick ? line : undefined);
+    this.incidents = new IncidentDirector(this, config.startingSlick ? config.incidents ?? 'off' : 'off', config.seed);
     const entries: Driver[] = [PLAYER_DRIVER, ...config.drivers];
     const slotOf = new Map<number, number>();
     config.gridOrder.forEach((e, slot) => slotOf.set(e, slot));
@@ -218,7 +230,7 @@ export class Race {
     }
     if (plan) {
       this.buildNeighbours();
-      if (this.config.startingSlick) this.control.update(this,5*this.dt);
+      if (this.config.startingSlick) { this.incidents.update(); this.control.update(this,5*this.dt); }
     }
     for (const c of this.cars) {
       if (c.ai) {
@@ -229,6 +241,7 @@ export class Race {
         c.cmd.throttle = hold ? 0 : playerCmd.throttle;
         c.cmd.brake = hold ? GRID_HOLD_BRAKE : playerCmd.brake;
       }
+      if (c.retired || this.incidents.holds(c)) { c.cmd.throttle = 0; c.cmd.brake = c.sim.vehicle.speed < 3 ? GRID_HOLD_BRAKE : 0.6; c.cmd.steer = 0; }
       const prevS = c.sim.s;
       const wallHits = c.sim.wallHits;
       const entrySpeed = c.sim.curr.speed;
@@ -249,16 +262,17 @@ export class Race {
         this.control.supervise(this,c,this.dt);
         stint.step(c.sim, c.cmd, ctx ?? (stint.active ? this.pitContext(c) : NO_TRAFFIC));
       } else c.sim.step(c.cmd);
+      if (c.sim.wallHits !== wallHits) c.impact = Math.max(c.impact, entrySpeed - c.sim.curr.speed);
       if (stint && !c.finished && !c.inPit && c.sim.wallHits !== wallHits && entrySpeed-c.sim.curr.speed > 5)
         this.control.report(this,c.sim.s,entrySpeed-c.sim.curr.speed > 14,entrySpeed-c.sim.curr.speed < 9);
       const ds = c.sim.track.deltaS(prevS, c.sim.s);
-      if (Math.abs(ds) < 50) c.dist += ds;
+      if (Math.abs(ds) < 50 && !c.retired) c.dist += ds;
     }
     resolveCarContacts(this.cars,this.contact);
     if (this.started) {
       for (const c of this.cars) {
         this.updateProgress(c);
-        if (plan && c.ai && !c.inPit) this.checkStuck(c);
+        if (plan && c.ai && !c.inPit && !this.incidents.holds(c)) this.checkStuck(c);
       }
     }
     this.updateOrder();
@@ -275,7 +289,7 @@ export class Race {
     const d = pit.rel(c.sim.s), right = -c.sim.lateral;
     let gapAhead = Infinity, aheadSpeed = 0, releaseClear = true, exitClear = true;
     for (const o of this.cars) {
-      if (o === c || o.finished) continue;
+      if (o === c || o.finished || o.retired) continue; // retired cars sit in their garage, behind the wall
       const od = pit.rel(o.sim.s), oRight = -o.sim.lateral, ds = od - d;
       // On the pit road, or steering for it (queueing on the approach).
       const oInPit = o.inPit || pit.area(od, oRight) !== 'none' || (!!o.stint?.guiding && od > pit.def.entryS - 200);
@@ -296,6 +310,7 @@ export class Race {
   }
 
   private updateProgress(c: RaceCar): void {
+    if (c.retired) return;
     if (!c.finished) c.classDist = c.dist;
     const bin = Math.floor(c.dist / 5);
     while (bin > this.leaderBin && this.leaderBin + 1 < this.leaderTrace.length) {
@@ -319,8 +334,14 @@ export class Race {
       if (this.finishCount === 0) this.winnerTime = c.finishTime;
       this.finishCount++;
       this.onEvent?.({ type: 'finish', car: c });
-      if (this.finishCount === this.cars.length) { this.phase = 'complete'; this.onEvent?.({ type: 'complete' }); }
+      this.checkComplete();
     }
+  }
+
+  /** The race is complete when every car has either taken the flag or been retired. */
+  private checkComplete(): void {
+    if (this.phase === 'complete' || this.finishCount === 0) return;
+    if (this.cars.every((c) => c.finished || c.retired)) { this.phase = 'complete'; this.onEvent?.({ type: 'complete' }); }
   }
 
   /** AI recovery: a car stopped off line or facing the wrong way for a few seconds rejoins. */
@@ -355,6 +376,22 @@ export class Race {
     c.ai?.resetState();
     this.onEvent?.({ type: 'rejoin', car: c });
     return true;
+  }
+
+  /**
+   * Take a wrecked car off the circuit: it is parked behind the pit wall in its team's garage and is
+   * out of the race. Without a pit lane the car is just put back on the edge.
+   */
+  retire(c: RaceCar): void {
+    const track = c.sim.track, pit = track.pit;
+    if (!pit) { this.rejoin(c); return; }
+    c.retired = true;
+    c.stuckTime = 0;
+    const box = c.driver.team % pit.def.boxCount;
+    c.sim.placeAt(track.wrapS(pit.boxS(box)), -(pit.garageRight + 3), false);
+    c.ai?.resetState();
+    this.onEvent?.({ type: 'retire', car: c });
+    this.checkComplete();
   }
 
   private buildNeighbours(): void {
@@ -466,6 +503,7 @@ export type RaceEvent =
   | { type: 'finish'; car: RaceCar }
   | { type: 'complete' }
   | { type: 'rejoin'; car: RaceCar }
+  | { type: 'retire'; car: RaceCar }
   | { type: 'overtake'; car: RaceCar; position: number };
 
 /** True when a should be classified ahead of b. */

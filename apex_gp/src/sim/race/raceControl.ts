@@ -1,5 +1,6 @@
 import type { AiLine } from '../ai/aiLine';
 import type { Race, RaceCar } from './race';
+import type { Incident } from './incidents';
 
 export type Flag = 'green' | 'yellow' | 'vsc' | 'safety' | 'restart';
 export const flagTitle: Record<Flag,string> = {
@@ -46,6 +47,9 @@ export class RaceControl {
   hazard = 0;
   paceDistance = 0;
   paceLateral = 0;
+  /** Incidents on the circuit that are not cleared yet; flags are held while any is open. */
+  private readonly open = new Map<number, Incident>();
+  get openIncidents(): readonly Incident[] { return [...this.open.values()]; }
   private since = 0;
   private clearUntil = 0;
   private severe = false;
@@ -97,6 +101,28 @@ export class RaceControl {
     }
   }
 
+  /** A car has stopped on or beside the circuit (see IncidentDirector). Always acts, even in the quiet period after green. */
+  declare(r:Race, inc:Incident, c:RaceCar) {
+    if (r.phase !== 'racing') return;
+    this.open.set(inc.id, inc);
+    const major = inc.severity === 'major', local = !inc.blocksTrack && !inc.debris;
+    const what = inc.debris ? 'debris on track' : inc.blocksTrack ? 'car stopped on the track' : 'car stopped off the track';
+    this.notices.push({time:r.raceTime,text:c.driver.code + ' · ' + what + ' · Sector ' + (inc.sector + 1)});
+    if (this.flag === 'green') {
+      this.hazard = inc.s; this.severe = major; this.localOnly = local; this.change(r,'yellow');
+    } else {
+      this.hazard = inc.s;
+      this.severe ||= major;
+      this.localOnly &&= local;
+    }
+  }
+
+  /** The recovery crew has finished with an incident. */
+  cleared(r:Race, inc:Incident) {
+    this.open.delete(inc.id);
+    this.notices.push({time:r.raceTime,text:r.cars[inc.car].driver.code + ' · track clear'});
+  }
+
   update(r:Race, step:number) {
     if (r.phase !== 'racing') {
       if (this.flag !== 'green') this.change(r,'green');
@@ -112,18 +138,19 @@ export class RaceControl {
         this.staged++;
       }
     }
-    if (this.flag === 'yellow' && this.localOnly && r.time-this.since >= 6) this.change(r,'green');
+    const blocked = this.open.size > 0;
+    if (this.flag === 'yellow' && this.localOnly && r.time-this.since >= 6 && !blocked) this.change(r,'green');
     else if (this.flag === 'yellow' && !this.localOnly && r.time-this.since >= 3) this.change(r,'vsc');
     else if (this.flag === 'vsc' && age >= 8 && this.severe) {
       this.paceDistance = leader.dist + 55;
       this.paceLateral = 0;
       this.change(r,'safety');
-    } else if (this.flag === 'vsc' && age >= 16) this.change(r,'green');
+    } else if (this.flag === 'vsc' && age >= 16 && !blocked) this.change(r,'green');
     else if (this.flag === 'safety' || this.flag === 'restart') {
       const desired = Math.min(28,this.reference?.speed(this.paceDistance+18) ?? 28);
       this.paceSpeed += Math.max(-6*step,Math.min(2*step,desired-this.paceSpeed));
       this.paceDistance += this.paceSpeed * step;
-      if (this.flag === 'safety' && age >= 15 &&
+      if (this.flag === 'safety' && age >= 15 && !blocked &&
           (age >= 55 || this.queue.every(c=>this.paceDistance-c.dist < 80+18*this.queue.length))) {
         this.restartLine = (Math.floor((this.paceDistance + 400)/r.length)+1)*r.length;
         this.change(r,'restart');
