@@ -2,6 +2,7 @@ import { sampleClosedSpline, type SampledPath } from '../math/spline';
 import { hashNoise } from '../math/rng';
 import { SURFACES, SurfaceId, type GroundQuery, type SurfaceSample } from './surface';
 import type { TrackDefinition } from './trackDefinition';
+import { PitLane } from './pitLane';
 
 /** Length (m) over which the paved run-off widens from nothing at each end of a run. */
 export const RUNOFF_TAPER = 15;
@@ -48,6 +49,8 @@ export class TrackModel implements GroundQuery {
   readonly runoffEdge: [Float32Array, Float32Array];
   /** Where gravel traps start (m from the centreline): behind the paved apron when the track has one. */
   readonly gravelInner: number;
+  /** Pit lane geometry, if the track has one. */
+  readonly pit: PitLane | null;
   private readonly cell: number;
   /** Longest centreline segment (m): how far a segment in a cell's bucket can reach past the cell. */
   private readonly maxSegLen: number;
@@ -70,6 +73,7 @@ export class TrackModel implements GroundQuery {
     const path = sampleClosedSpline(def.controlPoints, def.sampleSpacing);
     this.path = path;
     this.length = path.length;
+    this.pit = def.pit ? new PitLane(def.pit, path.length, def.width / 2, def.barrierOffset) : null;
     const n = path.count;
 
     // Kerbs on both sides wherever |curvature| exceeds the threshold, extended by `extend` metres.
@@ -320,8 +324,7 @@ export class TrackModel implements GroundQuery {
 
   sample(x: number, y: number, slot: number, out: SurfaceSample): void {
     const pr = this.project(x, y, this.proj, slot);
-    const pitPavement = pr.lateral < -this.def.width / 2 && this.def.id === 'monza' &&
-      (pr.s >= this.length - 390 || pr.s <= 90) && pr.lateral > -this.def.barrierOffset - 13;
+    const pitPavement = this.pit !== null && pr.lateral < -this.def.width / 2 && this.pit.paved(this.pit.rel(pr.s), -pr.lateral);
     const id = pitPavement ? SurfaceId.Asphalt : this.surfaceAt(pr.segment, pr.lateral);
     const props = SURFACES[id];
     out.surface = id;

@@ -21,10 +21,10 @@ export const contactStats: { impulses: number; onContact: ((i: number, j: number
 export function resolveCarContacts(cars: readonly ContactCar[], report?: (i:number,j:number,speed:number)=>void): void {
   const n = cars.length;
   for (let i = 0; i < n; i++) {
-    if (cars[i].finished || cars[i].inPit) continue;
+    if (cars[i].finished) continue;
     const a = cars[i].sim.vehicle;
     for (let j = i + 1; j < n; j++) {
-      if (cars[j].finished || cars[j].inPit) continue;
+      if (cars[j].finished) continue;
       const b = cars[j].sim.vehicle;
       const dx0 = b.x - a.x, dy0 = b.y - a.y;
       if (dx0 * dx0 + dy0 * dy0 > 49) continue; // > 7 m apart: cannot touch

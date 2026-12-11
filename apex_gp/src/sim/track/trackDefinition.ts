@@ -1,3 +1,5 @@
+import type { PitDefinition } from './pitLane';
+
 /** Versioned, data-driven track definition (JSON). Validated at load. */
 export interface TrackZone { from: number; to: number; side: 'left' | 'right' | 'both' }
 
@@ -36,6 +38,8 @@ export interface TrackDefinition {
   sectorS: number[];
   /** Reset position: metres before the start/finish line. */
   gridOffset: number;
+  /** Pit lane on the right-hand side. Optional: tracks without it have no pit stops. */
+  pit?: PitDefinition;
 }
 
 export function validateTrackDefinition(raw: unknown): TrackDefinition {
@@ -54,5 +58,15 @@ export function validateTrackDefinition(raw: unknown): TrackDefinition {
   if (!(d.gridOffset >= 0)) fail('gridOffset');
   if (d.pavedRunoff !== undefined && !(d.pavedRunoff >= 0 && d.pavedRunoff <= 20)) fail('pavedRunoff');
   if (d.gravelApron !== undefined && !(d.gravelApron >= 0 && d.gravelApron <= 15)) fail('gravelApron');
+  if (d.pit) {
+    const p = d.pit;
+    for (const k of ['entryS', 'exitS', 'wallRight', 'fastLane', 'workLane', 'boxCount', 'boxSpacing', 'firstBoxS', 'speedKph'] as const)
+      if (!Number.isFinite(p[k])) fail(`pit.${k}`);
+    if (!(p.exitS - p.entryS > 200)) fail('pit lane must be longer than 200 m');
+    if (!(p.wallRight > d.width / 2 + 2)) fail('pit.wallRight must be clear of the track');
+    if (!(p.fastLane >= 3 && p.workLane >= 4)) fail('pit lane widths');
+    if (!(p.boxCount >= 1 && p.boxSpacing >= 12)) fail('pit boxes');
+    if (!(p.speedKph > 30 && p.speedKph <= 120)) fail('pit.speedKph');
+  }
   return d;
 }

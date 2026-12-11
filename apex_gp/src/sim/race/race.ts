@@ -33,7 +33,7 @@ export const GRID_LATERAL = 2.6;
  */
 export const GRID_HOLD_BRAKE = 0.25;
 
-import { Stint, type Slick } from './stint';
+import { NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type Slick } from './stint';
 
 export interface RaceConfig {
   controlDrill?: boolean;
@@ -161,6 +161,8 @@ export class Race {
           c.stint.boxLap = Math.max(1, Math.round(config.laps * 0.32));
         }
         c.stint.drive(c.sim, 0);
+        const pit = c.sim.track.pit;
+        if (pit) c.stint.box = c.driver.team % pit.def.boxCount;
       }
     }
     for (const c of this.cars) this.placeOnGrid(c);
@@ -231,15 +233,21 @@ export class Race {
       const wallHits = c.sim.wallHits;
       const entrySpeed = c.sim.curr.speed;
       const stint = c.stint;
+      let ctx: PitContext | undefined;
       if (stint) {
         if (c.ai) {
-          const offset = c.sim.track.deltaS(0, prevS);
-          if (!c.finished && this.started && this.lapOf(c) >= stint.boxLap &&
-              offset > -800 && offset < -690) stint.guiding = true;
-          if (stint.guiding) stint.guide(c.sim, c.cmd, c.index);
+          const pit = c.sim.track.pit;
+          if (pit && !c.finished && this.started && !stint.guiding && this.lapOf(c) >= stint.boxLap) {
+            const d = pit.rel(prevS);
+            if (d > pit.def.entryS - PIT_APPROACH && d < pit.def.entryS - PIT_APPROACH + 110) stint.guiding = true;
+          }
+          if (stint.guiding) {
+            stint.guide(c.sim, c.cmd, ctx ??= this.pitContext(c));
+            if (!stint.guiding) c.ai?.resetState();
+          }
         }
         this.control.supervise(this,c,this.dt);
-        stint.step(c.sim, c.cmd, c.index);
+        stint.step(c.sim, c.cmd, ctx ?? (stint.active ? this.pitContext(c) : NO_TRAFFIC));
       } else c.sim.step(c.cmd);
       if (stint && !c.finished && !c.inPit && c.sim.wallHits !== wallHits && entrySpeed-c.sim.curr.speed > 5)
         this.control.report(this,c.sim.s,entrySpeed-c.sim.curr.speed > 14,entrySpeed-c.sim.curr.speed < 9);
@@ -254,6 +262,37 @@ export class Race {
       }
     }
     this.updateOrder();
+  }
+
+  /**
+   * What a car in or near the pit lane needs to know about its neighbours: the gap to the car in
+   * front in the same lane, whether the fast lane is clear for a release, and whether a car on the
+   * track is about to pass the exit.
+   */
+  pitContext(c: RaceCar): PitContext {
+    const pit = c.sim.track.pit;
+    if (!pit) return NO_TRAFFIC;
+    const d = pit.rel(c.sim.s), right = -c.sim.lateral;
+    let gapAhead = Infinity, aheadSpeed = 0, releaseClear = true, exitClear = true;
+    for (const o of this.cars) {
+      if (o === c || o.finished) continue;
+      const od = pit.rel(o.sim.s), oRight = -o.sim.lateral, ds = od - d;
+      // On the pit road, or steering for it (queueing on the approach).
+      const oInPit = o.inPit || pit.area(od, oRight) !== 'none' || (!!o.stint?.guiding && od > pit.def.entryS - 200);
+      if (oInPit) {
+        // Anything ahead that is near my path (wide enough to notice a car pulling out of a box).
+        if (ds > 0 && ds < 90 && Math.abs(oRight - (c.inPit ? right : Math.max(right, pit.edgeRight))) < 4.5 && ds - 5.6 < gapAhead) {
+          gapAhead = ds - 5.6; aheadSpeed = o.sim.vehicle.speed;
+        }
+        // A car running down the fast lane towards this box, close behind or alongside.
+        // (and ahead, where it may be swinging across towards its own box).
+        // Alongside or behind counts even when stopped in a queue (it will pull away); ahead only matters if moving.
+        if (ds > -140 && oRight < pit.workRight - 1.2 && Math.abs(right - pit.fastRight) > 0.5 &&
+            (ds < 9 || (ds < 26 && o.sim.vehicle.speed > 2))) releaseClear = false;
+      } else if (od > pit.def.exitS - 220 && od < pit.def.exitS + 10 && Math.abs(o.sim.lateral) < pit.halfWidth + 3 && o.sim.vehicle.speed > 30)
+        exitClear = false;
+    }
+    return { gapAhead, aheadSpeed, releaseClear, exitClear };
   }
 
   private updateProgress(c: RaceCar): void {

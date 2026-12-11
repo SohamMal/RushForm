@@ -3,23 +3,65 @@ export type Compound = Slick | 'intermediate' | 'wet';
 export const alternate = (slick: Compound): Slick => slick === 'soft' ? 'hard' : 'soft';
 import type { Simulation } from '../world';
 import type { DriverCommand } from '../commands';
+import type { PitLane } from '../track/pitLane';
 import { clamp } from '../math/scalar';
 
-/** Distances relative to the timing line, along the existing right-hand garage apron. */
+/** Seconds the car stands still in its box while the crew works. */
+export const SERVICE_TIME = 2.8;
+/** The longest a car is held for traffic in the fast lane before it is sent anyway (s). */
+export const MAX_HOLD = 25;
+/** Brake pedal that holds a stopped car in its box without engaging reverse. */
+export const HOLD_BRAKE = 0.28;
+/** Where AI cars start steering for the pit entry, metres before the entry road. */
+export const PIT_APPROACH = 470;
+
+const smooth = (n: number) => { const t = clamp(n, 0, 1); return t * t * (3 - 2 * t); };
+
+/** What the race tells a car about the cars around it in the pit lane (computed by Race, not by the car). */
+export interface PitContext {
+  /** Free distance (m) to the car in front in the same lane, or Infinity. */
+  gapAhead: number;
+  /** Speed (m/s) of that car. */
+  aheadSpeed: number;
+  /** Nobody is coming down the fast lane towards this car's box. */
+  releaseClear: boolean;
+  /** No car on the track is about to pass the pit exit. */
+  exitClear: boolean;
+}
+export const NO_TRAFFIC: PitContext = { gapAhead: Infinity, aheadSpeed: 0, releaseClear: true, exitClear: true };
+
+export type PitPhase = 'On track' | 'Pit entry' | 'Changing tyres' | 'Hold for traffic' | 'Pit exit';
+
+/**
+ * Tyres and pit stops of one car. The tyre state (compound, wear, grip) is here too. A stop is a state
+ * machine on top of the track's PitLane geometry: the car drives the lane on the normal vehicle
+ * physics, stops in its team box, is held while the crew works, and is released when the fast lane
+ * is clear. Nothing is teleported and cars in the lane are solid.
+ */
 export class Stint {
   wear = 0;
   stops = 0;
   active = false;
-  phase = 'On track';
+  phase: PitPhase = 'On track';
   next: Compound;
   water = 0;
+  /** Team box (index into the pit lane's boxes). Set by the race from the driver's team. */
+  box = 0;
+  /** Seconds this car has been held in its box waiting for the lane to clear. */
+  holdTime = 0;
+  /** AI: the car is following the pit path (set by the race when it decides to box). */
+  guiding = false;
+  /** AI: where the car was (right of centreline) and where d started when it began the approach. */
+  private approachRight = 0;
+  private approachStart = 0;
+  private serviceClock = 0;
+
   setForecast(water: number, lap: number, recommendation: Compound, autoPlan: boolean) {
     this.water = water;
     if (autoPlan && !this.active && recommendation !== this.compound && lap < this.laps) {
       this.next = recommendation; this.boxLap = lap;
     }
   }
-  guiding = false;
   constructor(public compound: Compound, public boxLap: number, readonly laps: number) {
     this.next = alternate(compound);
   }
@@ -32,59 +74,118 @@ export class Stint {
     sim.vehicle.slickGrip = fresh - 0.19 * this.wear ** 2;
     for (const wheel of sim.vehicle.wheels) wheel.wear = this.wear;
   }
-  get serviceFraction() { return this.phase === 'Changing tyres' ? Math.min(1, this.serviceClock / 3) : 0; }
-  private serviceClock = 0;
+  get serviceFraction() { return this.phase === 'Changing tyres' ? Math.min(1, this.serviceClock / SERVICE_TIME) : 0; }
 
-  // The player's car stays on the wheel and chassis solver, including while braking in the stall.
-  step(sim: Simulation, cmd: DriverCommand, index: number) {
+  /** Is the car stopped in its box, square enough for the crew to work? */
+  private inBox(sim: Simulation, pit: PitLane): boolean {
+    const d = pit.rel(sim.s), right = -sim.lateral, v = sim.vehicle;
+    if (sim.vehicle.speed > 0.5) return false;
+    const heading = sim.track.poseAt(sim.s, 0).heading;
+    const yaw = Math.atan2(Math.sin(v.yaw - heading), Math.cos(v.yaw - heading));
+    return Math.abs(d - pit.boxS(this.box)) <= 2.2 && Math.abs(right - pit.workRight) <= 1.7 && Math.abs(yaw) < 0.25;
+  }
+
+  /** Speed (m/s) the car may have at distance d on a pit road: the limit, and braking down to it before the line. */
+  static roadCap(pit: PitLane, d: number): number {
+    const over = pit.limiterS0 - d;
+    return over > 0 ? Math.sqrt(pit.speed * pit.speed + 2 * 30 * over) : pit.speed;
+  }
+
+  /**
+   * One physics step. Applies the pit limiter and the box hold to `cmd`, steps the simulation, then
+   * advances the stop. Players and AI cars both come through here.
+   */
+  step(sim: Simulation, cmd: DriverCommand, ctx: PitContext = NO_TRAFFIC) {
+    const pit = sim.track.pit;
     const before = sim.s;
-    if (this.phase === 'Changing tyres') {
-      cmd.throttle = 0; cmd.brake = 0.28; cmd.shiftDown = false; cmd.shiftUp = false;
+    if (this.phase === 'Changing tyres' || this.phase === 'Hold for traffic') {
+      // Below the automatic gearbox's 0.3 'brake at rest selects reverse' threshold (see GRID_HOLD_BRAKE).
+      cmd.throttle = 0; cmd.brake = HOLD_BRAKE; cmd.shiftDown = false; cmd.shiftUp = false;
+    }
+    if (pit && this.active) {
+      // Automatic pit limiter: never above the lane speed once on the pit road.
+      const cap = Stint.roadCap(pit, pit.rel(sim.s));
+      const speed = sim.vehicle.speed;
+      if (speed > cap) { cmd.throttle = 0; cmd.brake = Math.max(cmd.brake, clamp((speed - cap) * 0.25, 0.1, 1)); }
     }
     sim.step(cmd);
     this.drive(sim, sim.track.deltaS(before, sim.s));
-    const offset = sim.track.deltaS(0, sim.s);
-    const wall = sim.track.def.barrierOffset;
-    if (!this.active && offset >= -390 && offset < -260 && sim.lateral < -wall - 1) {
-      this.active = true;
-      this.phase = 'Pit entry';
+    if (!pit) return;
+
+    const d = pit.rel(sim.s), right = -sim.lateral;
+    if (!this.active) {
+      if (pit.area(d, right) !== 'none') { this.active = true; this.phase = 'Pit entry'; this.serviceClock = 0; this.holdTime = 0; }
+      return;
     }
-    if (!this.active) return;
-    if (this.phase === 'Pit entry' && Math.abs(offset + 190 - index * 6) < 2.8 &&
-        Math.abs(sim.lateral + wall + 7) < 1.65 && sim.vehicle.speed < 0.45) {
+    if (this.phase === 'Pit entry' && pit.area(d, right) === 'lane' && this.inBox(sim, pit)) {
       this.phase = 'Changing tyres'; this.serviceClock = 0;
     }
     if (this.phase === 'Changing tyres') {
       this.serviceClock += sim.dt;
-      if (this.serviceClock >= 3) {
+      if (this.serviceClock >= SERVICE_TIME) {
         this.compound = this.next; this.next = alternate(this.compound);
-        this.wear = 0; this.stops++; this.boxLap = Infinity; this.phase = 'Pit exit';
+        this.wear = 0; this.stops++; this.boxLap = Infinity;
         this.drive(sim, 0);
+        this.holdTime = 0;
+        this.phase = ctx.releaseClear ? 'Pit exit' : 'Hold for traffic';
       }
+    } else if (this.phase === 'Hold for traffic') {
+      this.holdTime += sim.dt;
+      if (ctx.releaseClear || this.holdTime > MAX_HOLD) this.phase = 'Pit exit';
     }
-    if (sim.lateral > -wall + 1 || offset > 90 || offset < -395) {
+    // Crossed the exit line, or the driver turned back onto the track before the wall.
+    if (d > pit.limiterS1 || (d < pit.wallS0 && pit.area(d, right) === 'none' && right < pit.halfWidth)) {
       this.active = false; this.phase = 'On track';
     }
   }
 
-  /** AI follows the lane with the same steering, throttle and brakes available to the player. */
-  guide(sim: Simulation, cmd: DriverCommand, index: number) {
-    const offset = sim.track.deltaS(0, sim.s);
-    if (offset > 100 || offset < -810) { this.guiding = false; return; }
-    const smooth = (n: number) => { const t = clamp(n, 0, 1); return t*t*(3-2*t); };
-    const v = sim.vehicle, look = 4 + 0.32 * v.speed;
-    const ahead = offset + look, lane = -sim.track.def.barrierOffset - 7;
-    const targetLat = -3 + (lane + 3) * smooth((ahead + 406) / 70)
-      - (lane + 3) * smooth((ahead - 31) / 61);
-    const goal = sim.track.poseAt(sim.s + look, targetLat);
+  /** AI: steer, throttle and brake along the pit path, with the same controls a player has. */
+  guide(sim: Simulation, cmd: DriverCommand, ctx: PitContext = NO_TRAFFIC) {
+    const pit = sim.track.pit;
+    if (!pit) { this.guiding = false; return; }
+    const v = sim.vehicle, d = pit.rel(sim.s), right = -sim.lateral;
+    if (d > pit.limiterS1 + 8 && !this.active) { this.guiding = false; return; }
+    const start = pit.def.entryS - PIT_APPROACH;
+    if (!this.active && d < start + 1) { this.approachRight = right; this.approachStart = d; }
+    const look = 4 + 0.32 * v.speed, dl = d + look;
+    const boxD = pit.boxS(this.box), fast = pit.fastRight, work = pit.workRight;
+
+    // Where to steer (distance right of the centreline).
+    let target: number;
+    if (dl < pit.def.entryS) {
+      target = this.approachRight + (pit.edgeRight - this.approachRight) *
+        smooth((dl - this.approachStart) / Math.max(1, pit.def.entryS - this.approachStart));
+    } else {
+      target = pit.pathRight(dl);
+      if (pit.hasWall(dl)) {
+        if (this.phase === 'Pit entry' || this.phase === 'Changing tyres' || this.phase === 'Hold for traffic')
+          target += (work - fast) * smooth((dl - (boxD - 30)) / 24);
+        else if (this.phase === 'Pit exit') target = fast + (work - fast) * (1 - smooth((dl - boxD) / 24));
+      }
+    }
+    const goal = sim.track.poseAt(sim.s + look, -target);
     const dx = goal.x - v.x, dy = goal.y - v.y;
-    const cross = -Math.sin(v.yaw)*dx + Math.cos(v.yaw)*dy;
-    cmd.steer = clamp(Math.atan2(2*v.p.wheelbase*cross, dx*dx+dy*dy) / v.p.steering.maxRoadWheelAngle,-1,1);
-    const remaining = -190 + index * 6 - offset;
-    const approach = Math.sqrt(14 * Math.max(0,-430-offset) + 14*14);
-    const target = this.phase === 'Pit exit' || remaining < -4 ? 16 :
-      Math.min(approach, Math.sqrt(7*Math.max(0,remaining-0.7)));
-    cmd.throttle = clamp((target-v.speed)*0.18,0,1);
-    cmd.brake = clamp((v.speed-target)*0.17,0,1);
+    const cross = -Math.sin(v.yaw) * dx + Math.cos(v.yaw) * dy;
+    cmd.steer = clamp(Math.atan2(2 * v.p.wheelbase * cross, dx * dx + dy * dy) / v.p.steering.maxRoadWheelAngle, -1, 1);
+
+    // How fast to go.
+    const stopFor = (remaining: number) => Math.sqrt(2 * 5 * Math.max(0, remaining));
+    let speed = Stint.roadCap(pit, d);
+    if (this.phase === 'Pit entry' || !this.active) {
+      if (this.active) {
+        const remaining = boxD - d;
+        speed = Math.min(speed, stopFor(remaining - 0.2) + (remaining > 1.5 ? 1 : 0));
+      }
+    } else if (this.phase === 'Changing tyres' || this.phase === 'Hold for traffic') speed = 0;
+    else if (this.phase === 'Pit exit') {
+      speed = pit.speed;
+      if (!ctx.exitClear) speed = Math.min(speed, stopFor(pit.limiterS1 - d - 1));
+      else if (d > pit.limiterS1 - 2) speed = 70;
+    }
+    // Keep a braking distance to the car in front (it may be moving: then only the speed difference matters).
+    speed = Math.min(speed, ctx.aheadSpeed + stopFor(ctx.gapAhead - 6));
+    cmd.throttle = clamp((speed - v.speed) * 0.25, 0, 1);
+    cmd.brake = speed < 0.3 ? (v.speed > 0.6 ? 1 : HOLD_BRAKE) : clamp((v.speed - speed) * 0.2, 0, 1);
+    if (cmd.brake > 0) cmd.throttle = 0;
   }
 }
