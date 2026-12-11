@@ -39,6 +39,8 @@ export interface Incident {
   cleared: boolean;
   /** The car is taken off the circuit (retired); otherwise it is put back on the edge. */
   retire: boolean;
+  /** The stopped car is the player's: never held, retired or moved. */
+  player: boolean;
 }
 
 /** Time (s) for marshals to reach the scene, then for the recovery vehicle to arrive and work. */
@@ -53,6 +55,8 @@ export class IncidentDirector {
   private readonly rng: Rng;
   private readonly triggerDist: number;
   private victim: RaceCar | null = null;
+  /** Race.time since which a crash could have been staged (green, past the trigger distance). */
+  private eligibleSince = Infinity;
   private staged = false;
   private nextId = 1;
   private readonly still = new Map<number, number>();
@@ -85,7 +89,8 @@ export class IncidentDirector {
    */
   private stage(): void {
     const r = this.race;
-    if (this.staged || r.control.flag !== 'green' || r.order[0].dist < this.triggerDist) return;
+    if (this.staged || r.control.flag !== 'green' || r.order[0].dist < this.triggerDist) { this.eligibleSince = Infinity; return; }
+    if (!Number.isFinite(this.eligibleSince)) this.eligibleSince = r.time;
     const pool: RaceCar[] = [];
     for (let i = 1; i < r.order.length; i++) {
       const c = r.order[i];
@@ -98,12 +103,17 @@ export class IncidentDirector {
     this.staged = true;
   }
 
+  /** A player incident that is still open is not declared twice. */
+  private playerActive(c: RaceCar): boolean { return this.incidents.some((i) => i.player && !i.cleared && i.car === c.index); }
+
   private clearBehind(v: RaceCar): boolean {
     const track = v.sim.track;
+    // A bunched field after a restart has no 220 m gaps: the longer it stays green, the smaller the gap we accept.
+    const need = Math.max(40, 220 - 5 * Math.max(0, this.race.time - this.eligibleSince));
     for (const o of this.race.cars) {
       if (o === v || o.inPit || o.finished) continue;
       const ds = track.deltaS(v.sim.s, o.sim.s);
-      if (ds > -220 && ds < 8) return false;
+      if (ds > -need && ds < 8) return false;
     }
     return true;
   }
@@ -112,16 +122,16 @@ export class IncidentDirector {
   private watch(): void {
     const r = this.race, dt = 5 * r.dt;
     for (const c of r.cars) {
-      if (!c.ai || c.isPlayer || c.finished || c.inPit || this.held.has(c.index)) continue;
+      if (c.finished || c.inPit || this.held.has(c.index) || (c.isPlayer && this.playerActive(c))) continue;
       if (r.raceTime < 6) continue;
       c.impact *= 1 - 0.2 * dt; // an impact is remembered for a few seconds
       const half = c.sim.track.def.width / 2 + 1.5;
       // Stopped, or crawling beached off the circuit.
-      const stopped = c.sim.vehicle.speed < 1.5 || (c.ai.faulted && c.sim.vehicle.speed < 8 && Math.abs(c.sim.lateral) > half);
+      const stopped = c.sim.vehicle.speed < 1.5 || (!!c.ai?.faulted && c.sim.vehicle.speed < 8 && Math.abs(c.sim.lateral) > half);
       const t = stopped ? (this.still.get(c.index) ?? 0) + dt : 0;
       this.still.set(c.index, t);
       // Only real crashes become incidents. A spun or beached car that can drive on is put back by the stuck-car recovery.
-      if (t >= STOP_TIME && (c.impact >= CRASH_IMPACT || c.ai.faulted)) this.declare(c);
+      if (t >= STOP_TIME && (c.impact >= CRASH_IMPACT || c.ai?.faulted)) this.declare(c);
     }
   }
 
@@ -138,10 +148,11 @@ export class IncidentDirector {
     const inc: Incident = {
       id: this.nextId++, car: c.index, s: c.sim.s, lateral: lat, sector, blocksTrack: blocks, debris, impact, severity,
       startedAt: t, marshalsAt: t + MARSHALS_DELAY, recoveryAt: t + RECOVERY_DELAY,
-      clearAt: t + RECOVERY_DELAY + (severity === 'major' ? MAJOR_WORK : MINOR_WORK), cleared: false, retire: crashed && severity === 'major',
+      clearAt: t + RECOVERY_DELAY + (severity === 'major' ? MAJOR_WORK : MINOR_WORK), cleared: false, retire: !c.isPlayer && crashed && severity === 'major', player: c.isPlayer,
     };
     this.incidents.push(inc);
-    this.held.set(c.index, inc);
+    // The player stays in control of their car: marshals and a truck come, but the car is not held or taken away.
+    if (!c.isPlayer) this.held.set(c.index, inc);
     r.control.declare(r, inc, c);
   }
 
@@ -150,10 +161,16 @@ export class IncidentDirector {
     const r = this.race;
     for (const inc of this.incidents) {
       if (inc.cleared) continue;
-      if (r.time < inc.clearAt) continue;
       const c = r.cars[inc.car];
-      if (inc.retire) r.retire(c);
-      else if (!r.rejoin(c)) continue; // wait for a gap
+      if (inc.player) {
+        // Over when the player has driven off, or the crew has finished.
+        const away = r.time >= inc.startedAt + 6 && c.sim.vehicle.speed > 8;
+        if (!away && r.time < inc.clearAt) continue;
+      } else {
+        if (r.time < inc.clearAt) continue;
+        if (inc.retire) r.retire(c);
+        else if (!r.rejoin(c)) continue; // wait for a gap
+      }
       inc.cleared = true;
       this.held.delete(inc.car);
       this.still.set(inc.car, 0);

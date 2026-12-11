@@ -44,6 +44,16 @@ export class RaceControl {
   readonly notices: {time:number; text:string}[] = [];
   restarted = false;
   flag: Flag = 'green';
+  /** Pit lane open. Closed from the safety car being deployed until the field has formed up behind it. */
+  pitOpen = true;
+  /** Lapped cars are waved past the queue (safety car) to take their lap back before the restart. */
+  unlapping = false;
+  /** Sectors showing a yellow flag (all three under VSC / safety car). */
+  readonly yellow: boolean[] = [false, false, false];
+  private unlapStart = 0;
+  private readonly lapped = new Set<number>();
+  private readonly pitExempt = new Set<number>();
+  private readonly closedPenalised = new Set<number>();
   hazard = 0;
   paceDistance = 0;
   paceLateral = 0;
@@ -83,6 +93,21 @@ export class RaceControl {
 
     this.overSpeed.clear();
     this.penalised.clear();
+    this.unlapping = false; this.lapped.clear();
+    if (flag === 'safety') {
+      this.pitOpen = false;
+      this.pitExempt.clear(); this.closedPenalised.clear();
+      for (const c of r.cars) {
+        if (c.inPit) this.pitExempt.add(c.index);
+        // An AI car still on its way to the lane sees the closure and stays out.
+        else if (c.ai && !c.isPlayer && c.stint?.guiding) { c.stint.guiding = false; c.ai.resetState(); }
+      }
+      this.notices.push({time:r.raceTime,text:'Pit lane closed'});
+    } else if (!this.pitOpen) {
+      this.pitOpen = true;
+      this.notices.push({time:r.raceTime,text:'Pit lane open'});
+      r.onEvent?.({type:'control',text:'Pit lane open.'});
+    }
     if (flag === 'yellow' || flag === 'vsc' || flag === 'safety') {
       this.queue = r.order.filter(c=>!c.finished && !c.inPit);
       this.lastOrder = this.queue.map(c=>c.index);
@@ -123,7 +148,24 @@ export class RaceControl {
     this.notices.push({time:r.raceTime,text:r.cars[inc.car].driver.code + ' · track clear'});
   }
 
+  private sectorOf(r:Race, s:number) {
+    const marks = r.player.sim.track.def.sectorS;
+    let n = 0;
+    for (const m of marks) if (s >= m) n++;
+    return Math.min(n, this.yellow.length - 1);
+  }
+
+  private updateYellow(r:Race) {
+    const y = this.yellow;
+    y[0] = y[1] = y[2] = false;
+    if (this.flag === 'green') return;
+    if (this.flag !== 'yellow') { y[0] = y[1] = y[2] = true; return; }
+    y[this.sectorOf(r, this.hazard)] = true;
+    for (const inc of this.open.values()) y[inc.sector] = true;
+  }
+
   update(r:Race, step:number) {
+    this.updateYellow(r);
     if (r.phase !== 'racing') {
       if (this.flag !== 'green') this.change(r,'green');
       return;
@@ -150,8 +192,28 @@ export class RaceControl {
       const desired = Math.min(28,this.reference?.speed(this.paceDistance+18) ?? 28);
       this.paceSpeed += Math.max(-6*step,Math.min(2*step,desired-this.paceSpeed));
       this.paceDistance += this.paceSpeed * step;
-      if (this.flag === 'safety' && age >= 15 && !blocked &&
-          (age >= 55 || this.queue.every(c=>this.paceDistance-c.dist < 80+18*this.queue.length))) {
+      // Formed up behind the safety car: judged on the lead lap only, lapped cars have their own procedure.
+      let lead = 0, lappedLeft = 0, bunched = true;
+      this.lapped.clear();
+      for (const c of this.queue) {
+        if (r.lapsBehind(c) > 0) { lappedLeft++; if (this.unlapping) this.lapped.add(c.index); continue; }
+        lead++;
+        if (this.paceDistance - c.dist >= 80 + 18 * this.queue.length) bunched = false;
+      }
+      if (this.flag === 'safety' && bunched && !this.pitOpen) {
+        this.pitOpen = true;
+        this.notices.push({time:r.raceTime,text:'Pit lane open'});
+        r.onEvent?.({type:'control',text:'Pit lane open.'});
+      }
+      if (this.flag === 'safety' && bunched && this.pitOpen && !this.unlapping && !blocked && lappedLeft > 0 && lead > 0) {
+        this.unlapping = true; this.unlapStart = r.time;
+        for (const c of this.queue) if (r.lapsBehind(c) > 0) this.lapped.add(c.index);
+        this.notices.push({time:r.raceTime,text:'Lapped cars may overtake'});
+        r.onEvent?.({type:'control',text:'Lapped cars may now overtake.'});
+      }
+      const unlapDone = !this.unlapping || lappedLeft === 0 || r.time - this.unlapStart > 75;
+      if (this.flag === 'safety' && age >= 15 && !blocked && unlapDone && (age >= 55 || bunched)) {
+        this.unlapping = false; this.lapped.clear();
         this.restartLine = (Math.floor((this.paceDistance + 400)/r.length)+1)*r.length;
         this.change(r,'restart');
       }
@@ -172,7 +234,7 @@ export class RaceControl {
       for (let i=1;i<this.queue.length;i++) {
         const c=this.queue[i], front=this.queue[i-1];
         const restricted = this.flag !== 'yellow' || Number.isFinite(this.speedLimit(c));
-        if (restricted && c.dist > front.dist+8 && this.lastOrder.indexOf(c.index)>this.lastOrder.indexOf(front.index)) {
+        if (restricted && !this.lapped.has(c.index) && c.dist > front.dist+8 && this.lastOrder.indexOf(c.index)>this.lastOrder.indexOf(front.index)) {
           this.penalty(r,c,'Passing under caution');
           this.lastOrder.splice(this.lastOrder.indexOf(c.index),1);
           this.lastOrder.splice(this.lastOrder.indexOf(front.index),0,c.index);
@@ -193,6 +255,7 @@ export class RaceControl {
     }
     if (this.flag === 'vsc') return this.reference?.speed(c.dist) ?? VSC_SPEED;
     if (this.flag === 'safety' || this.flag === 'restart') {
+      if (this.lapped.has(c.index)) return 55; // lapped cars are waved past to rejoin at the back
       const slot = this.queue.indexOf(c);
       const ahead = slot > 0 ? this.queue[slot-1].dist : this.paceDistance;
       return Math.max(8,Math.min(48,this.paceSpeed+(ahead-c.dist-16)*0.35));
@@ -202,6 +265,10 @@ export class RaceControl {
 
   supervise(r:Race,c:RaceCar,step:number) {
     if (c.finished) return;
+    if (c.inPit && !c.retired && this.flag === 'safety' && !this.pitOpen && !this.pitExempt.has(c.index) && !this.closedPenalised.has(c.index)) {
+      this.closedPenalised.add(c.index);
+      this.penalty(r,c,'Entered the closed pit lane');
+    }
     if (!c.inPit && this.flag === 'green' && !this.overSpeed.has(c.index)) return;
     if (c.inPit && this.flag==='vsc' && this.reference) c.vscStart=r.time-this.reference.time(c.dist);
     const cap=this.speedLimit(c), speed=c.sim.vehicle.speed;
@@ -212,7 +279,7 @@ export class RaceControl {
       c.cmd.brake=Math.max(c.cmd.brake,Math.min(0.85,Math.max(0,(speed-target+1)*0.14)));
     }
     // Allow reaction and braking time, with one charge per continuous breach.
-    const passedPaceCar = this.flag === 'safety' && !c.inPit && c.dist > this.paceDistance + 4;
+    const passedPaceCar = this.flag === 'safety' && !c.inPit && c.dist > this.paceDistance + 4 && !this.lapped.has(c.index);
     const limited=c.inPit || this.flag==='vsc' || passedPaceCar;
     if (!limited || (!passedPaceCar && speed<=cap+1 && delta>=-1.5)) {
       this.overSpeed.delete(c.index); this.penalised.delete(c.index); return;

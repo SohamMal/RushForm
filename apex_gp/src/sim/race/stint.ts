@@ -184,6 +184,8 @@ export class Stint {
     }
     // Keep a braking distance to the car in front (it may be moving: then only the speed difference matters).
     speed = Math.min(speed, ctx.aheadSpeed + stopFor(ctx.gapAhead - 6));
+    // Side by side or overlapping (a merge or a pull-out into a moving car): drop back rather than keep pace.
+    if (ctx.gapAhead < 1) speed = Math.min(speed, Math.max(0, ctx.aheadSpeed - 4));
     cmd.throttle = clamp((speed - v.speed) * 0.25, 0, 1);
     cmd.brake = speed < 0.3 ? (v.speed > 0.6 ? 1 : HOLD_BRAKE) : clamp((v.speed - speed) * 0.2, 0, 1);
     if (cmd.brake > 0) cmd.throttle = 0;

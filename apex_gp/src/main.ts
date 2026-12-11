@@ -51,6 +51,7 @@ import type { VehicleSnapshot } from './sim/world';
 
 type Mode = 'menu' | 'practice' | 'qualifying' | 'race';
 /** Timed laps allowed in qualifying. */
+const NO_YELLOW: readonly boolean[] = [false, false, false];
 const QUALI_LAPS = 3;
 
 const PRESET_ORDER: QualityPreset[] = ['low', 'medium', 'high'];
@@ -340,7 +341,8 @@ async function boot(): Promise<void> {
     lastPos = race.player.position;
     race.onEvent = (e) => {
       if (!race) return;
-      if (e.type === 'flag') radio.say(flagTitle[e.flag] + (e.flag === 'vsc' ? '. Follow the displayed pace. Keep your delta positive.' : e.flag === 'safety' ? '. Form up in order.' : e.flag === 'restart' ? '. Hold position until green.' : '.'));
+      if (e.type === 'control') radio.say(e.text);
+      else if (e.type === 'flag') radio.say(flagTitle[e.flag] + (e.flag === 'vsc' ? '. Follow the displayed pace. Keep your delta positive.' : e.flag === 'safety' ? '. Pit lane closed. Form up in order.' : e.flag === 'restart' ? '. Hold position until green.' : '.'));
       else if (e.type === 'penalty' && e.car.isPlayer) radio.say(e.reason + '. Five second time penalty.');
       else if (e.type === 'lightsOut') hud.showFlash('LIGHTS OUT · GO!', 1.5);
       else if (e.type === 'chequered') hud.showFlash(e.car.isPlayer ? 'CHEQUERED FLAG · FIRST ACROSS THE LINE' : `CHEQUERED FLAG · ${e.car.driver.name.toUpperCase()} TAKES THE FLAG`, 3);
@@ -667,6 +669,7 @@ async function boot(): Promise<void> {
     }
     safetyCar.update(race);
     incidentView.update(race);
+    hud.setYellowSectors(race?.control.yellow ?? NO_YELLOW);
     crew?.update(race);
     rain.update(race?.water ?? 0, race?.time ?? 0, rig.camera);
     trackView.setWater(race?.water ?? 0);

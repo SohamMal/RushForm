@@ -42,6 +42,8 @@ export class Hud {
   private readonly flash = el('hud-flash');
   private flashTimer = 0;
   private lastLapSeen = 0;
+  private yellowSeen = '';
+  private readonly sectorBoxes = Array.from(document.querySelectorAll<HTMLElement>('.sectors > span'));
 
   showFlash(text: string, seconds = 1.6): void {
     this.flash.textContent = text;
@@ -51,6 +53,14 @@ export class Hud {
 
   private assistMarkup = '';
   private hudElapsed = 0;
+  /** Marshals' sector flags: tint the sector timing for any sector showing yellow. */
+  setYellowSectors(y: readonly boolean[]): void {
+    const key = y.map((v) => (v ? '1' : '0')).join('');
+    if (key === this.yellowSeen) return;
+    this.yellowSeen = key;
+    this.sectorBoxes.forEach((e, i) => e.classList.toggle('yellow', !!y[i]));
+  }
+
   update(sim: Simulation, assists: Assists, extra: { camera: string; quality: string; fps: number; input: string; brakingActive: boolean }, dt: number): void {
     this.hudElapsed += dt;
     if (this.hudElapsed < 1/30) return;

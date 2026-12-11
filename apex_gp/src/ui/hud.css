@@ -55,6 +55,8 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 .sectors { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 10px; color: var(--muted); }
 .sectors b { color: var(--text); font: 700 11px Consolas, monospace; }
 .sectors b.pb { color: #b47cff; }
+.sectors > span.yellow { color: #1a1400; background: #ffd400; border-radius: 3px; padding: 0 4px; }
+.sectors > span.yellow b { color: #1a1400; }
 .flash { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); padding: 10px 20px; background: rgba(5, 10, 15, 0.85); border: 1px solid rgba(215, 255, 63, 0.5); color: var(--lime); font: italic 800 20px system-ui; letter-spacing: 2px; opacity: 0; transition: opacity 0.25s; pointer-events: none; white-space: pre; }
 .flash.show { opacity: 1; }
 .overlay { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 20px 26px; background: rgba(7, 12, 18, 0.94); border: 1px solid var(--line); border-top: 2px solid var(--lime); border-radius: 4px; display: none; max-width: 620px; }

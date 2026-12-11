@@ -33,6 +33,8 @@ export const GRID_LATERAL = 2.6;
  * select reverse" threshold, otherwise every held car would engage reverse before the lights go out.
  */
 export const GRID_HOLD_BRAKE = 0.25;
+/** Most cars the AI lets into the pit lane (and its approach) at once; the rest wait for the next opportunity. */
+const PIT_CAPACITY = 10;
 
 import { NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type Slick } from './stint';
 
@@ -78,6 +80,8 @@ export class RaceCar {
   retired = false;
   /** Largest speed lost in one impact since last cleared (m/s). */
   impact = 0;
+  /** Wall-hit count at the last pit-lane stuck check. */
+  pitWallHits = 0;
   vscStart = 0;
   stuckTime = 0;
   rejoins = 0;
@@ -250,9 +254,12 @@ export class Race {
       if (stint) {
         if (c.ai) {
           const pit = c.sim.track.pit;
-          if (pit && !c.finished && this.started && !stint.guiding && this.lapOf(c) >= stint.boxLap) {
+          if (pit && !c.finished && this.started && !stint.guiding && this.control.pitOpen && this.lapOf(c) >= stint.boxLap) {
             const d = pit.rel(prevS);
-            if (d > pit.def.entryS - PIT_APPROACH && d < pit.def.entryS - PIT_APPROACH + 110) stint.guiding = true;
+            // Under green the field arrives at racing speed, so the window to start the approach is short;
+            // behind the safety car or under VSC there is time to turn in much later.
+            const window = this.control.flag === 'green' ? 110 : 340;
+            if (d > pit.def.entryS - PIT_APPROACH && d < pit.def.entryS - PIT_APPROACH + window && this.pitTraffic() < PIT_CAPACITY) stint.guiding = true;
           }
           if (stint.guiding) {
             stint.guide(c.sim, c.cmd, ctx ??= this.pitContext(c));
@@ -273,6 +280,7 @@ export class Race {
       for (const c of this.cars) {
         this.updateProgress(c);
         if (plan && c.ai && !c.inPit && !this.incidents.holds(c)) this.checkStuck(c);
+        else if (plan && c.ai && c.inPit && !c.retired) this.checkPitStuck(c);
       }
     }
     this.updateOrder();
@@ -301,7 +309,8 @@ export class Race {
         // A car running down the fast lane towards this box, close behind or alongside.
         // (and ahead, where it may be swinging across towards its own box).
         // Alongside or behind counts even when stopped in a queue (it will pull away); ahead only matters if moving.
-        if (ds > -140 && oRight < pit.workRight - 1.2 && Math.abs(right - pit.fastRight) > 0.5 &&
+        // How far back counts depends on how fast the other car is coming: a car at speed covers 140 m in a few seconds.
+        if (ds > -(60 + 7 * o.sim.vehicle.speed) && oRight < pit.workRight - 1.2 && Math.abs(right - pit.fastRight) > 0.5 &&
             (ds < 9 || (ds < 26 && o.sim.vehicle.speed > 2))) releaseClear = false;
       } else if (od > pit.def.exitS - 220 && od < pit.def.exitS + 10 && Math.abs(o.sim.lateral) < pit.halfWidth + 3 && o.sim.vehicle.speed > 30)
         exitClear = false;
@@ -354,6 +363,34 @@ export class Race {
     if ((slow && (off || wrongWay)) || (wrongWay && v.speed < 15) || (slow && c.stuckTime > 0)) c.stuckTime += 5 * this.dt;
     else c.stuckTime = Math.max(0, c.stuckTime - 5 * this.dt);
     if (c.stuckTime > 3) this.rejoin(c);
+  }
+
+  /** AI cars in the pit lane or turning in for it. */
+  private pitTraffic(): number {
+    let n = 0;
+    for (const o of this.cars) if (!o.retired && !o.finished && (o.inPit || o.stint?.guiding)) n++;
+    return n;
+  }
+
+  /**
+   * A car jammed in the pit lane (spun against the wall, facing backwards) would block every car queued
+   * behind it. After a few seconds it is stood back up in the lane, facing the right way.
+   */
+  private checkPitStuck(c: RaceCar): void {
+    const sim = c.sim, pit = sim.track.pit;
+    if (!pit) return;
+    const d = pit.rel(sim.s);
+    const wrongWay = Math.abs(wrapAngle(sim.vehicle.yaw - sim.track.poseAt(sim.s, 0).heading)) > 1.2;
+    const scraping = sim.wallHits !== c.pitWallHits;
+    c.pitWallHits = sim.wallHits;
+    if (sim.vehicle.speed < 2 && (wrongWay || scraping)) c.stuckTime += 5 * this.dt;
+    else c.stuckTime = Math.max(0, c.stuckTime - 5 * this.dt);
+    if (c.stuckTime > 3) {
+      sim.placeAt(sim.s, -pit.pathRight(d), false);
+      c.stuckTime = 0;
+      c.rejoins++;
+      c.ai?.resetState();
+    }
   }
 
   /**
@@ -504,6 +541,7 @@ export type RaceEvent =
   | { type: 'complete' }
   | { type: 'rejoin'; car: RaceCar }
   | { type: 'retire'; car: RaceCar }
+  | { type: 'control'; text: string }
   | { type: 'overtake'; car: RaceCar; position: number };
 
 /** True when a should be classified ahead of b. */
