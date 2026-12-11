@@ -1,5 +1,6 @@
 import { RaceControl, type Flag } from './raceControl';
 import { IncidentDirector, type IncidentFrequency } from './incidents';
+import { StrategyDirector, planCar, suggestBoxLap, pitLoss } from './strategy';
 import { Stewards, type PenaltyKind, type PenaltyMode } from './stewards';
 import { AiDriver, type AiSkill, type Neighbour } from '../ai/aiDriver';
 import { aiLineFor } from '../ai/aiLine';
@@ -37,7 +38,7 @@ export const GRID_HOLD_BRAKE = 0.25;
 /** Most cars the AI lets into the pit lane (and its approach) at once; the rest wait for the next opportunity. */
 const PIT_CAPACITY = 10;
 
-import { NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type PitService, type Slick } from './stint';
+import { NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type PitService, type Slick, type Compound } from './stint';
 
 export interface RaceConfig {
   controlDrill?: boolean;
@@ -118,6 +119,7 @@ export class Race {
   readonly control: RaceControl;
   readonly incidents: IncidentDirector;
   readonly stewards: Stewards;
+  readonly strategy: StrategyDirector;
   private readonly contact = (i:number,j:number,speed:number) => {
     this.stewards.contact(i, j, speed);
     this.cars[i].impact = Math.max(this.cars[i].impact, speed);
@@ -161,6 +163,7 @@ export class Race {
     const line = aiLineFor(track, playerSim.vehicle.p);
     this.control = new RaceControl(config.startingSlick ? line : undefined);
     this.stewards = new Stewards(this, config.penalties ?? 'standard');
+    this.strategy = new StrategyDirector(this);
     this.incidents = new IncidentDirector(this, config.startingSlick ? config.incidents ?? 'off' : 'off', config.seed);
     const entries: Driver[] = [PLAYER_DRIVER, ...config.drivers];
     const slotOf = new Map<number, number>();
@@ -179,8 +182,16 @@ export class Race {
     for (const c of this.cars) {
       c.sim.vehicle.slickGrip = 1;
       if (config.startingSlick) {
-        const slick = c.isPlayer ? config.startingSlick : c.index % 2 ? 'soft' : 'hard';
-        c.stint = new Stint(slick, Math.max(1, Math.min(config.laps-1, Math.round(config.laps * (slick === 'soft' ? 0.35 : 0.65)))), config.laps);
+        const loss = this.stopLoss(c);
+        const baseLap = this.length / 65;
+        let slick: Slick, boxLap: number, planned: Compound | undefined;
+        if (c.isPlayer) { slick = config.startingSlick; boxLap = suggestBoxLap(slick, config.laps, baseLap, loss); }
+        else {
+          const plan = planCar(new Rng(config.seed * 131 + c.index * 17 + 5), config.laps, baseLap, loss);
+          slick = plan.start; boxLap = plan.boxLap; planned = plan.next;
+        }
+        c.stint = new Stint(slick, Math.max(1, Math.min(config.laps - 1, boxLap)), config.laps);
+        if (planned) c.stint.next = planned;
         if (config.showers) {
           c.stint.next = 'intermediate';
           c.stint.boxLap = Math.max(1, Math.round(config.laps * 0.32));
@@ -243,7 +254,7 @@ export class Race {
     }
     if (plan) {
       this.buildNeighbours();
-      if (this.config.startingSlick) { this.incidents.update(); this.control.update(this,5*this.dt); this.stewards.update(); }
+      if (this.config.startingSlick) { this.incidents.update(); this.control.update(this,5*this.dt); this.stewards.update(); this.strategy.update(); }
     }
     for (const c of this.cars) {
       if (c.ai) {
@@ -270,7 +281,7 @@ export class Race {
             // Under green the field arrives at racing speed, so the window to start the approach is short;
             // behind the safety car or under VSC there is time to turn in much later.
             const window = this.control.flag === 'green' ? 110 : 340;
-            if (d > pit.def.entryS - PIT_APPROACH && d < pit.def.entryS - PIT_APPROACH + window && this.pitTraffic() < PIT_CAPACITY) stint.guiding = true;
+            if (d > pit.def.entryS - PIT_APPROACH && d < pit.def.entryS - PIT_APPROACH + window && this.pitTraffic() < PIT_CAPACITY) stint.beginApproach(c.sim);
           }
           if (stint.guiding) {
             stint.guide(c.sim, c.cmd, ctx ??= this.pitContext(c));
@@ -327,7 +338,7 @@ export class Race {
       } else if (od > pit.def.exitS - 220 && od < pit.def.exitS + 10 && Math.abs(o.sim.lateral) < pit.halfWidth + 3 && o.sim.vehicle.speed > 30)
         exitClear = false;
     }
-    return { gapAhead, aheadSpeed, releaseClear, exitClear };
+    return { gapAhead, aheadSpeed, releaseClear, exitClear, lineSpeed: c.ai && c.ai.targetSpeed > 5 ? c.ai.targetSpeed : Infinity };
   }
 
   private updateProgress(c: RaceCar): void {
@@ -498,6 +509,13 @@ export class Race {
   }
 
   /** Current race lap of a car (1-based, clamped to the race length). */
+  /** Seconds a stop costs this car, from the pit lane's length and limit. */
+  stopLoss(c: RaceCar): number {
+    const pit = c.sim.track.pit;
+    if (!pit) return 20;
+    const lane = Math.abs(pit.def.exitS - pit.def.entryS);
+    return pitLoss(lane, pit.def.speedKph, this.length, this.length / 65);
+  }
   lapOf(c: RaceCar): number { return Math.min(this.config.laps, c.lapsDone + 1); }
 
   /** Fastest valid lap of the race so far. */

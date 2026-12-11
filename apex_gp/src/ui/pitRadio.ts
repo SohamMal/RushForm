@@ -1,6 +1,7 @@
 import { flagTitle } from '../sim/race/raceControl';
 import type { EngineerVoice, RadioPriority } from '../audio/radioVoice';
 import { lines } from './engineerLines';
+import { StrategyCalls } from './engineerStrategy';
 import type { Race } from '../sim/race/race';
 import { alternate, type Compound } from '../sim/race/stint';
 
@@ -16,6 +17,7 @@ export class PitRadio {
   private forecast = '';
   private lastStatus = '';
   private wasHidden = false;
+  private readonly calls = new StrategyCalls();
   constructor(private readonly voice: EngineerVoice | null = null) {
     this.panel.className = 'pit-radio';
     this.panel.hidden = true;
@@ -54,7 +56,7 @@ export class PitRadio {
     if (this.panel.hidden !== hidePanel) this.panel.hidden = hidePanel;
     if (this.race !== r) {
       this.race = r; this.forecast = ''; this.phase = ''; this.lastStatus = '';
-      this.voice?.cancel();
+      this.voice?.cancel(); this.calls.reset();
       if (s) this.say(lines.start(s.compound, s.boxLap, s.next));
     }
     if (!s || this.panel.hidden) return;
@@ -72,6 +74,7 @@ export class PitRadio {
         else if (s.phase === 'Hold for traffic') this.say(lines.hold(), 'urgent');
       }
     }
+    this.calls.update(r!, (t, pr) => this.say(t, pr));
     const cap = r!.control.speedLimit(r!.player);
     const delta = r!.control.delta(r!,r!.player);
     const flag = (r!.control.flag === 'green' ? '' : flagTitle[r!.control.flag].toUpperCase()) +

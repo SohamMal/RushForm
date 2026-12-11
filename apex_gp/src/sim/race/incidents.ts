@@ -58,6 +58,9 @@ export class IncidentDirector {
   /** Race.time since which a crash could have been staged (green, past the trigger distance). */
   private eligibleSince = Infinity;
   private staged = false;
+  /** Race.time at which the current brake failure was staged, and how many have been staged. */
+  private stagedAt = 0;
+  private attempts = 0;
   private nextId = 1;
   private readonly still = new Map<number, number>();
   /** Cars currently held where they stopped until their incident is cleared. */
@@ -89,6 +92,7 @@ export class IncidentDirector {
    */
   private stage(): void {
     const r = this.race;
+    this.callOffFailedStaging();
     if (this.staged || r.control.flag !== 'green' || r.order[0].dist < this.triggerDist) { this.eligibleSince = Infinity; return; }
     if (!Number.isFinite(this.eligibleSince)) this.eligibleSince = r.time;
     const pool: RaceCar[] = [];
@@ -101,6 +105,22 @@ export class IncidentDirector {
     v.ai!.failBrakes();
     this.victim = v;
     this.staged = true;
+    this.stagedAt = r.time;
+    this.attempts++;
+  }
+
+  /**
+   * A brake failure that finds a big run-off and rolls to a stop never becomes an incident. If nothing
+   * came of it within a while, the brakes work again and another car is tried (at most three times).
+   */
+  private callOffFailedStaging(): void {
+    const v = this.victim;
+    if (!v || !this.staged || this.attempts >= 3 || this.race.time - this.stagedAt < 25) return;
+    if (this.incidents.some((i) => i.car === v.index)) return;
+    v.ai?.repairBrakes();
+    this.victim = null;
+    this.staged = false;
+    this.eligibleSince = Infinity;
   }
 
   /** A player incident that is still open is not declared twice. */

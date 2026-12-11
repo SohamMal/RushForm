@@ -62,7 +62,8 @@ export class RaceControl {
   get openIncidents(): readonly Incident[] { return [...this.open.values()]; }
   private since = 0;
   private clearUntil = 0;
-  private severe = false;
+  /** The hazard behind the current caution is major enough to bring out the safety car. */
+  severe = false;
   private localOnly = false;
   private staged = 0;
   private queue: RaceCar[] = [];

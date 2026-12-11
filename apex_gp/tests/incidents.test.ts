@@ -30,7 +30,8 @@ describe('race incidents (Parco Reale)', () => {
 
   it('a staged crash comes out of the physics, is flagged, cleared, and the race completes', () => {
     let lappedCar = -1;
-    const r = incidentRace(10, 4, 11, 'high', (race) => {
+    // Seed 3: one staged crash and one safety car with a lapped car in the queue. The scenario depends on the seed.
+    const r = incidentRace(10, 4, 3, 'high', (race) => {
       // Put one car a lap down (as if the leader had lapped it) once the race is under way.
       if (lappedCar < 0 && race.raceTime > 15) {
         const last = race.order[race.order.length - 1];

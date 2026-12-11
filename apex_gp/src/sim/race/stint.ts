@@ -29,8 +29,10 @@ export interface PitContext {
   releaseClear: boolean;
   /** No car on the track is about to pass the pit exit. */
   exitClear: boolean;
+  /** What the car's own driver would do here (m/s): the racing line's corner speed. Limits the approach, which can start inside a corner. */
+  lineSpeed: number;
 }
-export const NO_TRAFFIC: PitContext = { gapAhead: Infinity, aheadSpeed: 0, releaseClear: true, exitClear: true };
+export const NO_TRAFFIC: PitContext = { gapAhead: Infinity, aheadSpeed: 0, releaseClear: true, exitClear: true, lineSpeed: Infinity };
 
 export type PitPhase = 'On track' | 'Pit entry' | 'Changing tyres' | 'Serving penalty' | 'Hold for traffic' | 'Pit exit';
 /** What this visit to the pit lane is for: tyres, or a penalty that has to be served. */
@@ -161,13 +163,24 @@ export class Stint {
   }
 
   /** AI: steer, throttle and brake along the pit path, with the same controls a player has. */
+  /**
+   * The car starts steering for the pit entry from where it is now: the path to the entry road is
+   * measured from this position and this lateral offset. (An AI car may begin up to a window of
+   * metres after the nominal approach start, so the anchor must be taken here and not at that line.)
+   */
+  beginApproach(sim: Simulation) {
+    const pit = sim.track.pit;
+    if (!pit) return;
+    this.approachRight = -sim.lateral;
+    this.approachStart = pit.rel(sim.s);
+    this.guiding = true;
+  }
+
   guide(sim: Simulation, cmd: DriverCommand, ctx: PitContext = NO_TRAFFIC) {
     const pit = sim.track.pit;
     if (!pit) { this.guiding = false; return; }
-    const v = sim.vehicle, d = pit.rel(sim.s), right = -sim.lateral;
+    const v = sim.vehicle, d = pit.rel(sim.s);
     if (d > pit.limiterS1 + 8 && !this.active) { this.guiding = false; return; }
-    const start = pit.def.entryS - PIT_APPROACH;
-    if (!this.active && d < start + 1) { this.approachRight = right; this.approachStart = d; }
     const look = 4 + 0.32 * v.speed, dl = d + look;
     const boxD = pit.boxS(this.box), fast = pit.fastRight, work = pit.workRight;
     const mode = this.active ? this.mode : this.service;
@@ -194,6 +207,9 @@ export class Stint {
     // How fast to go.
     const stopFor = (remaining: number) => Math.sqrt(2 * 5 * Math.max(0, remaining));
     let speed = Stint.roadCap(pit, d);
+    // Until the car is in the lane it goes no faster than its driver would here: the approach can begin
+    // inside a corner, and at full throttle the car runs off the outside of it.
+    if (!this.active) speed = Math.min(speed, ctx.lineSpeed);
     if (this.phase === 'Pit entry' || !this.active) {
       if (this.active && mode !== 'drivethrough') {
         const remaining = boxD - d;

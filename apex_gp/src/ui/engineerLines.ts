@@ -63,3 +63,29 @@ export const lines = {
   forecast: (rec: 'intermediate' | 'wet' | 'soft') =>
     rec === 'wet' ? 'Heavy rain. We need wet tyres.' : rec === 'intermediate' ? 'Rain is coming. We recommend intermediates.' : 'The track is drying. Slicks are coming back.',
 };
+
+/** A gap in seconds, spoken: 1.2 is "one point two", 0.8 is "zero point eight". */
+export function seconds(x: number): string {
+  const t = Math.round(Math.abs(x) * 10);
+  const whole = Math.floor(t / 10), tenth = t % 10;
+  return tenth === 0 ? word(whole) : `${word(whole)} point ${word(tenth)}`;
+}
+/** A driver's three-letter code spoken letter by letter. */
+export const say3 = (code: string): string => code.split('').join(' ');
+
+export const strategyLines = {
+  gaps: (ahead: number, behind: number): string => {
+    const a = Number.isFinite(ahead) && ahead < 4, b = Number.isFinite(behind) && behind < 4;
+    if (a && b) return `Gap ahead ${seconds(ahead)}. Gap behind ${seconds(behind)}.`;
+    return a ? `Gap ahead ${seconds(ahead)}.` : `Gap behind ${seconds(behind)}.`;
+  },
+  tyresHalf: (boxLap: number, next: Compound) => Number.isFinite(boxLap)
+    ? `Tyres are about half used. Plan is still to box on lap ${boxLap} for ${tyres(next)}.`
+    : 'Tyres are about half used.',
+  tyresGone: () => 'Tyres are nearly gone. Box this lap.',
+  rivalAhead: (code: string) => `${say3(code)} is in the pits. Box now and we come out ahead of them.`,
+  rivalBehind: (code: string) => `${say3(code)} has pitted behind us. Undercut threat. Consider boxing.`,
+  cheapStop: (flag: 'vsc' | 'safety') => flag === 'vsc'
+    ? 'Virtual safety car. A stop now costs us less. Say box and we go.'
+    : 'Pit lane is open under the safety car. A stop now costs us less. Box this lap.',
+};

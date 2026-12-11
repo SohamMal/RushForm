@@ -85,6 +85,8 @@ export class AiDriver {
   faulted = false;
   brakingZoneAhead(): boolean { return this.hardBraking; }
   failBrakes(): void { this.faulted = true; }
+  /** The brakes work again (a staged failure that did not end in a crash is called off). */
+  repairBrakes(): void { this.faulted = false; }
   resetState(): void { this.dev = 0; this.throttle = 0; this.laneDev = 0; this.planClock = 0; }
 
   /**
