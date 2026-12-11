@@ -1,5 +1,6 @@
 import { RaceControl, type Flag } from './raceControl';
 import { IncidentDirector, type IncidentFrequency } from './incidents';
+import { Stewards, type PenaltyKind, type PenaltyMode } from './stewards';
 import { AiDriver, type AiSkill, type Neighbour } from '../ai/aiDriver';
 import { aiLineFor } from '../ai/aiLine';
 import { createCommand, type Assists, type DriverCommand } from '../commands';
@@ -36,7 +37,7 @@ export const GRID_HOLD_BRAKE = 0.25;
 /** Most cars the AI lets into the pit lane (and its approach) at once; the rest wait for the next opportunity. */
 const PIT_CAPACITY = 10;
 
-import { NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type Slick } from './stint';
+import { NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type PitService, type Slick } from './stint';
 
 export interface RaceConfig {
   controlDrill?: boolean;
@@ -50,6 +51,8 @@ export interface RaceConfig {
   gridOrder: readonly number[];
   seed: number;
   trackId?: TrackId;
+  /** Which rules the stewards apply. Default 'standard'. */
+  penalties?: PenaltyMode;
   /** How often the race director stages a crash. Default 'off' (tests); the game passes 'normal'. */
   incidents?: IncidentFrequency;
   /** Headless tests: drive the player's car with an AI of this skill. */
@@ -72,7 +75,10 @@ export class RaceCar {
   /** Laps after which this car takes the flag (set when the flag falls). */
   private targetDist = Infinity;
   position = 0;
+  /** Every penalty issued to this car (reasons, oldest first). */
   readonly penalties: string[] = [];
+  /** Seconds added to this car's time by time penalties and converted drive-throughs / stop-gos. */
+  timePenalty = 0;
   stint?: Stint;
   /** In the pit lane, or taken to the garage: skipped by traffic, contact and recovery logic. */
   get inPit() { return this.retired || !!this.stint?.active; }
@@ -111,7 +117,9 @@ export class RaceCar {
 export class Race {
   readonly control: RaceControl;
   readonly incidents: IncidentDirector;
+  readonly stewards: Stewards;
   private readonly contact = (i:number,j:number,speed:number) => {
+    this.stewards.contact(i, j, speed);
     this.cars[i].impact = Math.max(this.cars[i].impact, speed);
     this.cars[j].impact = Math.max(this.cars[j].impact, speed);
     if (this.config.startingSlick && speed >= 7 && !this.cars[i].finished && !this.cars[j].finished)
@@ -152,6 +160,7 @@ export class Race {
     this.lightsOutTime = 2 + 5 + rng.range(0.4, 2.6);
     const line = aiLineFor(track, playerSim.vehicle.p);
     this.control = new RaceControl(config.startingSlick ? line : undefined);
+    this.stewards = new Stewards(this, config.penalties ?? 'standard');
     this.incidents = new IncidentDirector(this, config.startingSlick ? config.incidents ?? 'off' : 'off', config.seed);
     const entries: Driver[] = [PLAYER_DRIVER, ...config.drivers];
     const slotOf = new Map<number, number>();
@@ -234,7 +243,7 @@ export class Race {
     }
     if (plan) {
       this.buildNeighbours();
-      if (this.config.startingSlick) { this.incidents.update(); this.control.update(this,5*this.dt); }
+      if (this.config.startingSlick) { this.incidents.update(); this.control.update(this,5*this.dt); this.stewards.update(); }
     }
     for (const c of this.cars) {
       if (c.ai) {
@@ -252,9 +261,11 @@ export class Race {
       const stint = c.stint;
       let ctx: PitContext | undefined;
       if (stint) {
+        // What the next visit to the lane is for: tyres, or a drive-through / stop-go the car owes.
+        if (!stint.active) stint.service = (this.stewards.pending(c)?.kind as PitService | undefined) ?? 'tyres';
         if (c.ai) {
           const pit = c.sim.track.pit;
-          if (pit && !c.finished && this.started && !stint.guiding && this.control.pitOpen && this.lapOf(c) >= stint.boxLap) {
+          if (pit && !c.finished && this.started && !stint.guiding && !c.retired && this.control.pitOpen && (this.lapOf(c) >= stint.boxLap || stint.service !== 'tyres')) {
             const d = pit.rel(prevS);
             // Under green the field arrives at racing speed, so the window to start the approach is short;
             // behind the safety car or under VSC there is time to turn in much later.
@@ -268,6 +279,7 @@ export class Race {
         }
         this.control.supervise(this,c,this.dt);
         stint.step(c.sim, c.cmd, ctx ?? (stint.active ? this.pitContext(c) : NO_TRAFFIC));
+        if (stint.servedNow) { const kind = stint.servedNow; stint.servedNow = null; this.stewards.served(c, kind); }
       } else c.sim.step(c.cmd);
       if (c.sim.wallHits !== wallHits) c.impact = Math.max(c.impact, entrySpeed - c.sim.curr.speed);
       if (stint && !c.finished && !c.inPit && c.sim.wallHits !== wallHits && entrySpeed-c.sim.curr.speed > 5)
@@ -501,7 +513,7 @@ export class Race {
   /** Final (or provisional) classification with points. */
   classification(): ClassifiedResult[] {
     const fl = this.fastestLap();
-    const corrected = (c: RaceCar) => c.finishTime + 5*c.penalties.length;
+    const corrected = (c: RaceCar) => c.finishTime + c.timePenalty;
     const ordered = this.order.slice().sort((a,b) => b.lapsDone-a.lapsDone ||
       (a.finished && b.finished ? corrected(a)-corrected(b) : Number(b.finished)-Number(a.finished) || b.classDist-a.classDist));
     return ordered.map((c, i) => ({
@@ -534,14 +546,15 @@ export interface ClassifiedResult {
 
 export type RaceEvent =
   | { type: 'flag'; flag:Flag }
-  | { type: 'penalty'; car:RaceCar; reason:string }
+  | { type: 'penalty'; car:RaceCar; reason:string; kind:PenaltyKind; seconds:number }
+  | { type: 'served'; car:RaceCar; kind:'drivethrough'|'stopgo' }
   | { type: 'lightsOut' }
   | { type: 'chequered'; car: RaceCar }
   | { type: 'finish'; car: RaceCar }
   | { type: 'complete' }
   | { type: 'rejoin'; car: RaceCar }
   | { type: 'retire'; car: RaceCar }
-  | { type: 'control'; text: string }
+  | { type: 'control'; text: string; car?: RaceCar }
   | { type: 'overtake'; car: RaceCar; position: number };
 
 /** True when a should be classified ahead of b. */

@@ -1,6 +1,7 @@
 import { constructorStandings } from '../sim/race/championship';
 import { practiceBest } from './practiceBest';
 import type { ClassifiedResult, Race, RaceCar } from '../sim/race/race';
+import { PENALTY_MODES, PENALTY_MODE_LABEL, PENALTY_MODE_NOTE } from '../sim/race/stewards';
 import { DIFFICULTIES, TEAMS, type Difficulty } from '../sim/race/roster';
 import { GRID_MODES, LAP_CHOICES, OPPONENT_CHOICES, sanitizeWeekend, type GridMode, type QualiResult, type WeekendSettings } from '../sim/race/weekend';
 import { formatLap } from './hud';
@@ -38,6 +39,7 @@ export function formatGap(g: number): string {
 }
 
 const GRID_LABEL: Record<GridMode, string> = { qualifying: 'Qualifying', back: 'Back of grid', random: 'Random', pole: 'Pole' };
+const PENALTY_LABEL = PENALTY_MODE_LABEL;
 const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
 /** Track name without the generic suffix, for buttons ("Parco Reale", "Ashby Fields"). */
 export const shortTrackName = (id: TrackId): string => trackName(id).replace(/\s+(Grand Prix |International )?Circuit$/i, '');
@@ -219,6 +221,7 @@ export class MainMenu {
         <div class="menu-row"><div class="menu-label">Opponents<small>All AI cars drive the same car physics as you.</small></div>${seg('opponents', OPPONENT_CHOICES, (v) => String(v))}</div>
         <div class="menu-row"><div class="menu-label">AI difficulty<small>Pace and consistency only; never their car.</small></div>${seg('difficulty', DIFFICULTIES, (v) => DIFF_LABEL[v])}</div>
         <div class="menu-row"><div class="menu-label">Starting grid</div>${seg('grid', GRID_MODES, (v) => GRID_LABEL[v])}</div>
+        <div class="menu-row"><div class="menu-label">Penalties<small>${PENALTY_MODE_NOTE[w.penalties]}</small></div>${seg('penalties', PENALTY_MODES, (v) => PENALTY_LABEL[v])}</div>
       </div>`}
       <div class="menu-foot">
         ${this.onPhone ? '<button data-act="phone">Phone controller</button> ' : ''}
@@ -305,7 +308,7 @@ export function raceTable(rows: ClassifiedResult[], laps: number): string {
     else if (r.laps < laps) t = `+${laps - r.laps} LAP${laps - r.laps > 1 ? 'S' : ''}`;
     else t = formatGap(r.gap);
     return `<tr class="${c.isPlayer ? 'me' : ''}"><td>${r.position}</td><td><i class="tc" style="background:${teamColour(c)};border-color:${teamAccent(c)}"></i>${esc(c.driver.name)}</td><td>${TEAMS[c.driver.team].name}</td><td>${t}</td>
-      <td class="${r.fastest ? 'fl' : ''}">${formatLap(r.bestLap)}</td>${c.stint ? `<td>${c.stint.stops}</td><td title="${esc(c.penalties.join(', '))}">${c.penalties.length ? '+' + c.penalties.length * 5 + 's' : '–'}</td>` : ''}<td>${r.finished || r.position <= 10 ? r.points || '' : ''}</td></tr>`;
+      <td class="${r.fastest ? 'fl' : ''}">${formatLap(r.bestLap)}</td>${c.stint ? `<td>${c.stint.stops}</td><td title="${esc(c.penalties.join(', '))}">${c.timePenalty ? '+' + c.timePenalty + 's' : '–'}</td>` : ''}<td>${r.finished || r.position <= 10 ? r.points || '' : ''}</td></tr>`;
   }).join('')}</table>`;
 }
 

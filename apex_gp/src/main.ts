@@ -335,15 +335,16 @@ async function boot(): Promise<void> {
     hideAiViews();
     const drivers = weekendDrivers(w.opponents);
     lastOrder = order;
-    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal' }, sim);
+    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
     race.onEvent = (e) => {
       if (!race) return;
-      if (e.type === 'control') radio.say(e.text);
+      if (e.type === 'control') { if (!e.car || e.car.isPlayer) radio.say(e.text); }
       else if (e.type === 'flag') radio.say(flagTitle[e.flag] + (e.flag === 'vsc' ? '. Follow the displayed pace. Keep your delta positive.' : e.flag === 'safety' ? '. Pit lane closed. Form up in order.' : e.flag === 'restart' ? '. Hold position until green.' : '.'));
-      else if (e.type === 'penalty' && e.car.isPlayer) radio.say(e.reason + '. Five second time penalty.');
+      else if (e.type === 'penalty' && e.car.isPlayer) radio.say(e.reason + (e.kind === 'time' ? '. ' + e.seconds + ' second time penalty.' : e.kind === 'drivethrough' ? '. Drive-through penalty. Serve it within three laps.' : '. Stop-go penalty. Ten seconds, no tyres. Serve it within three laps.'));
+      else if (e.type === 'served' && e.car.isPlayer) radio.say(e.kind === 'drivethrough' ? 'Drive-through served.' : 'Stop-go served. Go, go.');
       else if (e.type === 'lightsOut') hud.showFlash('LIGHTS OUT · GO!', 1.5);
       else if (e.type === 'chequered') hud.showFlash(e.car.isPlayer ? 'CHEQUERED FLAG · FIRST ACROSS THE LINE' : `CHEQUERED FLAG · ${e.car.driver.name.toUpperCase()} TAKES THE FLAG`, 3);
       else if (e.type === 'complete' && champRound) scoreChampionshipRound(race);

@@ -87,6 +87,8 @@ export class Simulation {
   s = 0;
   lateral = 0;
   wallHits = 0;
+  /** All four wheels are off the track (asphalt and kerb count as on). */
+  offTrack = false;
   /**
    * What produced the commands, set by the front end before each step (telemetry only; the
    * simulation never reads it). device: 0 keyboard, 1 gamepad, 2 autopilot, NaN unknown.
@@ -151,7 +153,8 @@ export class Simulation {
     this.updateTrackPosition();
     let off = 0;
     for (const w of v.wheels) if (w.surface.surface !== SurfaceId.Asphalt && w.surface.surface !== SurfaceId.Kerb) off++;
-    this.timing.update(this.s, this.time, this.dt, off === 4);
+    this.offTrack = off === 4;
+    this.timing.update(this.s, this.time, this.dt, this.offTrack);
     this.writeSnapshot(this.curr);
     if (this.stepCount % this.telemetryEvery === 0) this.recordTelemetry();
     if (!Number.isFinite(v.x) || !Number.isFinite(v.vx) || !Number.isFinite(v.r)) {

@@ -293,8 +293,6 @@ export class RaceControl {
   }
 
   private penalty(r:Race,c:RaceCar,reason:string) {
-    c.penalties.push(reason);
-    this.notices.push({time:r.raceTime,text:c.driver.code + ' +5s · ' + reason});
-    r.onEvent?.({type:'penalty',car:c,reason});
+    r.stewards.issue(c,reason,'time',5);
   }
 }

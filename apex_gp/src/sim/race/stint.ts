@@ -8,6 +8,8 @@ import { clamp } from '../math/scalar';
 
 /** Seconds the car stands still in its box while the crew works. */
 export const SERVICE_TIME = 2.8;
+/** Seconds a stop-go penalty stands still in the box (no tyres are changed). */
+export const STOPGO_SECONDS = 10;
 /** The longest a car is held for traffic in the fast lane before it is sent anyway (s). */
 export const MAX_HOLD = 25;
 /** Brake pedal that holds a stopped car in its box without engaging reverse. */
@@ -30,7 +32,9 @@ export interface PitContext {
 }
 export const NO_TRAFFIC: PitContext = { gapAhead: Infinity, aheadSpeed: 0, releaseClear: true, exitClear: true };
 
-export type PitPhase = 'On track' | 'Pit entry' | 'Changing tyres' | 'Hold for traffic' | 'Pit exit';
+export type PitPhase = 'On track' | 'Pit entry' | 'Changing tyres' | 'Serving penalty' | 'Hold for traffic' | 'Pit exit';
+/** What this visit to the pit lane is for: tyres, or a penalty that has to be served. */
+export type PitService = 'tyres' | 'drivethrough' | 'stopgo';
 
 /**
  * Tyres and pit stops of one car. The tyre state (compound, wear, grip) is here too. A stop is a state
@@ -51,6 +55,13 @@ export class Stint {
   holdTime = 0;
   /** AI: the car is following the pit path (set by the race when it decides to box). */
   guiding = false;
+  /** What the next entry into the lane is for. Set by the race while the car is on the track; frozen at entry. */
+  service: PitService = 'tyres';
+  private mode: PitService = 'tyres';
+  /** Seconds since the car was released from its box (0 when not released). */
+  sinceRelease = 0;
+  /** Set when a drive-through or stop-go was just served; the race reads and clears it. */
+  servedNow: 'drivethrough' | 'stopgo' | null = null;
   /** AI: where the car was (right of centreline) and where d started when it began the approach. */
   private approachRight = 0;
   private approachStart = 0;
@@ -98,7 +109,7 @@ export class Stint {
   step(sim: Simulation, cmd: DriverCommand, ctx: PitContext = NO_TRAFFIC) {
     const pit = sim.track.pit;
     const before = sim.s;
-    if (this.phase === 'Changing tyres' || this.phase === 'Hold for traffic') {
+    if (this.phase === 'Changing tyres' || this.phase === 'Serving penalty' || this.phase === 'Hold for traffic') {
       // Below the automatic gearbox's 0.3 'brake at rest selects reverse' threshold (see GRID_HOLD_BRAKE).
       cmd.throttle = 0; cmd.brake = HOLD_BRAKE; cmd.shiftDown = false; cmd.shiftUp = false;
     }
@@ -114,11 +125,19 @@ export class Stint {
 
     const d = pit.rel(sim.s), right = -sim.lateral;
     if (!this.active) {
-      if (pit.area(d, right) !== 'none') { this.active = true; this.phase = 'Pit entry'; this.serviceClock = 0; this.holdTime = 0; }
+      if (pit.area(d, right) !== 'none') { this.active = true; this.phase = 'Pit entry'; this.serviceClock = 0; this.holdTime = 0; this.mode = this.service; }
       return;
     }
-    if (this.phase === 'Pit entry' && pit.area(d, right) === 'lane' && this.inBox(sim, pit)) {
-      this.phase = 'Changing tyres'; this.serviceClock = 0;
+    if (this.phase === 'Pit entry' && this.mode !== 'drivethrough' && pit.area(d, right) === 'lane' && this.inBox(sim, pit)) {
+      this.phase = this.mode === 'stopgo' ? 'Serving penalty' : 'Changing tyres'; this.serviceClock = 0;
+    }
+    if (this.phase === 'Serving penalty') {
+      this.serviceClock += sim.dt;
+      if (this.serviceClock >= STOPGO_SECONDS) {
+        this.servedNow = 'stopgo';
+        this.holdTime = 0;
+        this.phase = ctx.releaseClear ? 'Pit exit' : 'Hold for traffic';
+      }
     }
     if (this.phase === 'Changing tyres') {
       this.serviceClock += sim.dt;
@@ -133,9 +152,11 @@ export class Stint {
       this.holdTime += sim.dt;
       if (ctx.releaseClear || this.holdTime > MAX_HOLD) this.phase = 'Pit exit';
     }
+    this.sinceRelease = this.phase === 'Pit exit' ? this.sinceRelease + sim.dt : 0;
     // Crossed the exit line, or the driver turned back onto the track before the wall.
     if (d > pit.limiterS1 || (d < pit.wallS0 && pit.area(d, right) === 'none' && right < pit.halfWidth)) {
-      this.active = false; this.phase = 'On track';
+      if (d > pit.limiterS1 && this.mode === 'drivethrough') this.servedNow = 'drivethrough';
+      this.active = false; this.phase = 'On track'; this.sinceRelease = 0;
     }
   }
 
@@ -149,6 +170,7 @@ export class Stint {
     if (!this.active && d < start + 1) { this.approachRight = right; this.approachStart = d; }
     const look = 4 + 0.32 * v.speed, dl = d + look;
     const boxD = pit.boxS(this.box), fast = pit.fastRight, work = pit.workRight;
+    const mode = this.active ? this.mode : this.service;
 
     // Where to steer (distance right of the centreline).
     let target: number;
@@ -158,7 +180,8 @@ export class Stint {
     } else {
       target = pit.pathRight(dl);
       if (pit.hasWall(dl)) {
-        if (this.phase === 'Pit entry' || this.phase === 'Changing tyres' || this.phase === 'Hold for traffic')
+        if (mode === 'drivethrough') target = fast; // straight through in the fast lane
+        else if (this.phase === 'Pit entry' || this.phase === 'Changing tyres' || this.phase === 'Serving penalty' || this.phase === 'Hold for traffic')
           target += (work - fast) * smooth((dl - (boxD - 30)) / 24);
         else if (this.phase === 'Pit exit') target = fast + (work - fast) * (1 - smooth((dl - boxD) / 24));
       }
@@ -172,11 +195,11 @@ export class Stint {
     const stopFor = (remaining: number) => Math.sqrt(2 * 5 * Math.max(0, remaining));
     let speed = Stint.roadCap(pit, d);
     if (this.phase === 'Pit entry' || !this.active) {
-      if (this.active) {
+      if (this.active && mode !== 'drivethrough') {
         const remaining = boxD - d;
         speed = Math.min(speed, stopFor(remaining - 0.2) + (remaining > 1.5 ? 1 : 0));
-      }
-    } else if (this.phase === 'Changing tyres' || this.phase === 'Hold for traffic') speed = 0;
+      } else if (this.active && d > pit.limiterS1 - 2) speed = 70;
+    } else if (this.phase === 'Changing tyres' || this.phase === 'Serving penalty' || this.phase === 'Hold for traffic') speed = 0;
     else if (this.phase === 'Pit exit') {
       speed = pit.speed;
       if (!ctx.exitClear) speed = Math.min(speed, stopFor(pit.limiterS1 - d - 1));

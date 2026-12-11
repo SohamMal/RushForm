@@ -61,25 +61,32 @@ export class PitRadio {
     }
     if (this.phase !== s.phase) {
       this.phase = s.phase;
-      if (s.active) this.say(s.phase === 'Pit exit' ? s.compound + ' tyres fitted. Release.' : s.phase === 'Pit entry' ? 'Pit lane. Limiter is on. Stop in your box.' : s.phase === 'Hold for traffic' ? 'Hold position. Car coming down the lane.' : s.phase + '.');
+      if (s.active) this.say(s.phase === 'Pit exit' ? s.compound + ' tyres fitted. Release.' : s.phase === 'Serving penalty' ? 'Stop-go. Hold for ten seconds. No tyres.' : s.phase === 'Pit entry' ? (s.service === 'drivethrough' ? 'Drive-through. Limiter is on. Do not stop.' : 'Pit lane. Limiter is on. Stop in your box.') : s.phase === 'Hold for traffic' ? 'Hold position. Car coming down the lane.' : s.phase + '.');
     }
     const cap = r!.control.speedLimit(r!.player);
     const delta = r!.control.delta(r!,r!.player);
     const flag = (r!.control.flag === 'green' ? '' : flagTitle[r!.control.flag].toUpperCase()) +
       (Number.isFinite(cap) ? ' · ' + Math.round(cap*3.6/5)*5 + ' km/h' : '') +
       (r!.control.flag === 'vsc' && !r!.player.inPit ? ' · Δ ' + (delta>=0?'+':'') + delta.toFixed(1) + 's' : '') +
-      (r!.player.penalties.length ? ' · +' + r!.player.penalties.length*5 + 's' : '');
+      (r!.player.timePenalty ? ' · +' + r!.player.timePenalty + 's' : '');
     if(this.flag.textContent !== flag)this.flag.textContent=flag;
+    const owed = r!.stewards.pending(r!.player);
     const pit = r!.player.sim.track.pit;
     const offset = pit ? pit.rel(r!.player.sim.s) : 0;
     let guide = '';
     if (!pit) guide = '';
     else if (s.phase === 'Pit exit') guide = ' · Limiter on · follow the lane to the exit';
+    else if (s.phase === 'Serving penalty') guide = ' · Stop-go · hold position';
     else if (s.phase === 'Hold for traffic') guide = ' · Hold · lane busy';
-    else if (s.phase === 'Pit entry') {
+    else if (s.phase === 'Pit entry' && s.service === 'tyres') {
       const remaining = pit.boxS(s.box) - offset;
       guide = remaining < -3 ? ' · Box passed' : ' · Stop in your box: ' + Math.max(0, Math.round(remaining / 5) * 5) + ' m';
-    } else if (!s.active && r!.lapOf(r!.player) >= s.boxLap && offset < pit.def.entryS && offset > pit.def.entryS - 420)
+    } else if (s.phase === 'Pit entry' && s.service === 'drivethrough') guide = ' · Drive-through · do not stop';
+    else if (s.phase === 'Pit entry' && s.service === 'stopgo') {
+      const remaining = pit.boxS(s.box) - offset;
+      guide = remaining < -3 ? ' · Box passed' : ' · Stop-go · stop in your box: ' + Math.max(0, Math.round(remaining / 5) * 5) + ' m';
+    } else if (!s.active && owed) guide = owed.kind === 'drivethrough' ? ' · Drive-through owed · enter the pit lane, do not stop' : ' · Stop-go owed · stop in your box for ' + owed.seconds + 's, no tyres';
+    else if (!s.active && r!.lapOf(r!.player) >= s.boxLap && offset < pit.def.entryS && offset > pit.def.entryS - 420)
       guide = ' · Brake early · pit entry on right';
     const weather = r!.config.showers ? 'Water ' + Math.round(r!.water * 100) + '% · ' : '';
     const status = weather + s.compound.toUpperCase() + ' · ' + Math.round(s.wear * 100) + '% worn · ' +
