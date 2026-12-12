@@ -30,6 +30,10 @@ export interface PresetSpec {
   renderScale?: number;
   /** Depth texture of the scene buffer as 32-bit float (true) or 24-bit integer (false). */
   depthFloat?: boolean;
+  /** Tone mapping, sRGB and colour grade in one full-screen pass instead of two (default on; the picture is the same). */
+  fuseOutputGrade?: boolean;
+  /** Motion blur reads the scene buffer directly instead of a full-screen copy of it (default on; needs motion blur and no MSAA). */
+  skipSceneCopy?: boolean;
 }
 export const PRESETS: Record<QualityPreset, PresetSpec> = {
   low: { pixelRatioCap: 1, cascades: 0, shadowMapSize: 1024, shadowFar: 0, msaa: 0, bloom: false, motionBlur: false },
@@ -46,7 +50,7 @@ export function specOverrides(search: string): Partial<PresetSpec> {
   const raw = new URLSearchParams(search).get('spec');
   const out: Record<string, number | boolean> = {};
   if (!raw) return out;
-  const bools = new Set(['bloom', 'motionBlur', 'haze', 'depthFloat']);
+  const bools = new Set(['bloom', 'motionBlur', 'haze', 'depthFloat', 'fuseOutputGrade', 'skipSceneCopy']);
   const nums = new Set(['pixelRatioCap', 'cascades', 'shadowMapSize', 'shadowFar', 'msaa', 'renderScale']);
   for (const part of raw.split(',')) {
     const [k, v] = part.split(':');
@@ -109,7 +113,8 @@ function outdoorEnvironment(renderer: THREE.WebGLRenderer, sunDir: THREE.Vector3
 class SeparateScenePass extends Pass {
   private readonly quad: FullScreenQuad;
   private readonly mat: THREE.ShaderMaterial;
-  constructor(private readonly scene: THREE.Scene, private readonly camera: THREE.Camera, private readonly target: THREE.WebGLRenderTarget) {
+  /** With `copy` false the colour stays in the scene's own target and the next pass has to read it from there. */
+  constructor(private readonly scene: THREE.Scene, private readonly camera: THREE.Camera, private readonly target: THREE.WebGLRenderTarget, private readonly copy = true) {
     super();
     this.needsSwap = false;
     this.mat = new THREE.ShaderMaterial({ ...CopyShader, uniforms: THREE.UniformsUtils.clone(CopyShader.uniforms), depthTest: false, depthWrite: false });
@@ -119,6 +124,7 @@ class SeparateScenePass extends Pass {
     renderer.setRenderTarget(this.target);
     renderer.clear();
     renderer.render(this.scene, this.camera);
+    if (!this.copy) return;
     this.mat.uniforms['tDiffuse'].value = this.target.texture;
     renderer.setRenderTarget(read);
     this.quad.render(renderer);
@@ -294,17 +300,19 @@ export class SceneRig {
       sceneRT.depthTexture = new THREE.DepthTexture(size.x, size.y, depthType);
       this.sceneTarget = sceneRT;
       composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: false }));
-      composer.addPass(new SeparateScenePass(this.scene, this.camera, sceneRT));
+      composer.addPass(new SeparateScenePass(this.scene, this.camera, sceneRT, !(spec.skipSceneCopy ?? true) || !spec.motionBlur));
     }
     if (spec.motionBlur) {
       this.motionBlur = new MotionBlurPass(this.camera);
       this.motionBlur.depth = this.sceneTarget?.depthTexture ?? null;
+      if (this.sceneTarget && (spec.skipSceneCopy ?? true)) this.motionBlur.colorSource = this.sceneTarget.texture;
       composer.addPass(this.motionBlur);
     }
     if (spec.haze ?? spec.bloom) { this.heatHaze = new HeatHazePass(); composer.addPass(this.heatHaze); } // Medium and High
     if (spec.bloom) composer.addPass(new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.07, 0.2, 2.4));
-    composer.addPass(new OutputPass());
-    composer.addPass(new GradePass());
+    const fuse = spec.fuseOutputGrade ?? true;
+    if (!fuse) composer.addPass(new OutputPass());
+    composer.addPass(new GradePass(fuse));
     if (spec.msaa === 0) composer.addPass(new FXAAPass());
     composer.setSize(window.innerWidth, window.innerHeight);
     this.composer = composer;
