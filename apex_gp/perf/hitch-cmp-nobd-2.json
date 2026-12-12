@@ -1,0 +1,2214 @@
+{
+ "date": "2026-12-11T23:36:28.122Z",
+ "mode": "race",
+ "query": "&warm=0",
+ "events": [
+  [
+   5468.399999976158,
+   "apex ready"
+  ],
+  [
+   14514.199999988079,
+   "help dismissed"
+  ],
+  [
+   14794.399999976158,
+   "race started call"
+  ],
+  [
+   24287.69999998808,
+   "phase racing"
+  ],
+  [
+   38314.39999997616,
+   "end"
+  ]
+ ],
+ "slowFrames": [
+  {
+   "at": 4188.6,
+   "dt": 3915.3,
+   "progs": 0,
+   "phase": "",
+   "top": [
+    "584.3 ms Ym game-BUeE6uhV.js:4251",
+    "502.9 ms segDist2 game-BUeE6uhV.js:4247",
+    "290.5 ms S game-BUeE6uhV.js:4179",
+    "184.2 ms Yh game-BUeE6uhV.js:4251",
+    "144.0 ms project game-BUeE6uhV.js:4247",
+    "117.3 ms wasm-function[1] 00027f5e:0",
+    "106.6 ms poseAt game-BUeE6uhV.js:4247",
+    "93.8 ms getX game-BUeE6uhV.js:13",
+    "88.5 ms U_ game-BUeE6uhV.js:5447",
+    "76.2 ms (garbage collector) :-1",
+    "66.8 ms I_ game-BUeE6uhV.js:5447",
+    "61.4 ms N_ game-BUeE6uhV.js:5447"
+   ],
+   "loaf": [
+    {
+     "start": 283.30000001192093,
+     "dur": 3907,
+     "block": 3854.6,
+     "render": 285.69999998807907,
+     "style": 4189.899999976158,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 3904.099999964237,
+       "forced": 19.1,
+       "pause": 0,
+       "char": 1143150
+      }
+     ]
+    }
+   ],
+   "evs": []
+  },
+  {
+   "at": 4257.7,
+   "dt": 69.09999999999945,
+   "progs": 0,
+   "phase": "",
+   "top": [
+    "42.1 ms (idle) :-1",
+    "23.1 ms (program) :-1",
+    "1.2 ms InjectedScript :7019",
+    "1.2 ms (anon) :1",
+    "0.6 ms addEventListener :-1",
+    "0.6 ms (anon) :71",
+    "0.6 ms get Temporal :-1"
+   ],
+   "loaf": [
+    {
+     "start": 283.30000001192093,
+     "dur": 3907,
+     "block": 3854.6,
+     "render": 285.69999998807907,
+     "style": 4189.899999976158,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 3904.099999964237,
+       "forced": 19.1,
+       "pause": 0,
+       "char": 1143150
+      }
+     ]
+    }
+   ],
+   "evs": []
+  },
+  {
+   "at": 5433.5,
+   "dt": 1175.8000000000002,
+   "progs": 0,
+   "phase": "",
+   "top": [
+    "1171.1 ms (program) :-1",
+    "3.6 ms (idle) :-1",
+    "1.0 ms requestAnimationFrame :-1"
+   ],
+   "loaf": [
+    {
+     "start": 4266.800000011921,
+     "dur": 1168.199999988079,
+     "block": 0,
+     "render": 5433.300000011921,
+     "style": 5434.399999976158,
+     "scripts": []
+    }
+   ],
+   "evs": [
+    [
+     5468.399999976158,
+     "apex ready"
+    ]
+   ]
+  },
+  {
+   "at": 14510.8,
+   "dt": 7525.599999999999,
+   "progs": 54,
+   "phase": "",
+   "top": [
+    "7230.1 ms S game-BUeE6uhV.js:4179",
+    "31.6 ms Gu game-BUeE6uhV.js:4135",
+    "28.2 ms n game-BUeE6uhV.js:17",
+    "22.6 ms sd game-BUeE6uhV.js:4145",
+    "15.9 ms (program) :-1",
+    "10.0 ms xt game-BUeE6uhV.js:4237",
+    "8.5 ms computeBoundingSphere game-BUeE6uhV.js:13",
+    "7.9 ms renderBufferDirect game-BUeE6uhV.js:4237",
+    "7.9 ms Wu game-BUeE6uhV.js:4135",
+    "6.7 ms RegExp: ^[ \\t]*#include +<([\\w\\d./]+)> :-1",
+    "5.0 ms St game-BUeE6uhV.js:5638",
+    "5.0 ms Sd game-BUeE6uhV.js:4165"
+   ],
+   "loaf": [
+    {
+     "start": 6980.600000023842,
+     "dur": 7532.099999964237,
+     "block": 7481.7,
+     "render": 6985.199999988079,
+     "style": 14500.199999988079,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 7514.699999988079,
+       "forced": 0.1,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": [
+    [
+     5468.399999976158,
+     "apex ready"
+    ],
+    [
+     14514.199999988079,
+     "help dismissed"
+    ],
+    [
+     14794.399999976158,
+     "race started call"
+    ]
+   ]
+  },
+  {
+   "at": 14777.1,
+   "dt": 226.70000000000073,
+   "progs": 56,
+   "phase": "grid",
+   "top": [
+    "31.9 ms _g game-BUeE6uhV.js:4281",
+    "19.9 ms (idle) :-1",
+    "17.1 ms Tp game-BUeE6uhV.js:4247",
+    "16.0 ms (program) :-1",
+    "11.3 ms step game-BUeE6uhV.js:4248",
+    "8.6 ms segDist2 game-BUeE6uhV.js:4247",
+    "8.6 ms vh game-BUeE6uhV.js:4251",
+    "8.1 ms gh game-BUeE6uhV.js:4251",
+    "7.3 ms e game-BUeE6uhV.js:13",
+    "5.4 ms copy game-BUeE6uhV.js:13",
+    "4.1 ms Z game-BUeE6uhV.js:13",
+    "3.8 ms step game-BUeE6uhV.js:5553"
+   ],
+   "loaf": [
+    {
+     "start": 14550.5,
+     "dur": 241.5,
+     "block": 171.7,
+     "render": 14707.300000011921,
+     "style": 14777.300000011921,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "",
+       "inv": "BUTTON.onclick",
+       "type": "event-listener",
+       "dur": 133.9000000357628,
+       "forced": 0,
+       "pause": 0,
+       "char": 1136718
+      },
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 67.80000001192093,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": [
+    [
+     14514.199999988079,
+     "help dismissed"
+    ],
+    [
+     14794.399999976158,
+     "race started call"
+    ]
+   ]
+  },
+  {
+   "at": 14847.3,
+   "dt": 70.19999999999891,
+   "progs": 56,
+   "phase": "grid",
+   "top": [
+    "17.4 ms segDist2 game-BUeE6uhV.js:4247",
+    "8.8 ms project game-BUeE6uhV.js:4247",
+    "5.1 ms (program) :-1",
+    "3.0 ms sample game-BUeE6uhV.js:4247",
+    "2.3 ms surfaceAt game-BUeE6uhV.js:4247",
+    "1.9 ms St game-BUeE6uhV.js:5638",
+    "1.8 ms (anon) :71",
+    "1.7 ms step game-BUeE6uhV.js:4248",
+    "1.7 ms get inPit game-BUeE6uhV.js:5553",
+    "1.2 ms multiplyMatrices game-BUeE6uhV.js:13",
+    "1.2 ms a game-BUeE6uhV.js:4237",
+    "1.2 ms poseAt game-BUeE6uhV.js:4247"
+   ],
+   "loaf": [
+    {
+     "start": 14550.5,
+     "dur": 241.5,
+     "block": 171.7,
+     "render": 14707.300000011921,
+     "style": 14777.300000011921,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "",
+       "inv": "BUTTON.onclick",
+       "type": "event-listener",
+       "dur": 133.9000000357628,
+       "forced": 0,
+       "pause": 0,
+       "char": 1136718
+      },
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 67.80000001192093,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    },
+    {
+     "start": 14793.100000023842,
+     "dur": 55.299999952316284,
+     "block": 3.9,
+     "render": 14794.600000023842,
+     "style": 14846.5,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 49.5,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": [
+    [
+     14514.199999988079,
+     "help dismissed"
+    ],
+    [
+     14794.399999976158,
+     "race started call"
+    ]
+   ]
+  },
+  {
+   "at": 16970.4,
+   "dt": 113.30000000000291,
+   "progs": 56,
+   "phase": "lights",
+   "top": [
+    "94.7 ms nu game-BUeE6uhV.js:4135",
+    "4.4 ms segDist2 game-BUeE6uhV.js:4247",
+    "2.7 ms ru game-BUeE6uhV.js:4135",
+    "2.6 ms project game-BUeE6uhV.js:4247",
+    "1.7 ms (program) :-1",
+    "1.0 ms traverseVisible game-BUeE6uhV.js:13",
+    "0.7 ms buildNeighbours game-BUeE6uhV.js:5553",
+    "0.6 ms sample game-BUeE6uhV.js:4247",
+    "0.6 ms (idle) :-1",
+    "0.6 ms update game-BUeE6uhV.js:13",
+    "0.6 ms renderBufferDirect game-BUeE6uhV.js:4237",
+    "0.6 ms se game-BUeE6uhV.js:4213"
+   ],
+   "loaf": [
+    {
+     "start": 16865.600000023842,
+     "dur": 110.09999996423721,
+     "block": 60.1,
+     "render": 16865.600000023842,
+     "style": 16974.5,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 108.39999997615814,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": []
+  },
+  {
+   "at": 24337.2,
+   "dt": 63.400000000001455,
+   "progs": 56,
+   "phase": "racing",
+   "top": [
+    "13.8 ms step game-BUeE6uhV.js:4248",
+    "8.9 ms (program) :-1",
+    "4.3 ms updateMatrixWorld game-BUeE6uhV.js:13",
+    "2.5 ms step game-BUeE6uhV.js:4247",
+    "2.1 ms resolveBarriers game-BUeE6uhV.js:4248",
+    "1.9 ms get started game-BUeE6uhV.js:5553",
+    "1.8 ms segDist2 game-BUeE6uhV.js:4247",
+    "1.7 ms wp game-BUeE6uhV.js:4247",
+    "1.7 ms renderBufferDirect game-BUeE6uhV.js:4237",
+    "1.5 ms updateMatrix game-BUeE6uhV.js:13",
+    "1.4 ms step game-BUeE6uhV.js:5553",
+    "1.3 ms copy game-BUeE6uhV.js:13"
+   ],
+   "loaf": [
+    {
+     "start": 24286.80000001192,
+     "dur": 59.5,
+     "block": 8.5,
+     "render": 24287.899999976158,
+     "style": 24341.69999998808,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 52.40000003576279,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": [
+    [
+     24287.69999998808,
+     "phase racing"
+    ]
+   ]
+  },
+  {
+   "at": 24732.1,
+   "dt": 148.29999999999927,
+   "progs": 56,
+   "phase": "racing",
+   "top": [
+    "122.2 ms Zl game-BUeE6uhV.js:4135",
+    "5.9 ms wu game-BUeE6uhV.js:4135",
+    "2.9 ms segDist2 game-BUeE6uhV.js:4247",
+    "1.7 ms ru game-BUeE6uhV.js:4135",
+    "1.2 ms updateMatrixWorld game-BUeE6uhV.js:13",
+    "1.1 ms project game-BUeE6uhV.js:4247",
+    "0.7 ms nu game-BUeE6uhV.js:4135",
+    "0.7 ms traverseVisible game-BUeE6uhV.js:13",
+    "0.7 ms get alphaTest game-BUeE6uhV.js:13",
+    "0.6 ms Lp game-BUeE6uhV.js:4248",
+    "0.6 ms Te game-BUeE6uhV.js:4213",
+    "0.6 ms Et game-BUeE6uhV.js:4237"
+   ],
+   "loaf": [
+    {
+     "start": 24593,
+     "dur": 147.10000002384186,
+     "block": 97.2,
+     "render": 24593,
+     "style": 24740,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 146.5,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": [
+    [
+     24287.69999998808,
+     "phase racing"
+    ]
+   ]
+  },
+  {
+   "at": 31157.6,
+   "dt": 146.09999999999854,
+   "progs": 57,
+   "phase": "racing",
+   "top": [
+    "126.8 ms S game-BUeE6uhV.js:4179",
+    "2.1 ms project game-BUeE6uhV.js:4247",
+    "1.2 ms Sd game-BUeE6uhV.js:4165",
+    "1.2 ms yu game-BUeE6uhV.js:4135",
+    "1.2 ms b game-BUeE6uhV.js:4213",
+    "1.1 ms segDist2 game-BUeE6uhV.js:4247",
+    "1.1 ms (program) :-1",
+    "1.0 ms c game-BUeE6uhV.js:4089",
+    "0.7 ms xe game-BUeE6uhV.js:4213",
+    "0.7 ms Jl game-BUeE6uhV.js:4135",
+    "0.7 ms (anon) :71",
+    "0.6 ms Gu game-BUeE6uhV.js:4135"
+   ],
+   "loaf": [
+    {
+     "start": 31024.100000023842,
+     "dur": 142.5,
+     "block": 92.4,
+     "render": 31024.19999998808,
+     "style": 31166.19999998808,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 141.5,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": []
+  },
+  {
+   "at": 38400.9,
+   "dt": 85.40000000000146,
+   "progs": 57,
+   "phase": "racing",
+   "top": [],
+   "loaf": [],
+   "evs": [
+    [
+     38314.39999997616,
+     "end"
+    ]
+   ]
+  }
+ ],
+ "longTasks": [
+  {
+   "start": 285.69999998807907,
+   "dur": 3906
+  },
+  {
+   "start": 6985.100000023842,
+   "dur": 7528
+  },
+  {
+   "start": 14550.699999988079,
+   "dur": 137
+  },
+  {
+   "start": 14707.300000011921,
+   "dur": 85
+  },
+  {
+   "start": 14794.600000023842,
+   "dur": 54
+  },
+  {
+   "start": 16865.600000023842,
+   "dur": 110
+  },
+  {
+   "start": 24287.899999976158,
+   "dur": 60
+  },
+  {
+   "start": 24593,
+   "dur": 147
+  },
+  {
+   "start": 31024.19999998808,
+   "dur": 142
+  }
+ ],
+ "frames": 1467,
+ "pnew": [
+  [
+   14510.8,
+   54,
+   [
+    "#3 depth,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+    "#4 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "#5 depth,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+    "#6 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "#7 basic,highp,srgb-linear,false,false,,,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "SkyShader#8 5,6,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#9 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#10 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#11 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#12 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#13 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#14 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#15 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#16 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#17 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#18 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#19 lambert,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,",
+    "#20 lambert,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,",
+    "#21 lambert,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,",
+    "#22 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#23 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#24 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#25 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#26 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#27 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#28 physical,STANDARD,,PHYSICAL,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,",
+    "#29 physical,STANDARD,,PHYSICAL,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal",
+    "#30 physical,STANDARD,,PHYSICAL,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fal",
+    "#31 basic,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0",
+    "#32 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#33 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#34 physical,STANDARD,,PHYSICAL,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,",
+    "#35 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#36 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#37 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#38 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#39 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#40 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#41 7,8,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#42 basic,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,",
+    "CopyShader#43 9,10,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+    "#44 11,12,CLAMP,6.0,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0",
+    "#45 11,13,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "#46 14,15,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "#47 16,17,KERNEL_PAIRS,3,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,",
+    "#48 16,17,KERNEL_PAIRS,5,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,",
+    "#49 16,17,KERNEL_PAIRS,7,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,",
+    "#50 16,17,KERNEL_PAIRS,9,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,",
+    "#51 16,17,KERNEL_PAIRS,11,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0",
+    "#52 16,18,NUM_MIPS,5,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,",
+    "#53 9,10,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+    "OutputShader#54 19,20,SRGB_TRANSFER,,ACES_FILMIC_TONE_MAPPING,,onBeforeCompile(){}",
+    "#55 11,21,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "FXAAShader#56 9,22,highp,srgb,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,4"
+   ]
+  ],
+  [
+   14550.4,
+   56,
+   [
+    "#57 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,3,0,0,0,1,0,0,3,0,0,0",
+    "#58 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,3,0,0,0,1,0,0,3,0,0,0"
+   ]
+  ],
+  [
+   31157.6,
+   57,
+   [
+    "#59 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,3,0,0,0,1,0,0,3,0,0,0"
+   ]
+  ]
+ ],
+ "born": [
+  [
+   14550.4,
+   1330,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   14777.1,
+   439,
+   [
+    "Mesh|MeshStandardMaterial|inst|",
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   26032.8,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28149.5,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28169.7,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28233.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28252.7,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28254,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28271.6,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28330.9,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28501.7,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28512.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   28629.7,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29062.9,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29072.6,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29135.7,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29181.8,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29193.8,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31199.7,
+   138,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31230.1,
+   92,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32664,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32687.2,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32729.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32732.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32867.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32973.2,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32999.7,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33054.3,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33063.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33185.6,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33195.5,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33281.5,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33287.8,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33446.9,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33450.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33465.8,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33475.5,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33574.1,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33579.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33596.2,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33612.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33679.7,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33699.7,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33718.9,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33729,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33849.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33871.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33909.2,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33966.3,
+   115,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33986.6,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33993.8,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34095.8,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34100.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34173.3,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34237,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34261.2,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34278.9,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34359.5,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34362.9,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34413.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34431,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34482.6,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34500.8,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34535.5,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34553.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34568.8,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34583.7,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34637.8,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34657,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34670.8,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34688.8,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34721.7,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34762.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34773.9,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34789.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34803.1,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34820.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34852.5,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34888.2,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34897.6,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34912.8,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34924.6,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34939,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   34954,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35030.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35046.8,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35072.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35091.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35161.9,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35172,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35188,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35200.6,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35215,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35228.8,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35343,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35373.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35386.7,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35400.9,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35425.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35441.6,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35466.8,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35481.6,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35550.3,
+   92,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35565.7,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35654.9,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35665.9,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35678.8,
+   62,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35695.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35744.4,
+   115,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35762.9,
+   108,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35772.9,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35790.7,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35801.1,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35813.2,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   35827.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   36253.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   36281.8,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   36301.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   36312.7,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   36456.4,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   36466.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   36710.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   36721.9,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   37989.8,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   38003.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   38164.3,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   38178,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   38218.9,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   38282.5,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   38298.9,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ]
+ ],
+ "programTimeline": [
+  [
+   190,
+   -1,
+   "",
+   48
+  ],
+  [
+   4189,
+   0,
+   "",
+   3915
+  ],
+  [
+   14511,
+   54,
+   "",
+   7526
+  ],
+  [
+   14550,
+   56,
+   "grid",
+   40
+  ],
+  [
+   31158,
+   57,
+   "racing",
+   146
+  ]
+ ]
+}

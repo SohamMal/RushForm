@@ -1,0 +1,1005 @@
+{
+ "date": "2026-12-11T23:25:27.670Z",
+ "mode": "race",
+ "query": "&warm=0",
+ "events": [
+  [
+   5969.199999988079,
+   "apex ready"
+  ],
+  [
+   7486.799999952316,
+   "help dismissed"
+  ],
+  [
+   15434.399999976158,
+   "race started call"
+  ],
+  [
+   24440.5,
+   "phase racing"
+  ],
+  [
+   38457.19999998808,
+   "end"
+  ]
+ ],
+ "slowFrames": [
+  {
+   "at": 269.6,
+   "dt": 105.80000004768374,
+   "progs": -1,
+   "phase": "",
+   "top": [
+    "87.3 ms (program) :-1",
+    "28.8 ms (idle) :-1"
+   ],
+   "loaf": [
+    {
+     "start": 236,
+     "dur": 56.5,
+     "block": 0,
+     "render": 269.69999998807907,
+     "style": 272.5,
+     "scripts": []
+    }
+   ],
+   "evs": []
+  },
+  {
+   "at": 4617.5,
+   "dt": 4284.8,
+   "progs": 0,
+   "phase": "",
+   "top": [
+    "763.5 ms Ym game-BUeE6uhV.js:4251",
+    "508.1 ms segDist2 game-BUeE6uhV.js:4247",
+    "290.0 ms S game-BUeE6uhV.js:4179",
+    "205.2 ms Yh game-BUeE6uhV.js:4251",
+    "150.1 ms project game-BUeE6uhV.js:4247",
+    "140.9 ms wasm-function[1] 00027f5e:0",
+    "109.9 ms getX game-BUeE6uhV.js:13",
+    "100.4 ms poseAt game-BUeE6uhV.js:4247",
+    "82.3 ms (garbage collector) :-1",
+    "74.6 ms U_ game-BUeE6uhV.js:5447",
+    "67.8 ms P_ game-BUeE6uhV.js:5447",
+    "66.2 ms I_ game-BUeE6uhV.js:5447"
+   ],
+   "loaf": [
+    {
+     "start": 340.0999999642372,
+     "dur": 4284.900000035763,
+     "block": 4231.7,
+     "render": 343.2999999523163,
+     "style": 4624.599999964237,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 4281.199999988079,
+       "forced": 16.8,
+       "pause": 0,
+       "char": 1143150
+      }
+     ]
+    }
+   ],
+   "evs": []
+  },
+  {
+   "at": 4708.6,
+   "dt": 91.10000000000036,
+   "progs": 0,
+   "phase": "",
+   "top": [
+    "54.8 ms (idle) :-1",
+    "31.3 ms (program) :-1",
+    "1.3 ms InjectedScript :7019",
+    "1.2 ms (anon) :1",
+    "1.0 ms (anon) :71",
+    "0.6 ms UtilityScript :6951",
+    "0.6 ms get Temporal :-1",
+    "0.5 ms addEventListener :-1"
+   ],
+   "loaf": [
+    {
+     "start": 340.0999999642372,
+     "dur": 4284.900000035763,
+     "block": 4231.7,
+     "render": 343.2999999523163,
+     "style": 4624.599999964237,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 4281.199999988079,
+       "forced": 16.8,
+       "pause": 0,
+       "char": 1143150
+      }
+     ]
+    },
+    {
+     "start": 4626.899999976158,
+     "dur": 83,
+     "block": 0,
+     "render": 4708.399999976158,
+     "style": 4709.799999952316,
+     "scripts": []
+    }
+   ],
+   "evs": []
+  },
+  {
+   "at": 5946.9,
+   "dt": 1238.2999999999993,
+   "progs": 0,
+   "phase": "",
+   "top": [
+    "1233.5 ms (program) :-1",
+    "2.3 ms (idle) :-1",
+    "1.3 ms evaluate :363",
+    "0.6 ms (anon) :1",
+    "0.6 ms traverseVisible game-BUeE6uhV.js:13"
+   ],
+   "loaf": [
+    {
+     "start": 4626.899999976158,
+     "dur": 83,
+     "block": 0,
+     "render": 4708.399999976158,
+     "style": 4709.799999952316,
+     "scripts": []
+    },
+    {
+     "start": 4710.699999988079,
+     "dur": 1236.3999999761581,
+     "block": 0,
+     "render": 5946.599999964237,
+     "style": 5947,
+     "scripts": []
+    }
+   ],
+   "evs": [
+    [
+     5969.199999988079,
+     "apex ready"
+    ]
+   ]
+  },
+  {
+   "at": 15114.4,
+   "dt": 7624.599999999999,
+   "progs": 54,
+   "phase": "grid",
+   "top": [
+    "7342.8 ms S game-BUeE6uhV.js:4179",
+    "30.6 ms n game-BUeE6uhV.js:17",
+    "26.7 ms Gu game-BUeE6uhV.js:4135",
+    "18.3 ms sd game-BUeE6uhV.js:4145",
+    "11.6 ms (program) :-1",
+    "6.6 ms step game-BUeE6uhV.js:4248",
+    "6.5 ms y game-BUeE6uhV.js:4186",
+    "6.5 ms Wu game-BUeE6uhV.js:4135",
+    "5.8 ms St game-BUeE6uhV.js:5638",
+    "5.7 ms computeBoundingSphere game-BUeE6uhV.js:13",
+    "5.4 ms RegExp: ^[ \\t]*#include +<([\\w\\d./]+)> :-1",
+    "4.9 ms xt game-BUeE6uhV.js:4237"
+   ],
+   "loaf": [
+    {
+     "start": 7480.599999964237,
+     "dur": 7648.400000035763,
+     "block": 7592.2,
+     "render": 7490.599999964237,
+     "style": 15119.599999964237,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 7628.399999976158,
+       "forced": 0.1,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": [
+    [
+     5969.199999988079,
+     "apex ready"
+    ],
+    [
+     7486.799999952316,
+     "help dismissed"
+    ],
+    [
+     15434.399999976158,
+     "race started call"
+    ]
+   ]
+  },
+  {
+   "at": 15427.2,
+   "dt": 312.8000000000011,
+   "progs": 56,
+   "phase": "grid",
+   "top": [
+    "37.7 ms _g game-BUeE6uhV.js:4281",
+    "21.7 ms Tp game-BUeE6uhV.js:4247",
+    "19.9 ms (program) :-1",
+    "18.8 ms (idle) :-1",
+    "16.8 ms S game-BUeE6uhV.js:4179",
+    "12.7 ms segDist2 game-BUeE6uhV.js:4247",
+    "12.2 ms e game-BUeE6uhV.js:13",
+    "12.2 ms step game-BUeE6uhV.js:4248",
+    "11.7 ms (garbage collector) :-1",
+    "10.0 ms project game-BUeE6uhV.js:4247",
+    "9.3 ms gh game-BUeE6uhV.js:4251",
+    "8.8 ms Jb game-BUeE6uhV.js:5553"
+   ],
+   "loaf": [
+    {
+     "start": 7480.599999964237,
+     "dur": 7648.400000035763,
+     "block": 7592.2,
+     "render": 7490.599999964237,
+     "style": 15119.599999964237,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 7628.399999976158,
+       "forced": 0.1,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    },
+    {
+     "start": 15130.199999988079,
+     "dur": 299.69999998807907,
+     "block": 231.2,
+     "render": 15300,
+     "style": 15414.699999988079,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "",
+       "inv": "BUTTON.onclick",
+       "type": "event-listener",
+       "dur": 149,
+       "forced": 0,
+       "pause": 0,
+       "char": 1136718
+      },
+      {
+       "src": "",
+       "fn": "",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 10.5,
+       "forced": 0,
+       "pause": 0,
+       "char": -1
+      },
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 104.19999998807907,
+       "forced": 0.4,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": [
+    [
+     15434.399999976158,
+     "race started call"
+    ]
+   ]
+  },
+  {
+   "at": 17610.4,
+   "dt": 251.3000000000029,
+   "progs": 56,
+   "phase": "lights",
+   "top": [
+    "236.2 ms ru game-BUeE6uhV.js:4135",
+    "4.4 ms segDist2 game-BUeE6uhV.js:4247",
+    "3.9 ms yu game-BUeE6uhV.js:4135",
+    "2.0 ms St game-BUeE6uhV.js:5638",
+    "1.3 ms drive game-BUeE6uhV.js:5533",
+    "1.1 ms (program) :-1",
+    "0.8 ms a game-BUeE6uhV.js:4237",
+    "0.7 ms traverseVisible game-BUeE6uhV.js:13",
+    "0.6 ms Et game-BUeE6uhV.js:4237",
+    "0.6 ms project game-BUeE6uhV.js:4247",
+    "0.6 ms setValue game-BUeE6uhV.js:4135",
+    "0.6 ms Jl game-BUeE6uhV.js:4135"
+   ],
+   "loaf": [
+    {
+     "start": 17374.099999964237,
+     "dur": 249.80000001192093,
+     "block": 197.5,
+     "render": 17376.399999976158,
+     "style": 17623.599999964237,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 246.5,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": [
+    [
+     15434.399999976158,
+     "race started call"
+    ]
+   ]
+  },
+  {
+   "at": 20713.6,
+   "dt": 66.89999999999782,
+   "progs": 56,
+   "phase": "lights",
+   "top": [
+    "26.3 ms (idle) :-1",
+    "7.4 ms segDist2 game-BUeE6uhV.js:4247",
+    "4.2 ms project game-BUeE6uhV.js:4247",
+    "2.9 ms (program) :-1",
+    "2.5 ms updateMatrixWorld game-BUeE6uhV.js:13",
+    "2.3 ms setValue game-BUeE6uhV.js:4135",
+    "1.8 ms compose game-BUeE6uhV.js:13",
+    "1.8 ms ru game-BUeE6uhV.js:4135",
+    "1.6 ms sample game-BUeE6uhV.js:4247",
+    "1.3 ms d game-BUeE6uhV.js:3835",
+    "1.2 ms traverseVisible game-BUeE6uhV.js:13",
+    "1.2 ms step game-BUeE6uhV.js:4248"
+   ],
+   "loaf": [],
+   "evs": []
+  },
+  {
+   "at": 23299.2,
+   "dt": 62.400000000001455,
+   "progs": 56,
+   "phase": "lights",
+   "top": [
+    "24.0 ms (idle) :-1",
+    "6.4 ms segDist2 game-BUeE6uhV.js:4247",
+    "5.0 ms project game-BUeE6uhV.js:4247",
+    "2.9 ms b game-BUeE6uhV.js:4213",
+    "2.5 ms (program) :-1",
+    "2.3 ms updateMatrixWorld game-BUeE6uhV.js:13",
+    "2.0 ms ru game-BUeE6uhV.js:4135",
+    "1.3 ms renderBufferDirect game-BUeE6uhV.js:4237",
+    "1.2 ms upload game-BUeE6uhV.js:4135",
+    "1.2 ms compose game-BUeE6uhV.js:13",
+    "1.1 ms (anon) :71",
+    "1.0 ms Lp game-BUeE6uhV.js:4248"
+   ],
+   "loaf": [],
+   "evs": []
+  },
+  {
+   "at": 24853.3,
+   "dt": 178.5,
+   "progs": 56,
+   "phase": "racing",
+   "top": [
+    "150.2 ms ru game-BUeE6uhV.js:4135",
+    "5.4 ms segDist2 game-BUeE6uhV.js:4247",
+    "3.8 ms wu game-BUeE6uhV.js:4135",
+    "1.8 ms n game-BUeE6uhV.js:4186",
+    "1.5 ms project game-BUeE6uhV.js:4247",
+    "1.3 ms h game-BUeE6uhV.js:4186",
+    "1.3 ms upload game-BUeE6uhV.js:4135",
+    "1.2 ms m game-BUeE6uhV.js:4186",
+    "1.2 ms step game-BUeE6uhV.js:4248",
+    "0.7 ms updateMatrix game-BUeE6uhV.js:13",
+    "0.7 ms y game-BUeE6uhV.js:4213",
+    "0.6 ms copy game-BUeE6uhV.js:13"
+   ],
+   "loaf": [
+    {
+     "start": 24681,
+     "dur": 174.0999999642372,
+     "block": 124,
+     "render": 24681.899999976158,
+     "style": 24854.799999952316,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 172.19999998807907,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": [
+    [
+     24440.5,
+     "phase racing"
+    ]
+   ]
+  },
+  {
+   "at": 31285.2,
+   "dt": 70.70000000000073,
+   "progs": 57,
+   "phase": "racing",
+   "top": [
+    "35.3 ms S game-BUeE6uhV.js:4179",
+    "8.3 ms segDist2 game-BUeE6uhV.js:4247",
+    "4.1 ms project game-BUeE6uhV.js:4247",
+    "2.9 ms (program) :-1",
+    "1.7 ms renderBufferDirect game-BUeE6uhV.js:4237",
+    "1.2 ms step game-BUeE6uhV.js:4248",
+    "1.2 ms multiplyMatrices game-BUeE6uhV.js:13",
+    "1.2 ms updateMatrixWorld game-BUeE6uhV.js:13",
+    "1.1 ms (anon) :71",
+    "0.8 ms o game-BUeE6uhV.js:4089",
+    "0.7 ms buildNeighbours game-BUeE6uhV.js:5553",
+    "0.7 ms u game-BUeE6uhV.js:4186"
+   ],
+   "loaf": [
+    {
+     "start": 31231.299999952316,
+     "dur": 55.90000003576279,
+     "block": 5.8,
+     "render": 31231.399999976158,
+     "style": 31285.599999964237,
+     "scripts": [
+      {
+       "src": "game-BUeE6uhV.js",
+       "fn": "St",
+       "inv": "FrameRequestCallback",
+       "type": "user-callback",
+       "dur": 53.39999997615814,
+       "forced": 0,
+       "pause": 0,
+       "char": 1155404
+      }
+     ]
+    }
+   ],
+   "evs": []
+  },
+  {
+   "at": 38526.2,
+   "dt": 68.29999999999563,
+   "progs": 57,
+   "phase": "racing",
+   "top": [],
+   "loaf": [],
+   "evs": [
+    [
+     38457.19999998808,
+     "end"
+    ]
+   ]
+  }
+ ],
+ "longTasks": [
+  {
+   "start": 343.2999999523163,
+   "dur": 4283
+  },
+  {
+   "start": 7490.599999964237,
+   "dur": 7639
+  },
+  {
+   "start": 15130.199999988079,
+   "dur": 151
+  },
+  {
+   "start": 15281.399999976158,
+   "dur": 149
+  },
+  {
+   "start": 15435.199999988079,
+   "dur": 51
+  },
+  {
+   "start": 17376.399999976158,
+   "dur": 247
+  },
+  {
+   "start": 24681.899999976158,
+   "dur": 173
+  },
+  {
+   "start": 31231.399999976158,
+   "dur": 56
+  }
+ ],
+ "frames": 1395,
+ "pnew": [
+  [
+   15114.4,
+   54,
+   [
+    "#3 depth,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+    "#4 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "#5 depth,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+    "#6 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "#7 basic,highp,srgb-linear,false,false,,,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "SkyShader#8 5,6,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#9 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#10 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#11 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,uv,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#12 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#13 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#14 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#15 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#16 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#17 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#18 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#19 lambert,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,",
+    "#20 lambert,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,",
+    "#21 lambert,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,",
+    "#22 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#23 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#24 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#25 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#26 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,f",
+    "#27 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#28 physical,STANDARD,,PHYSICAL,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,",
+    "#29 physical,STANDARD,,PHYSICAL,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fal",
+    "#30 physical,STANDARD,,PHYSICAL,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,uv,false,false,false,false,false,false,false,false,false,false,false,fal",
+    "#31 basic,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0",
+    "#32 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#33 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#34 physical,STANDARD,,PHYSICAL,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,",
+    "#35 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#36 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#37 physical,STANDARD,,USE_CSM,1,CSM_CASCADES,3,CSM_FADE,,highp,srgb-linear,301,true,5,256,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,fals",
+    "#38 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#39 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#40 basic,highp,srgb-linear,false,false,,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,0,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#41 7,8,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,1,",
+    "#42 basic,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,0,3,0,0,0,1,0,0,3,0,0,0,0,0,",
+    "CopyShader#43 9,10,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+    "#44 11,12,CLAMP,6.0,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0",
+    "#45 11,13,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "#46 14,15,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "#47 16,17,KERNEL_PAIRS,3,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,",
+    "#48 16,17,KERNEL_PAIRS,5,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,",
+    "#49 16,17,KERNEL_PAIRS,7,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,",
+    "#50 16,17,KERNEL_PAIRS,9,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,",
+    "#51 16,17,KERNEL_PAIRS,11,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0",
+    "#52 16,18,NUM_MIPS,5,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,",
+    "#53 9,10,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,",
+    "OutputShader#54 19,20,SRGB_TRANSFER,,ACES_FILMIC_TONE_MAPPING,,onBeforeCompile(){}",
+    "#55 11,21,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0",
+    "FXAAShader#56 9,22,highp,srgb,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,4"
+   ]
+  ],
+  [
+   15427.2,
+   56,
+   [
+    "#57 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,3,0,0,0,1,0,0,3,0,0,0",
+    "#58 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,3,0,0,0,1,0,0,3,0,0,0"
+   ]
+  ],
+  [
+   31285.2,
+   57,
+   [
+    "#59 depth,highp,srgb-linear,false,false,,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,false,false,0,0,3,0,0,0,1,0,0,3,0,0,0"
+   ]
+  ]
+ ],
+ "born": [
+  [
+   15114.4,
+   1330,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   15427.2,
+   439,
+   [
+    "Mesh|MeshStandardMaterial|inst|",
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   27531.1,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29794,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29805.5,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29869.7,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29915.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   29946.3,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   30009.9,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   30044.9,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   30886.2,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   30917,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31029.7,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31082.2,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31155,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31306.2,
+   92,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31340.9,
+   85,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31362.3,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31365.8,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31501.6,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31510,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31884.9,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31903.1,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31920,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31933.5,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31964.2,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   31996.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32017.1,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32053.4,
+   69,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||",
+    "brake_drum|MeshStandardMaterial||",
+    "brake_disc|MeshStandardMaterial||",
+    "wheel_winglet|MeshPhysicalMaterial||",
+    "winglet_strut|MeshPhysicalMaterial||",
+    "tyre|MeshStandardMaterial||",
+    "sidewall|MeshStandardMaterial||",
+    "rim|MeshStandardMaterial||",
+    "wheel_cover|MeshPhysicalMaterial||",
+    "cover_mark|MeshPhysicalMaterial||",
+    "wheel_nut|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   32079.9,
+   46,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ],
+  [
+   33733.4,
+   16,
+   [
+    "Mesh|MeshPhysicalMaterial||",
+    "Mesh|MeshStandardMaterial||"
+   ]
+  ]
+ ],
+ "programTimeline": [
+  [
+   270,
+   -1,
+   "",
+   106
+  ],
+  [
+   4618,
+   0,
+   "",
+   4285
+  ],
+  [
+   15114,
+   54,
+   "grid",
+   7625
+  ],
+  [
+   15427,
+   56,
+   "grid",
+   313
+  ],
+  [
+   31285,
+   57,
+   "racing",
+   71
+  ]
+ ]
+}

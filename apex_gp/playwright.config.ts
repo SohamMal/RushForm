@@ -17,7 +17,7 @@ export default defineConfig({
     launchOptions: { args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] },
   },
   webServer: {
-    command: 'npx vite build && npx vite preview --port 4179 --strictPort --host 127.0.0.1',
+    command: `npx vite build ${process.env.PROF ? '--minify false' : ''} && npx vite preview --port 4179 --strictPort --host 127.0.0.1`,
     url: 'http://127.0.0.1:4179',
     reuseExistingServer: false,
     timeout: 120_000,
