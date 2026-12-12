@@ -12,6 +12,8 @@ import { STOPGO_SECONDS } from './stint';
  * be served in the pit lane within SERVE_LAPS laps (Stint does the serving); if it is not, it becomes
  * a time penalty. Collisions and unsafe releases are investigated for a few seconds first.
  */
+/** Closing speed (m/s) below which contact between two computer cars is not looked at. */
+const LIGHT_TOUCH = 8;
 export type PenaltyMode = 'off' | 'standard' | 'strict';
 export const PENALTY_MODES: readonly PenaltyMode[] = ['off', 'standard', 'strict'];
 export const PENALTY_MODE_LABEL: Record<PenaltyMode, string> = { off: 'No penalties', standard: 'Standard', strict: 'Strict' };
@@ -192,6 +194,12 @@ export class Stewards {
       }
     }
     if (!this.strict || a.inPit || b.inPit || r.control.flag !== 'green' || r.raceTime < 12) return;
+
+    // A light touch between two computer cars is racing: noted for the race report, nobody is looked at.
+    if (!a.isPlayer && !b.isPlayer && speed < LIGHT_TOUCH) {
+      r.control.notices.push({ time: r.raceTime, text: a.driver.code + ' / ' + b.driver.code + ' · racing incident · no further action' });
+      return;
+    }
 
     const track = a.sim.track;
     const ds = track.deltaS(a.sim.s, b.sim.s); // > 0: b is ahead of a

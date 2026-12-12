@@ -26,6 +26,9 @@ export interface Championship {
   results: RoundResult[];
 }
 
+/** How many rounds a season may have; the player picks the circuits. */
+export const MIN_ROUNDS = 4, MAX_ROUNDS = 18;
+
 export function newChampionship(settings: WeekendSettings, calendar: readonly TrackId[]): Championship {
   if (!calendar.length) throw new Error('championship needs at least one round');
   return { version: 1, pairedTeams:true, settings: { ...settings }, calendar: [...calendar], round: 0, results: [] };

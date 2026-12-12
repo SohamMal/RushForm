@@ -13,7 +13,7 @@ const LABEL: Record<PopupKind, string> = {
   penalty: 'PENALTY', investigation: 'UNDER INVESTIGATION', warning: 'WARNING', noaction: 'NO FURTHER ACTION', served: 'PENALTY SERVED',
 };
 /** Seconds each kind stays up. */
-const HOLD: Record<PopupKind, number> = { penalty: 6.5, investigation: 5, warning: 4, noaction: 4, served: 3.5 };
+const HOLD: Record<PopupKind, number> = { penalty: 3.5, investigation: 3.5, warning: 3.5, noaction: 3.5, served: 3.5 };
 const MAX_QUEUE = 4;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);

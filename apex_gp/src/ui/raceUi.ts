@@ -7,7 +7,7 @@ import { DIFFICULTIES, TEAMS, type Difficulty } from '../sim/race/roster';
 import { GRID_MODES, LAP_CHOICES, OPPONENT_CHOICES, sanitizeWeekend, type GridMode, type QualiResult, type WeekendSettings } from '../sim/race/weekend';
 import { formatLap } from './hud';
 import { CLASSIC_TRACKS, RACE_TRACKS, trackName, type TrackId } from '../sim/factory';
-import { currentTrack, isComplete, standings, type Championship } from '../sim/race/championship';
+import { MAX_ROUNDS, MIN_ROUNDS, currentTrack, isComplete, standings, type Championship } from '../sim/race/championship';
 import type { PendingStart } from './trackChoice';
 import { TRACK_META, trackLengthKm, trackMapSvg } from './trackMeta';
 
@@ -61,13 +61,15 @@ export class MainMenu {
   screen: MenuScreen = 'launch';
   pendingMode: PendingStart = 'grandprix';
   selectedTrack: TrackId;
+  /** Circuits picked for a new championship, in race order. */
+  calendar: TrackId[] = [...CLASSIC_TRACKS];
   /** Championship in progress (shown with Continue / Abandon); set by the game. */
   championship: Championship | null = null;
   onGrandPrix: (w: WeekendSettings) => void = () => {};
   onPractice: () => void = () => {};
   /** Another circuit was picked (the game reloads on it and optionally starts right away). */
   onTrack: (id: TrackId, then?: PendingStart) => void = () => {};
-  onNewChampionship: (w: WeekendSettings) => void = () => {};
+  onNewChampionship: (w: WeekendSettings, calendar: readonly TrackId[]) => void = () => {};
   onContinueChampionship: () => void = () => {};
   onAbandonChampionship: () => void = () => {};
   onCareer: () => void = () => {};
@@ -105,8 +107,9 @@ export class MainMenu {
   private launchSelected(): void {
     saveWeekend(this.settings);
     if (this.pendingMode === 'championship') {
+      if (this.calendar.length < MIN_ROUNDS || this.calendar.length > MAX_ROUNDS) return;
       if (this.championship && !isComplete(this.championship) && !confirm('Start a new championship? The one in progress will be lost.')) return;
-      this.onNewChampionship(this.settings);
+      this.onNewChampionship(this.settings, this.calendar);
       return;
     }
     if (this.selectedTrack !== this.track) {
@@ -157,9 +160,9 @@ export class MainMenu {
           <small>Qualifying, grid start &amp; full race against up to 19 AI cars.</small>
         </button>
         <button class="mm-mode-card" data-mode="championship">
-          <span class="mm-mode-tag">${CLASSIC_TRACKS.length} ROUNDS</span>
+          <span class="mm-mode-tag">${MIN_ROUNDS}–${MAX_ROUNDS} ROUNDS</span>
           <strong>Championship</strong>
-          <small>World tour across Italy, Mexico, Great Britain &amp; Bahrain.</small>
+          <small>Your season: choose the number of rounds and the circuits.</small>
         </button>
         <button class="mm-mode-card" data-act="career" ${CAREER_OPEN ? '' : 'disabled'}>
           <span class="mm-mode-tag">${CAREER_OPEN ? 'NEW' : 'COMING SOON'}</span>
@@ -194,9 +197,10 @@ export class MainMenu {
     const w = this.settings;
     const meta = TRACK_META[this.selectedTrack];
     const modeTitle = this.pendingMode === 'practice' ? 'PRACTICE' : this.pendingMode === 'championship' ? 'CHAMPIONSHIP' : 'GRAND PRIX';
-    const startLabel = this.pendingMode === 'practice' ? 'Start Practice ⏎' : this.pendingMode === 'championship' ? `Start Championship (${CLASSIC_TRACKS.length} rounds) ⏎` : 'Start Grand Prix ⏎';
+    const startLabel = this.pendingMode === 'practice' ? 'Start Practice ⏎' : this.pendingMode === 'championship' ? this.calendar.length >= MIN_ROUNDS ? `Start Championship (${this.calendar.length} rounds) ⏎` : `Choose at least ${MIN_ROUNDS} circuits` : 'Start Grand Prix ⏎';
     const seg = <T extends string | number>(key: keyof WeekendSettings, opts: readonly T[], label: (v: T) => string) =>
       `<div class="seg" data-key="${key}">${opts.map((o) => `<button data-v="${o}" class="${String(w[key]) === String(o) ? 'on' : ''}">${label(o)}</button>`).join('')}</div>`;
+    const champ = this.pendingMode === 'championship', rounds = this.calendar.length;
     const bars = [1, 2, 3].map((i) => `<i class="${i <= meta.diffLevel ? 'on' : ''}"></i>`).join('');
 
     // Every choice redraws the screen: keep the circuit list where the player scrolled it.
@@ -211,8 +215,10 @@ export class MainMenu {
         <div class="mm-track-list" data-track>
           ${RACE_TRACKS.map((id) => {
             const tm = TRACK_META[id];
-            return `<button data-v="${id}" class="mm-track-card ${id === this.selectedTrack ? 'on' : ''}">
+            const round = champ ? this.calendar.indexOf(id) + 1 : 0;
+            return `<button data-v="${id}" class="mm-track-card ${(champ ? round > 0 : id === this.selectedTrack) ? 'on' : ''}">
               <div><strong>${esc(shortTrackName(id))}</strong><small>${esc(tm.country)}</small></div>
+              ${round ? `<em class="mm-round">Round ${round}</em>` : ''}
               <span class="mm-diff diff-${tm.difficulty.toLowerCase()}">${tm.difficulty}</span>
             </button>`;
           }).join('')}
@@ -234,6 +240,8 @@ export class MainMenu {
       </div>
       ${this.pendingMode === 'practice' ? '' : `
       <div class="mm-settings">
+        ${champ ? `<div class="menu-row"><div class="menu-label">Rounds<small>Click circuits to add or remove them; they race in the order picked.</small></div>
+          <div class="seg"><button data-rounds="-1" aria-label="One round fewer">−</button><button class="on" tabindex="-1">${rounds}</button><button data-rounds="1" aria-label="One round more">+</button><button data-rounds="0">Clear</button></div></div>` : ''}
         <div class="menu-row"><div class="menu-label">Race distance</div>${seg('laps', LAP_CHOICES, (v) => `${v} laps`)}</div>
         <div class="menu-row"><div class="menu-label">Opponents<small>All AI cars drive the same car physics as you.</small></div>${seg('opponents', OPPONENT_CHOICES, (v) => String(v))}</div>
         <div class="menu-row"><div class="menu-label">AI difficulty<small>Pace and consistency only; never their car.</small></div>${seg('difficulty', DIFFICULTIES, (v) => DIFF_LABEL[v])}</div>
@@ -243,7 +251,7 @@ export class MainMenu {
       </div>`}
       <div class="menu-foot">
         ${this.onPhone ? '<button data-act="phone">Phone controller</button> ' : ''}
-        <button data-act="start" class="primary">${startLabel}</button>
+        <button data-act="start" class="primary" ${champ && rounds < MIN_ROUNDS ? 'disabled' : ''}>${startLabel}</button>
       </div>`;
 
     const list = this.el.querySelector<HTMLElement>('.mm-track-list');
@@ -259,6 +267,20 @@ export class MainMenu {
     this.el.querySelector('[data-act="back"]')?.addEventListener('click', () => this.go('mode'));
     this.el.querySelectorAll<HTMLButtonElement>('[data-track] button').forEach((b) => b.addEventListener('click', () => {
       this.selectedTrack = b.dataset.v as TrackId;
+      if (champ) {
+        const at = this.calendar.indexOf(this.selectedTrack);
+        if (at >= 0) this.calendar.splice(at, 1); else if (this.calendar.length < MAX_ROUNDS) this.calendar.push(this.selectedTrack);
+      }
+      this.render();
+    }));
+    this.el.querySelectorAll<HTMLButtonElement>('[data-rounds]').forEach((b) => b.addEventListener('click', () => {
+      const step = Number(b.dataset.rounds);
+      if (step === 0) this.calendar = [];
+      else if (step < 0) { if (this.calendar.length > MIN_ROUNDS) this.calendar.pop(); }
+      else {
+        const free = RACE_TRACKS.find((id) => !this.calendar.includes(id));
+        if (free && this.calendar.length < MAX_ROUNDS) this.calendar.push(free);
+      }
       this.render();
     }));
     this.el.querySelectorAll<HTMLElement>('.seg[data-key]').forEach((sg) => {

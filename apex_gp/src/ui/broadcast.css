@@ -70,10 +70,12 @@ body:has(.rc-strip:not([hidden])) .lap-banner { display:none; }
 .rc-strip b { width:84px; display:flex; align-items:center; justify-content:center; font:italic 900 20px var(--hud-font); background:#10131a; color:#d7ff3f; }
 .rc-strip span { display:flex; align-items:center; padding:0 26px; background:#eef0f3; color:#12151c; font-size:25px; }
 .rc-strip em { display:flex; align-items:center; padding:0 26px; font-style:normal; }
-.steward-popup { top:122px; zoom:var(--hz); min-width:470px; max-width:min(620px,92vw); border-radius:0; transform:translate(-50%,-12px); font-family:var(--hud-font); }
-.steward-popup .sp-tag { min-width:84px; font:900 24px var(--hud-font); }
+.steward-popup { top:122px; zoom:var(--hz); min-width:310px; max-width:min(410px,92vw); border-radius:0; transform:translate(-50%,-12px); font-family:var(--hud-font); }
+.steward-popup .sp-tag { min-width:56px; font:900 17px var(--hud-font); }
+.steward-popup .sp-body { padding:5px 10px 6px; }
+.steward-popup .sp-detail { font-size:12px; }
 .steward-popup.penalty .sp-tag { background:#c41b2b !important; }
-.steward-popup .sp-head { font:italic 900 25px/1.15 var(--hud-font); }
+.steward-popup .sp-head { font:italic 900 17px/1.15 var(--hud-font); }
 .steward-popup.me { box-shadow:0 0 0 2px #d7ff3f, 0 8px 28px #000a; }
 .penalty-serving { top:250px; }
 body.race-hud .flash { top:31%; }

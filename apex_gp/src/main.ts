@@ -37,7 +37,7 @@ import { DynamicResolution } from './render/dynamicResolution';
 import { TrackView } from './render/trackView';
 import { LobbyView } from './render/lobbyView';
 import { createCommand } from './sim/commands';
-import { CLASSIC_TRACKS, createDefaultSimulation, trackName } from './sim/factory';
+import { createDefaultSimulation, trackName } from './sim/factory';
 import { currentTrack, isComplete, newChampionship, recordRound, type Championship } from './sim/race/championship';
 import { loadChampionship, readTrack, saveChampionship, switchTrack, takePendingStart } from './ui/trackChoice';
 import { CareerUi } from './ui/careerUi';
@@ -416,14 +416,15 @@ async function boot(): Promise<void> {
       else if (e.type === 'flag') radio.say(engineerLines.flag(e.flag, e.flag === 'yellow' ? Math.max(0, race.control.yellow.indexOf(true)) : undefined), 'urgent');
       else if (e.type === 'penalty') {
         const head = e.kind === 'time' ? `+${e.seconds} SECOND TIME PENALTY` : e.kind === 'drivethrough' ? 'DRIVE-THROUGH PENALTY' : `${e.seconds} SECOND STOP-GO PENALTY`;
-        stewardPopup.show('penalty', e.car, head, e.reason);
+        // Banners are for the player's own decisions; the others' penalties show in the results.
+        if (e.car.isPlayer) stewardPopup.show('penalty', e.car, head, e.reason);
         if (e.car.isPlayer) radio.say(engineerLines.penalty(e.kind, e.seconds, e.reason), 'urgent');
       }
-      else if (e.type === 'investigation') stewardPopup.show('investigation', e.car, 'INCIDENT NOTED', e.reason);
-      else if (e.type === 'warning') stewardPopup.show('warning', e.car, e.reason.toUpperCase(), e.left + (e.left === 1 ? ' warning left before a penalty' : ' warnings left before a penalty'));
-      else if (e.type === 'noaction') stewardPopup.show('noaction', e.cars[0], 'RACING INCIDENT', e.cars[0].driver.code + ' and ' + e.cars[1].driver.code + ' · no further action');
+      else if (e.type === 'investigation' && e.car.isPlayer) stewardPopup.show('investigation', e.car, 'INCIDENT NOTED', e.reason);
+      else if (e.type === 'warning' && e.car.isPlayer) stewardPopup.show('warning', e.car, e.reason.toUpperCase(), e.left + (e.left === 1 ? ' warning left before a penalty' : ' warnings left before a penalty'));
+      else if (e.type === 'noaction' && e.cars.some((c) => c.isPlayer)) stewardPopup.show('noaction', e.cars.find((c) => c.isPlayer)!, 'RACING INCIDENT', e.cars[0].driver.code + ' and ' + e.cars[1].driver.code + ' · no further action');
       else if (e.type === 'served') {
-        stewardPopup.show('served', e.car, e.kind === 'drivethrough' ? 'DRIVE-THROUGH SERVED' : 'STOP-GO SERVED');
+        if (e.car.isPlayer) stewardPopup.show('served', e.car, e.kind === 'drivethrough' ? 'DRIVE-THROUGH SERVED' : 'STOP-GO SERVED');
         if (e.car.isPlayer) radio.say(engineerLines.served(e.kind), 'urgent');
       }
       else if (e.type === 'formation') {
@@ -678,8 +679,8 @@ async function boot(): Promise<void> {
   };
   mainMenu.onGrandPrix = (w) => startWeekend(w);
   mainMenu.onTrack = (id, then) => switchTrack(id, then);
-  mainMenu.onNewChampionship = (w) => {
-    championship = newChampionship(w, CLASSIC_TRACKS);
+  mainMenu.onNewChampionship = (w, calendar) => {
+    championship = newChampionship(w, calendar);
     saveChampionship(championship);
     mainMenu.championship = championship;
     continueChampionship();

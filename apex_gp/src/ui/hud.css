@@ -362,3 +362,7 @@ body.podium-mode > :not(#game):not(.finish-show) { visibility: hidden !important
 
 
 .soon { font:700 12px system-ui,sans-serif; text-transform:uppercase; letter-spacing:1px; color:#8f8b9a; border:1px solid #ffffff22; padding:6px 10px; }
+
+.mm-round { margin-left:auto; font:900 italic 13px system-ui,sans-serif; text-transform:uppercase; color:#d7ff3f; white-space:nowrap; }
+.mm-track-card:has(.mm-round) .mm-diff { margin-left:8px; }
+.menu-foot button:disabled, .menu-foot button.primary:disabled { opacity:.45; cursor:default; }
