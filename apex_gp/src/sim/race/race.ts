@@ -35,6 +35,8 @@ export const GRID_LATERAL = 2.6;
  * select reverse" threshold, otherwise every held car would engage reverse before the lights go out.
  */
 export const GRID_HOLD_BRAKE = 0.25;
+/** How far (m) a car may creep before lights out without being called for a jump start. */
+const JUMP_DISTANCE = 0.3;
 /** Most cars the AI lets into the pit lane (and its approach) at once; the rest wait for the next opportunity. */
 const PIT_CAPACITY = 10;
 
@@ -147,6 +149,8 @@ export class Race {
   /** Number of red lights lit (0..5). */
   lightsLit = 0;
   readonly lightsOutTime: number;
+  private jumpReleased = false;
+  private jumpPenalised = false;
   /** Time at which the race started (lights out), for race time. */
   flagTime = Number.NaN;
   winnerTime = Number.NaN;
@@ -229,6 +233,23 @@ export class Race {
     c.ai?.resetState();
   }
 
+  /**
+   * Jump start. The car is held on the grid until lights out, unless the player opens the throttle while the
+   * red lights are on: that lets it go, and rolling off the grid slot costs a time penalty. With penalties off
+   * the car simply stays held.
+   */
+  private jumping(c: RaceCar, cmd: DriverCommand): boolean {
+    if (this.phase !== 'lights' || !this.stewards.active) return false;
+    if (cmd.throttle > 0.5) this.jumpReleased = true;
+    if (!this.jumpReleased) return false;
+    const slot = -c.sim.track.def.gridOffset - c.gridSlot * GRID_SPACING;
+    if (!this.jumpPenalised && c.sim.track.deltaS(slot, c.sim.s) > JUMP_DISTANCE) {
+      this.jumpPenalised = true;
+      this.stewards.issue(c, 'Jump start', 'time', 5);
+    }
+    return true;
+  }
+
   /** Grid / lights / race clock. */
   private updatePhase(): void {
     if (this.phase === 'grid' && this.time >= 2) this.phase = 'lights';
@@ -269,8 +290,9 @@ export class Race {
       }
       else {
         c.cmd.steer = playerCmd.steer; c.cmd.shiftUp = playerCmd.shiftUp; c.cmd.shiftDown = playerCmd.shiftDown;
-        c.cmd.throttle = hold ? 0 : playerCmd.throttle;
-        c.cmd.brake = hold ? GRID_HOLD_BRAKE : playerCmd.brake;
+        const held = hold && !this.jumping(c, playerCmd);
+        c.cmd.throttle = held ? 0 : playerCmd.throttle;
+        c.cmd.brake = held ? GRID_HOLD_BRAKE : playerCmd.brake;
       }
       if (c.retired || this.incidents.holds(c)) { c.cmd.throttle = 0; c.cmd.brake = c.sim.vehicle.speed < 3 ? GRID_HOLD_BRAKE : 0.6; c.cmd.steer = 0; }
       const prevS = c.sim.s;

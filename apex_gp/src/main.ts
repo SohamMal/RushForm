@@ -223,6 +223,7 @@ async function boot(): Promise<void> {
   let weekend: WeekendSettings | null = null;
   let seed = 1;
   let qualiFrom = 0;
+  let lapDeletedShown = false;
   let quali: QualiResult[] | null = null;
   let lastOrder: number[] = [];
   let lastPos = 0, posFlashAt = -Infinity;
@@ -395,6 +396,7 @@ async function boot(): Promise<void> {
     };
     afterTeleport();
     setPaused(false);
+    if (w.penalties !== 'off') hud.showFlash('WAIT FOR LIGHTS OUT · MOVING EARLY IS A PENALTY', 3.5);
   };
 
   const showRaceResults = () => {
@@ -431,6 +433,7 @@ async function boot(): Promise<void> {
     // Out lap: start 600 m before the grid so the first timed lap begins at speed.
     sim.placeAt(-sim.track.def.gridOffset - 600, 0, true);
     qualiFrom = sim.timing.completedLaps.length;
+    lapDeletedShown = false;
     afterTeleport();
     setPaused(false);
     weekend = w;
@@ -675,7 +678,7 @@ async function boot(): Promise<void> {
     const sim0 = performance.now();
     if (!frozen) {
       alpha = loop.advance(frameTime, (dt) => {
-        if (autopilot) autopilot.drive(cmd); else input.sample(dt, sim.vehicle.vx, cmd);
+        if (autopilot) { autopilot.drive(cmd); if (race && !race.started) cmd.throttle = 0; } else input.sample(dt, sim.vehicle.vx, cmd);
         sim.driverInput.device = autopilot ? 2 : (input.source === 'phone' || input.source === 'touch') ? 3 : input.source === 'gamepad' ? 1 : 0;
         sim.driverInput.keys = !autopilot && input.source === 'keyboard' ? input.keyMask : 0;
         const wasTiming = sim.timing.timing;
@@ -746,6 +749,9 @@ async function boot(): Promise<void> {
     } else if (mode === 'qualifying') {
       const done = sim.timing.completedLaps.length - qualiFrom;
       raceHud.quali(done + 1, QUALI_LAPS, qualiBest(), sim.timing.timing);
+      // The timing already throws such a lap away; say so at the moment it happens.
+      if (!sim.timing.timing || !sim.timing.invalid) lapDeletedShown = false;
+      else if (!lapDeletedShown && sim.offTrack) { lapDeletedShown = true; hud.showFlash('LAP TIME DELETED · TRACK LIMITS', 2.5); }
       if (done >= QUALI_LAPS && !blocked()) endQualifying();
     }
     if (!paused && !autopilot && input.source === 'keyboard' && assists.abs === 'off') {

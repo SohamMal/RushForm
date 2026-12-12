@@ -22,7 +22,7 @@ export const tyres = (c: Compound): string => c === 'soft' ? 'softs' : c === 'ha
 export const slot = (spoken: string): string => `{${spoken}}`;
 export const plain = (line: string): string => line.replace(/[{}]/g, '');
 /** Every penalty reason a steward or race control can give (spoken as one recorded phrase). */
-export const PENALTY_REASONS = ['Causing a collision', 'Leaving the track', 'Unsafe release', 'Passing under caution', 'Entered the closed pit lane',
+export const PENALTY_REASONS = ['Causing a collision', 'Jump start', 'Leaving the track', 'Unsafe release', 'Passing under caution', 'Entered the closed pit lane',
   'Passing the safety car', 'Pit lane speeding', 'Ahead of VSC delta', 'VSC speeding', 'Track limits'] as const;
 /** A driver's surname, spoken. */
 export const surname = (fullName: string): string => fullName.split(' ').slice(-1)[0];
