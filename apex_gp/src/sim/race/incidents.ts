@@ -15,8 +15,8 @@ export const INCIDENT_FREQUENCIES: readonly IncidentFrequency[] = ['off', 'low',
 /** What can go wrong. 'startcrash' is a brake failure into the first corner with the pack right behind. */
 export type DramaKind = 'brakes' | 'engine' | 'puncture' | 'debris' | 'startcrash';
 export const DRAMA_KINDS: readonly DramaKind[] = ['brakes', 'engine', 'puncture', 'debris', 'startcrash'];
-/** How likely a race holds 0, 1, 2, 3 events, per frequency setting. */
-const COUNT_WEIGHTS: Record<IncidentFrequency, number[]> = { off: [1], low: [5, 4, 1], normal: [2.5, 4, 2.5, 1], high: [0.5, 3, 3.5, 3] };
+/** How likely a race holds 0, 1, 2, 3 events, per frequency setting. Most races are clean: a caution is an occasion. */
+const COUNT_WEIGHTS: Record<IncidentFrequency, number[]> = { off: [1], low: [80, 18, 2], normal: [62, 29, 7, 2], high: [1.5, 4, 3, 1.5] };
 /** Relative odds of each kind. */
 const KIND_WEIGHTS: Record<DramaKind, number> = { brakes: 0.3, engine: 0.25, puncture: 0.2, debris: 0.2, startcrash: 0.05 };
 
@@ -61,7 +61,14 @@ const STOP_TIME = 2.5;
 /** Impact speed loss (m/s) above which a crash leaves debris and retires the car. */
 const CRASH_IMPACT = 14;
 
-interface Scheduled { kind: DramaKind; /** Fraction of the race distance the leader must have covered. */ at: number; done: boolean }
+interface Scheduled {
+  kind: DramaKind;
+  /** Fraction of the race distance the leader must have covered (forced plans) ... */
+  at: number;
+  /** ... or, in a real race, seconds after the strategies start to split that it strikes (so it is never at the same moment). */
+  delay: number;
+  done: boolean;
+}
 
 export class IncidentDirector {
   readonly incidents: Incident[] = [];
@@ -77,6 +84,8 @@ export class IncidentDirector {
   /** Race.time when the last incident was cleared: the field gets a breather before the next one. */
   private lastClearedAt = -Infinity;
   private readonly puncture = new Set<number>();
+  /** Race.time since which the strategies have been split (Infinity while they are not). */
+  private splitSince = Infinity;
   /** Race.time at which the current brake failure was staged, and how many have been staged. */
   private stagedAt = 0;
   private attempts = 0;
@@ -85,16 +94,20 @@ export class IncidentDirector {
   /** Cars currently held where they stopped until their incident is cleared. */
   private readonly held = new Map<number, Incident>();
 
+  /** Events wait for a moment when the strategies can split (see strategySplit); forced plans (tests) fire as soon as they are due. */
+  private readonly gated: boolean;
+
   /** `plan` forces exactly these events (tests); otherwise the seed decides how many and which. */
   constructor(private readonly race: Race, readonly frequency: IncidentFrequency, seed: number, plan?: readonly DramaKind[]) {
     this.rng = new Rng((seed ^ 0x5a17c3) >>> 0);
+    this.gated = !plan;
     if (frequency === 'off') return;
     const kinds = plan ? [...plan] : this.draw(race.config.laps);
     const open = kinds.filter((k) => k !== 'startcrash');
     // Spread the rest of the events over the race, each in its own slice so two never land together, and not in the opening lap.
     const first = Math.min(0.5, (race.length * 1.3) / race.totalDistance), span = 0.92 - first;
-    open.forEach((kind, i) => this.schedule.push({ kind, at: first + ((i + this.rng.range(0.08, 0.92)) / open.length) * span, done: false }));
-    if (kinds.includes('startcrash')) this.schedule.unshift({ kind: 'startcrash', at: 0, done: false });
+    open.forEach((kind, i) => this.schedule.push({ kind, at: first + ((i + this.rng.range(0.08, 0.92)) / open.length) * span, delay: this.rng.range(0, 90), done: false }));
+    if (kinds.includes('startcrash')) this.schedule.unshift({ kind: 'startcrash', at: 0, delay: 0, done: false });
   }
 
   /** The kinds of event this race will have, drawn from the seed. */
@@ -128,6 +141,22 @@ export class IncidentDirector {
   }
 
   /**
+   * The moment a caution changes the race: some of the field has already made its stop (they lose their gap under the
+   * safety car) while others are about to (they stop cheaply). Before that nothing is at stake, after it the race has settled.
+   */
+  private strategySplit(): boolean {
+    const r = this.race;
+    let n = 0, stopped = 0, waiting = 0;
+    for (const c of r.cars) {
+      if (!c.stint || c.finished || c.retired) continue;
+      n++;
+      if (c.stint.stops > 0) stopped++;
+      else if (Number.isFinite(c.stint.boxLap) && r.lapOf(c) >= c.stint.boxLap - 2) waiting++;
+    }
+    return n > 0 && stopped / n >= 0.2 && waiting / n >= 0.3;
+  }
+
+  /**
    * When the leader reaches an event's distance (under green, with the field settled), make it happen: fail the brakes,
    * kill the engine or puncture a tyre of an AI car that can do so without taking the pack with it, or drop debris.
    */
@@ -138,7 +167,11 @@ export class IncidentDirector {
     const waiting = this.pendingBrakes !== null;
     if (!ev || waiting) return;
     const start = ev.kind === 'startcrash';
-    const due = start ? r.raceTime > 2 && r.order[0].dist < r.length * 0.9 : r.order[0].dist >= ev.at * r.totalDistance;
+    const split = this.strategySplit();
+    this.splitSince = split ? Math.min(this.splitSince, r.time) : Infinity;
+    const due = start ? r.raceTime > 2 && r.order[0].dist < r.length * 0.9
+      : this.gated ? split && r.time - this.splitSince >= ev.delay && r.order[0].dist >= r.length * 1.3
+      : r.order[0].dist >= ev.at * r.totalDistance;
     if (r.control.flag !== 'green' || !due || this.current || r.time - this.lastClearedAt < 35) { if (!start) this.eligibleSince = Infinity; return; }
     if (!Number.isFinite(this.eligibleSince)) this.eligibleSince = r.time;
     const pool: RaceCar[] = [];

@@ -27,10 +27,9 @@ function run(race: Race) {
 describe('race drama', () => {
   it('every race has its own: the seed decides how many events, which kinds, and when', () => {
     const plans = new Map<number, string>();
-    for (let seed = 1; seed <= 40; seed++) plans.set(seed, dramaRace(2, 10, seed, undefined, 'normal').incidents.schedule.map((e) => `${e.kind}@${e.at.toFixed(2)}`).join(','));
+    for (let seed = 1; seed <= 40; seed++) plans.set(seed, dramaRace(2, 10, seed, undefined, 'high').incidents.schedule.map((e) => `${e.kind}@${e.at.toFixed(2)}`).join(','));
     const counts = new Set([...plans.values()].map((p) => (p ? p.split(',').length : 0)));
     const kinds = new Set([...plans.values()].join(',').split(',').filter(Boolean).map((e) => e.split('@')[0]));
-    expect(counts.has(0), 'some races have no incident at all').toBe(true);
     expect(counts.has(1) && counts.has(2), 'some have one, some two').toBe(true);
     expect(kinds.size, 'different kinds of trouble').toBeGreaterThanOrEqual(4);
     expect(new Set(plans.values()).size, 'plans differ from race to race').toBeGreaterThan(25);
@@ -43,6 +42,35 @@ describe('race drama', () => {
       for (let i = 1; i < sch.length; i++) expect(sch[i].at - sch[i - 1].at).toBeGreaterThan(0.01);
     }
   });
+
+  it('on the normal setting most races are clean: a caution is an occasion', () => {
+    let eventful = 0;
+    const N = 150;
+    for (let seed = 1; seed <= N; seed++) if (dramaRace(2, 10, seed, undefined, 'normal').incidents.schedule.length) eventful++;
+    expect(eventful / N).toBeGreaterThan(0.25);
+    expect(eventful / N).toBeLessThan(0.5);
+  });
+
+  it('a caution comes when strategies can split: some have stopped, others are about to', () => {
+    let seed = 1;
+    while (!dramaRace(2, 8, seed, undefined, 'high').incidents.schedule.some((e) => e.kind !== 'startcrash')) seed++;
+    const race = dramaRace(12, 8, seed, undefined, 'high');
+    let at: { stopped: number; waiting: number; n: number } | null = null;
+    const cmd = createCommand();
+    for (let step = 0; step < 500 * 1500 && race.phase !== 'complete' && !at; step++) {
+      race.step(cmd);
+      if (race.incidents.incidents.length && !at) {
+        const live = race.cars.filter((c) => c.stint && !c.finished && !c.retired);
+        at = {
+          n: live.length, stopped: live.filter((c) => c.stint!.stops > 0).length,
+          waiting: live.filter((c) => c.stint!.stops === 0 && Number.isFinite(c.stint!.boxLap) && race.lapOf(c) >= c.stint!.boxLap - 2).length,
+        };
+      }
+    }
+    expect(at, 'the event fired').not.toBeNull();
+    expect(at!.stopped / at!.n, 'some had already stopped').toBeGreaterThanOrEqual(0.15);
+    expect(at!.waiting / at!.n, 'and others were about to').toBeGreaterThanOrEqual(0.25);
+  }, 400_000);
 
   it('an engine failure stops the car, retires it, brings a caution and clears', () => {
     const race = dramaRace(10, 4, 3, ['engine']);
