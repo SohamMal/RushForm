@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import type { TrackModel } from '../sim/track/trackModel';
 import type { Race, RaceCar } from '../sim/race/race';
+import { TEAMS } from '../sim/race/roster';
 
 /** At most this many boxes show a crew at once (the player's first); everything is instanced, so cost does not grow with it. */
 const MAX_CREWS = 3;
 /** The crew shows from this far before its box until the car has left it (m). */
 const SHOW_BEFORE = 150, SHOW_AFTER = 16;
-/** Crew-frame limits: x along the car's heading, z to the car's right. Wheel hubs sit at x = ±1.65. */
-const AXLE = 1.65, HUB_Z = 1.0, HAND_Z = 2.5;
+/** Crew frame: x along the car's heading, z to the car's right. Wheel hubs sit at x = ±1.65. */
+const AXLE = 1.65;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ramp = (p: number, a: number, b: number) => { const t = clamp01((p - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -30,23 +31,32 @@ export class PitCrew {
   private readonly base = new THREE.Matrix4();
   private readonly out = new THREE.Matrix4();
   private readonly tint = new THREE.Color();
-  private readonly blocks = this.batch(new THREE.BoxGeometry(), 520);
-  private readonly helmets = this.batch(new THREE.SphereGeometry(1, 12, 8), 48);
-  private readonly wheels = this.batch(new THREE.TorusGeometry(0.27, 0.10, 8, 20), 40);
-  private nb = 0; private nh = 0; private nw = 0;
+  private readonly blocks = this.batch(new THREE.BoxGeometry(), 420);
+  /** Unit cylinder along +Y, narrower at the far end: every arm and leg segment. */
+  private readonly limbs = this.batch(new THREE.CylinderGeometry(0.8, 1, 1, 10, 1, true), 1100);
+  /** Unit ball: joints, gloves and helmets. */
+  private readonly balls = this.batch(new THREE.SphereGeometry(1, 14, 10), 1500);
+  private readonly torsos = this.batch(torsoGeometry(), 90);
+  private readonly visors = this.batch(new THREE.SphereGeometry(1, 16, 8, -1.1, 2.2, 1.2, 0.6), 60, 0.12);
+  private readonly wheels = this.batch(new THREE.TorusGeometry(0.26, 0.105, 12, 28), 40);
+  private readonly rims = this.batch(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 24).rotateX(Math.PI / 2), 40, 0.3);
+  private readonly a = new THREE.Vector3();
+  private readonly b = new THREE.Vector3();
+  private readonly up = new THREE.Vector3(0, 1, 0);
+  private nb = 0; private nl = 0; private ns = 0; private nt = 0; private nv = 0; private nw = 0; private nr = 0;
   private last = -1;
   private signature = '';
   private readonly lifts = new Map<number, number>();
   constructor(private readonly track: TrackModel) {
     this.root.name = 'pit-box';
     this.crew.name = 'tyre-crew';
-    this.crew.add(this.blocks, this.helmets, this.wheels);
+    this.crew.add(this.blocks, this.limbs, this.balls, this.torsos, this.visors, this.wheels, this.rims);
     this.root.add(this.crew);
     this.root.visible = false;
   }
 
-  private batch(geo: THREE.BufferGeometry, max: number) {
-    const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.75 }), max);
+  private batch(geo: THREE.BufferGeometry, max: number, roughness = 0.75) {
+    const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness, metalness: roughness < 0.5 ? 0.45 : 0 }), max);
     m.count = 0;
     m.frustumCulled = false;
     return m;
@@ -63,28 +73,80 @@ export class PitCrew {
   private block(x: number, y: number, z: number, w: number, h: number, d: number, colour: number, yaw = 0, lean = 0) {
     this.part(this.blocks, this.nb++, x, y, z, w, h, d, colour, yaw, lean);
   }
+  private ball(p: THREE.Vector3, rx: number, ry: number, rz: number, colour: number, yaw = 0) {
+    this.part(this.balls, this.ns++, p.x, p.y, p.z, rx, ry, rz, colour, yaw);
+  }
+  /** A tapered segment from p (radius r) to q, with a ball at each end so the joints stay round. */
+  private limb(p: THREE.Vector3, q: THREE.Vector3, r: number, colour: number) {
+    const t = this.dummy;
+    t.position.addVectors(p, q).multiplyScalar(0.5);
+    this.tint.setHex(colour);
+    const length = this.b.subVectors(q, p).length();
+    t.quaternion.setFromUnitVectors(this.up, this.b.normalize());
+    t.scale.set(r, length, r);
+    t.updateMatrix();
+    if (this.nl < this.limbs.instanceMatrix.count) {
+      this.limbs.setMatrixAt(this.nl, this.out.multiplyMatrices(this.base, t.matrix));
+      this.limbs.setColorAt(this.nl++, this.tint);
+    }
+    this.ball(p, r, r, r, colour);
+    this.ball(q, r * 0.8, r * 0.8, r * 0.8, colour);
+  }
 
-  /** A crew member at (x, z) looking along (fx, fz); crouch 0 standing, 1 low; suit colour; a gun in the hands if asked. */
-  private person(x: number, z: number, fx: number, fz: number, crouch: number, lean: number, suit: number, gun: boolean) {
+  /**
+   * A crew member at (x, z) looking along (fx, fz). crouch 0 standing, 1 kneeling; lean 0 upright to 1 bent right
+   * over. The hands reach `reach` metres ahead at height `handY`. Returns the point between the hands.
+   */
+  private person(x: number, z: number, fx: number, fz: number, crouch: number, lean: number, kit: Kit, reach: number, handY: number) {
     const yaw = Math.atan2(fx, fz);
-    const at = (a: number, f: number) => [x + f * fx - a * fz, z + f * fz + a * fx] as const;
-    const legH = 0.45 * (1 - crouch * 0.35), y = 0.78 - crouch * 0.26;
-    for (const a of [-0.11, 0.11]) {
-      const [lx, lz] = at(a, 0), [bx, bz] = at(a, 0.09);
-      this.block(lx, legH / 2, lz, 0.15, legH, 0.2, 0x182936, yaw);
-      this.block(bx, 0.07, bz, 0.19, 0.13, 0.34, 0x10171c, yaw);
+    /** A point `side` metres to the member's right, `y` up, `f` ahead. */
+    const at = (side: number, y: number, f: number) => new THREE.Vector3(x + f * fx - side * fz, y, z + f * fz + side * fx);
+    const bend = Math.min(1.25, 0.08 + lean * 1.5 + crouch * 0.25);
+    const hipY = 0.93 - crouch * 0.5, hipF = -crouch * 0.16;
+    const chestY = hipY + Math.cos(bend) * 0.46, chestF = hipF + Math.sin(bend) * 0.46;
+    const kneeling = crouch > 0.6;
+    for (const s of [-1, 1]) {
+      const back = kneeling && s < 0;
+      const hip = at(s * 0.11, hipY, hipF);
+      const foot = at(s * 0.17, 0.09, back ? -0.45 : 0.04 + crouch * 0.14);
+      const knee = back ? at(s * 0.16, 0.11, 0.0) : at(s * 0.16, (hipY + 0.09) / 2 + crouch * 0.07, (hipF + 0.04) / 2 + 0.06 + crouch * 0.34);
+      this.limb(hip, knee, 0.095, kit.suit);
+      this.limb(knee, foot, 0.075, kit.suit);
+      const toe = at(s * 0.17, 0.055, (back ? -0.45 : 0.04 + crouch * 0.14) + 0.07);
+      this.ball(toe, 0.075, 0.06, 0.14, 0x121417, yaw);
+      this.ball(knee, 0.085, 0.085, 0.085, kit.trim);
     }
-    const [tx, tz] = at(0, 0.02 + lean * 0.15);
-    this.block(tx, y, tz, 0.42, 0.56, 0.30, suit, yaw, lean);
-    const [hx, hz] = at(0, 0.06 + lean * 0.35);
-    this.part(this.helmets, this.nh++, hx, y + 0.42 - lean * 0.1, hz, 0.20, 0.21, 0.19, 0xe0eef1);
-    const [vx, vz] = at(0, 0.2 + lean * 0.35);
-    this.block(vx, y + 0.43 - lean * 0.1, vz, 0.31, 0.095, 0.065, 0x182231, yaw);
-    for (const a of [-0.22, 0.22]) {
-      const [ax, az] = at(a, 0.22 + lean * 0.2);
-      this.block(ax, y - 0.01, az, 0.12, 0.14, 0.44, suit, yaw, lean * 1.2);
+    // Torso, belt and the team stripe across the shoulders.
+    const hips = at(0, hipY, hipF), chest = at(0, chestY, chestF);
+    this.ball(hips, 0.17, 0.12, 0.13, 0x14161b, yaw);
+    this.part(this.torsos, this.nt++, hips.x, hips.y, hips.z, 1, 1, 1, kit.suit, yaw, bend);
+    this.a.lerpVectors(hips, chest, 0.82);
+    this.block(this.a.x, this.a.y, this.a.z, 0.4, 0.06, 0.27, kit.trim, yaw, bend);
+    // Arms: elbows out and down, black gloves.
+    const hands = at(0, handY, reach);
+    for (const s of [-1, 1]) {
+      const shoulder = at(s * 0.22, chestY - 0.02, chestF);
+      const hand = at(s * 0.13, handY, reach);
+      const elbow = new THREE.Vector3().lerpVectors(shoulder, hand, 0.5).add(at(s * 0.1, -0.1, -0.05).sub(at(0, 0, 0)));
+      this.limb(shoulder, elbow, 0.072, kit.suit);
+      this.limb(elbow, hand, 0.056, kit.suit);
+      this.ball(hand, 0.055, 0.05, 0.075, 0x101215, yaw);
     }
-    if (gun) { const [gx, gz] = at(0.16, 0.55); this.block(gx, y - 0.13, gz, 0.15, 0.13, 0.38, 0xf4bb36, yaw); }
+    // Head: neck, full-face helmet with a dark visor and a stripe over the top.
+    const headY = chestY + 0.23 - lean * 0.06, headF = chestF + 0.04 + lean * 0.14;
+    const head = at(0, headY, headF);
+    this.ball(at(0, headY - 0.12, headF - 0.02), 0.07, 0.07, 0.07, 0x121417);
+    this.ball(head, 0.138, 0.145, 0.152, kit.helmet, yaw);
+    this.part(this.visors, this.nv++, head.x, head.y, head.z, 0.143, 0.15, 0.157, 0x1b2a3c, yaw);
+    this.ball(at(0, headY + 0.022, headF), 0.035, 0.132, 0.15, kit.trim, yaw);
+    return hands;
+  }
+
+  /** A wheel and tyre standing upright, its axle across the car. */
+  private tyre(x: number, y: number, z: number, band: number) {
+    this.part(this.wheels, this.nw++, x, y, z, 1, 1, 1.75, 0x17181a);
+    this.part(this.rims, this.nr++, x, y, z, 1, 1, 1, 0x8d949e);
+    for (const face of [-0.19, 0.19]) this.part(this.wheels, this.nw++, x, y, z + face, 0.84, 0.84, 0.07, band);
   }
 
   /** The cars that have a crew right now: the player's first, then whoever is in or near a box. */
@@ -123,9 +185,9 @@ export class PitCrew {
     if (sig === this.signature && !moving && this.last >= 0 && r.time >= this.last && r.time - this.last < 0.25) return;
     if (sig === this.signature && moving && r.time >= this.last && r.time - this.last < 0.03) return;
     this.last = r.time; this.signature = sig;
-    this.nb = this.nh = this.nw = 0;
+    this.nb = this.nl = this.ns = this.nt = this.nv = this.nw = this.nr = 0;
     for (const j of jobs) this.build(j);
-    for (const [mesh, count] of [[this.blocks, this.nb], [this.helmets, this.nh], [this.wheels, this.nw]] as const) {
+    for (const [mesh, count] of [[this.blocks, this.nb], [this.limbs, this.nl], [this.balls, this.ns], [this.torsos, this.nt], [this.visors, this.nv], [this.wheels, this.nw], [this.rims, this.nr]] as const) {
       mesh.count = count; mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
@@ -138,35 +200,61 @@ export class PitCrew {
     const p = j.progress, reach = Math.min(1, p * 8, (1 - p) * 8) * (j.working ? 1 : 0);
     const off = ramp(p, 0.10, 0.40), on = ramp(p, 0.45, 0.80);
     const busy = j.working && p > 0.08 && p < 0.86;
-    const buzz = busy ? Math.sin(p * 220) * 0.04 : 0;
-    // Wheels: the gun man at the hub, the tyre man takes the old wheel out and puts the new one on.
+    const buzz = busy ? Math.sin(p * 220) * 0.03 : 0;
+    const team = TEAMS[j.car.driver.team];
+    const hex = (c: string) => Number.parseInt(c.slice(1), 16);
+    const kit: Kit = { suit: hex(team.base), trim: hex(team.accent), helmet: hex(team.base) };
+    const band = j.car.stint ? BANDS[j.car.stint.compound] : BANDS.soft;
+    // Each wheel: the gunner kneels at the hub, one man takes the old wheel away, one brings the new one.
     for (const axle of [-AXLE, AXLE]) for (const side of [-1, 1]) {
-      const fz = -side;
-      this.person(axle, side * (2.55 - reach * 1.35), 0, fz, 0.35 + reach * 0.3, 0.2 + reach * 0.25 + buzz, 0x168ba3, true);
-      const cx = axle + 0.72, cz = side * (3.1 - reach * 0.7);
-      this.person(cx, cz, 0, fz, 0.2, 0.25 + reach * 0.15, 0x145b80, false);
-      // The tyre in the carrier's hands: the old one coming off, then the new one going on.
-      const away = p < 0.45 ? off : 1 - on;
-      const z = HUB_Z + (HAND_Z - HUB_Z) * away + (p < 0.1 || p > 0.8 ? 0 : 0);
-      if (p < 0.8 || !j.working) this.part(this.wheels, this.nw++, cx - 0.3 * (1 - away), 0.39, side * (p < 0.1 || !j.working ? HAND_Z + 0.5 : z), 1, 1, 1.6, 0x181a1b);
+      const inward = -side;
+      const gz = side * (2.35 - reach * 0.85);
+      const hands = this.person(axle + 0.08, gz, 0, inward, 0.3 + reach * 0.45, 0.15 + reach * 0.3 + buzz, kit, 0.45, 0.72 - reach * 0.33);
+      // Wheel gun and its air hose back to the gantry.
+      this.block(hands.x, hands.y, hands.z + inward * 0.06, 0.12, 0.13, 0.26, 0x2b2f36);
+      this.block(hands.x, hands.y, hands.z + inward * 0.25, 0.07, 0.07, 0.14, 0xc9ced6);
+      this.block(hands.x, hands.y - 0.11, hands.z - inward * 0.04, 0.06, 0.14, 0.07, 0x101215);
+      // Old wheel: waits at the hub, then is carried out and back.
+      const oldZ = side * (1.55 + off * 0.95), oldX = axle + 0.62;
+      this.person(oldX + 0.06, side * (2.3 + off * 0.75 - reach * 0.3), 0, inward, 0.1 + reach * 0.3, 0.2 + reach * 0.2, kit, 0.42, 0.62);
+      if (j.working && p >= 0.1 && p < 0.8) this.tyre(oldX - 0.3 * (1 - off), 0.42, oldZ, band);
+      // New wheel: carried in, fitted, and the carrier steps back.
+      const newZ = side * (2.55 - on * 1.05), newX = axle - 0.62;
+      this.person(newX - 0.06, side * (3.0 - on * 0.6), 0, inward, 0.15 + reach * 0.25, 0.2 + reach * 0.2, kit, 0.45, 0.62);
+      if (!j.working || p < 0.8) this.tyre(newX + 0.3 * on, 0.42, newZ, band);
     }
+    // Two steadiers hold the car at the sidepods.
+    for (const side of [-1, 1]) this.person(0.1, side * (2.2 - reach * 0.95), 0, -side, 0.25 + reach * 0.3, 0.2 + reach * 0.25, kit, 0.45, 0.75);
     // Jack men at the nose and the tail pump the jack, crouched over the handle.
     const pump = (p < 0.1 || p > 0.8) && j.working ? Math.sin(p * 90) * 0.12 : 0;
     const jack = j.working ? jackUp(p) : 0;
     for (const end of [-1, 1]) {
-      const x = end * (3.05 - reach * 0.35);
-      this.person(x, 0, -end, 0, 0.45 + pump, 0.3, 0x145b80, false);
-      this.block(end * 2.7, 0.18 + jack * JACK_LIFT, 0, 0.6, 0.3, 0.9, 0xf4bb36);
-      this.block(end * 3.35, 0.55, 0, 0.9, 0.05, 0.05, 0x20262b, 0, 0);
+      this.person(end * (3.65 - reach * 0.35), 0, -end, 0, 0.3 + pump * 0.5, 0.3 + pump, kit, 0.5, 0.68);
+      this.block(end * 2.72, 0.13 + jack * JACK_LIFT, 0, 0.45, 0.1, 0.85, 0xf4bb36);
+      this.block(end * 2.98, 0.34 + jack * JACK_LIFT * 0.5, 0, 0.55, 0.07, 0.09, 0x2b2f36);
+      this.block(end * 3.18, 0.66, 0, 0.06, 0.06, 0.5, 0x101215);
+      this.block(end * 3.18, 0.45, 0, 0.05, 0.42, 0.05, 0x2b2f36);
     }
     // Front wing man adjusts the wing in the middle of the stop.
-    const wing = j.working && p > 0.3 && p < 0.7 ? Math.sin(p * 40) * 0.1 : 0;
-    this.person(3.0, 1.15, -1, 0, 0.5, 0.25 + wing, 0x168ba3, false);
-    // Lollipop man: sign up while the car is held, lowered at the release.
-    const lx = 4.9 - reach * 0.4;
-    this.person(lx, 0, -1, 0, 0, 0, 0x145b80, false);
-    const up = j.sign === 'up' ? 1 : 0, signY = 0.55 + up * 1.35;
-    this.block(lx - 0.35, 0.95 + up * 0.5, 0.1, 0.05, 1.9 - (1 - up) * 0.7, 0.05, 0x20262b);
-    this.block(lx - 0.35, signY + 0.45, 0.1, 0.04, 0.5, 0.5, up ? 0xd02a2a : 0x2fbf5f);
+    const wing = j.working && p > 0.3 && p < 0.7 ? Math.sin(p * 40) * 0.08 : 0;
+    this.person(2.95, 1.45, -0.5, -0.87, 0.55, 0.25 + wing, kit, 0.45, 0.45);
+    // Overhead gantry: a team-colour boom over the box, red while the car is held, green at the release.
+    const held = j.sign === 'up';
+    this.block(4.2, 1.35, 3.0, 0.14, 2.7, 0.14, 0x23262d);
+    this.block(4.2, 2.72, 1.3, 0.2, 0.14, 3.5, 0x23262d);
+    this.block(0.9, 2.72, 2.95, 6.8, 0.1, 0.12, kit.suit);
+    this.block(4.2, 2.45, -0.1, 0.16, 0.4, 0.72, 0x14161b);
+    for (const z of [-0.25, 0.08]) this.ball(this.a.set(4.11, 2.45, z), 0.04, 0.1, 0.1, held ? 0xff2a2a : 0x2dff6a);
   }
+}
+
+interface Kit { suit: number; trim: number; helmet: number }
+
+/** Tyre wall colour by compound. */
+const BANDS = { soft: 0xe8362f, medium: 0xf5c518, hard: 0xf2f2f2, intermediate: 0x30ca67, wet: 0x3489ed } as const;
+
+/** Waist to shoulders, from the hips at the origin: flattened front to back, wide at the chest. */
+function torsoGeometry(): THREE.BufferGeometry {
+  const profile = [[0, 0], [0.155, 0.02], [0.15, 0.14], [0.175, 0.27], [0.215, 0.39], [0.21, 0.46], [0.14, 0.53], [0, 0.55]].map(([r, y]) => new THREE.Vector2(r, y));
+  return new THREE.LatheGeometry(profile, 18).scale(1.08, 1, 0.68);
 }

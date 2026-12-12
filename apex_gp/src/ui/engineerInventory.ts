@@ -8,7 +8,7 @@ import type { Compound } from '../sim/race/stint';
  * Everything the engineer can say, enumerated, so it can be recorded (tools/voice/generate.py) and so a test can prove the
  * recordings cover every line. Not part of the game: nothing imports it.
  */
-const COMPOUNDS: Compound[] = ['soft', 'hard', 'intermediate', 'wet'];
+const COMPOUNDS: Compound[] = ['soft', 'medium', 'hard', 'intermediate', 'wet'];
 const FLAGS: Flag[] = ['yellow', 'vsc', 'safety', 'restart', 'green'];
 
 /** Every line the catalogue can produce, with the changing parts marked. Rotating phrasings are all visited. */
@@ -48,7 +48,7 @@ export function slotVocabulary(): string[] {
   for (let n = 0; n <= 25; n++) nums.push(...word(n).split(' '));
   return [...new Set([
     ...nums, 'thirty', 'forty', 'fifty', 'point',
-    ...COMPOUNDS.map((c) => (c === 'soft' ? 'softs' : c === 'hard' ? 'hards' : c === 'intermediate' ? 'intermediates' : 'wets')),
+    ...COMPOUNDS.map((c) => (c === 'soft' ? 'softs' : c === 'medium' ? 'mediums' : c === 'hard' ? 'hards' : c === 'intermediate' ? 'intermediates' : 'wets')),
     ...DRIVERS.map((d) => surname(d.name)), 'a car', ...PENALTY_REASONS,
   ].map(clipKey))];
 }

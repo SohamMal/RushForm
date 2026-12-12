@@ -57,7 +57,7 @@ describe('the engineer\'s recordings', () => {
 
   it('any lap number, gap and tyre combination can be said from the same clips', () => {
     resetLines();
-    for (let lap = 1; lap <= 20; lap++) for (const c of ['soft', 'hard', 'intermediate', 'wet'] as const) {
+    for (let lap = 1; lap <= 20; lap++) for (const c of ['soft', 'medium', 'hard', 'intermediate', 'wet'] as const) {
       expect(compose(lines.boxConfirm(lap, c), (k) => keys.has(k))).not.toBeNull();
       expect(compose(strategyLines.tyresHalf(lap, c), (k) => keys.has(k))).not.toBeNull();
     }

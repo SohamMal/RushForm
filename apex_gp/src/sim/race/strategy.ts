@@ -1,5 +1,5 @@
 import { Rng } from '../math/rng';
-import { SERVICE_TIME, alternate, type Compound, type Slick } from './stint';
+import { SERVICE_TIME, SLICKS, SLICK_GRIP, SLICK_LIFE, alternate, type Compound, type Slick } from './stint';
 import type { Race, RaceCar } from './race';
 
 /**
@@ -13,8 +13,8 @@ import type { Race, RaceCar } from './race';
 
 /** Share of a lap time lost per unit of grip lost (0.55: one percent of grip costs about half a percent of lap time). */
 const LAP_PER_GRIP = 0.55;
-const wearPerLap = (c: Slick, laps: number) => 1 / (laps * (c === 'soft' ? 0.49 : 0.88));
-const fresh = (c: Slick) => c === 'soft' ? 1.07 : 1;
+const wearPerLap = (c: Slick, laps: number) => 1 / (laps * SLICK_LIFE[c]);
+const fresh = (c: Slick) => SLICK_GRIP[c];
 const gripAt = (c: Slick, wear: number) => fresh(c) - 0.19 * Math.min(1, wear) ** 2;
 
 /** Seconds a stop costs: the lane at the limiter instead of racing speed, the stand-still and braking in and out. */
@@ -122,9 +122,12 @@ export function tyreAdvice(current: Compound, wear: number, lapsLeft: number, ra
   // The faster slick of those that reach the flag (which is faster does not depend on the lap time, so any base lap
   // will do). If neither does, the one that lasts longer: a fast tyre that is gone before the end is no answer.
   const lasts = (c: Slick) => wearPerLap(c, raceLaps) * n <= WORN_OUT;
-  const best: Slick = !lasts('soft') ? 'hard' : !lasts('hard') || stintLoss('soft', 0, n, raceLaps, 90) <= stintLoss('hard', 0, n, raceLaps, 90) ? 'soft' : 'hard';
-  const slick = current === 'soft' || current === 'hard';
-  return { best, canStay: slick && wear + wearPerLap(current, raceLaps) * n <= WORN_OUT };
+  const lasting = SLICKS.filter(lasts);
+  const best: Slick = lasting.length
+    ? lasting.reduce((a, b) => stintLoss(b, 0, n, raceLaps, 90) < stintLoss(a, 0, n, raceLaps, 90) ? b : a)
+    : 'hard';
+  const slick = current === 'soft' || current === 'medium' || current === 'hard';
+  return { best, canStay: slick && wear + wearPerLap(current as Slick, raceLaps) * n <= WORN_OUT };
 }
 
 /** Live strategy decisions for the AI field. Run once per plan step. */

@@ -1,10 +1,11 @@
-import { drillResult, stewardReport } from './ui/stewardReport';
+import { stewardReport } from './ui/stewardReport';
 import { SafetyCar } from './render/safetyCar';
 import { IncidentView } from './render/incidentView';
 
 import { Rain } from './render/rain';
 import { PitCrew } from './render/pitCrew';
 import { PitRadio } from './ui/pitRadio';
+import { tyreCardsHtml } from './ui/tyreCards';
 import { StewardPopup } from './ui/stewardPopup';
 import { ClipLibrary, ClipPlayer } from './audio/engineerClips';
 import { EngineerVoice } from './audio/radioVoice';
@@ -285,10 +286,13 @@ async function boot(): Promise<void> {
   const LOD_DIST = lodOverride?.length === 2 && lodOverride.every(Number.isFinite) ? lodOverride : [22, 70];
   const hideAiViews = () => { for (const v of aiViews.values()) v.root.visible = false; };
 
+  const retireButton = pausedEl.querySelector<HTMLButtonElement>('button[data-pause="retire"]')!;
   const setPaused = (requested: boolean) => {
     paused = requested || rig.contextLost;
     audio.setPaused(paused || blocked());
     pausedEl.classList.toggle('show', paused && !menu.visible && !blocked());
+    retireButton.hidden = mode !== 'qualifying' && mode !== 'race';
+    retireButton.textContent = 'Retire from session'; // drops an unconfirmed first click
   };
   // The browser can take the GPU context away (driver reset, memory pressure): pause until it is back.
   rig.onContextLost = () => {
@@ -352,8 +356,6 @@ async function boot(): Promise<void> {
   // The recorded engineer: loads in the background; until it is there (or if it is missing) the browser's voice is used.
   const clipsLoaded = clipLibrary.load();
   const stewardPopup = new StewardPopup();
-  let controlDrill = false;
-  let showers = false;
   let slick: Slick | undefined;
   const startRace = (w: WeekendSettings, order: number[]) => {
     setLobbyVisible(false);
@@ -363,12 +365,14 @@ async function boot(): Promise<void> {
     const drivers = weekendDrivers(w.opponents);
     lastOrder = order;
     resetLines();
-    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties }, sim);
+    race = new Race({ startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: 'normal', penalties: w.penalties }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
     race.onEvent = (e) => {
       if (!race) return;
+      // After retiring the result is settled at once: no radio, popups or flashes.
+      if (race.player.retired && e.type !== 'complete') return;
       if (e.type === 'control') { if (!e.car || e.car.isPlayer) radio.say(e.text, e.priority ?? 'urgent'); }
       else if (e.type === 'callout') {
         if (e.call === 'trackLimits') { if (e.car.isPlayer) radio.say(engineerLines.trackLimits(e.left ?? 0), 'urgent'); }
@@ -405,7 +409,7 @@ async function boot(): Promise<void> {
       { label: 'Main menu', key: 'Escape', fn: showMenu },
       { label: 'Restart race', key: 'KeyR', fn: () => { if (weekend && scoredRace !== r) startRace(weekend, lastOrder); } },
     ];
-    const report = () => drillResult(r) + raceTable(r.classification(), r.config.laps) + stewardReport(r);
+    const report = () => raceTable(r.classification(), r.config.laps) + stewardReport(r);
     const display = () => {
       const finalActions = champRound && r.phase === 'complete' ? [actions[0],
         { label: 'Championship standings →', key: 'Enter', fn: () => finishChampionshipRound(r) }] : actions;
@@ -419,6 +423,22 @@ async function boot(): Promise<void> {
       setTimeout(tick, 500);
     };
     setTimeout(tick, 500);
+  };
+
+  const retireFromSession = () => {
+    if (mode === 'qualifying') { setPaused(false); endQualifying(); return; }
+    if (mode !== 'race' || !race || !weekend || race.player.finished) return;
+    const r = race, w = weekend;
+    r.retirePlayer();
+    r.estimateResult(); // the rest of the field is classified at once
+    raceHud.hideAll();
+    stewardPopup.clear();
+    modal.show('RETIRED (DNF) · RACE RESULT', raceTable(r.classification(), r.config.laps) + stewardReport(r), [
+      { label: 'Main menu', key: 'Escape', fn: showMenu },
+      champRound ? { label: 'Championship standings →', key: 'Enter', fn: () => finishChampionshipRound(r) }
+        : { label: 'Restart race', key: 'KeyR', fn: () => startRace(w, lastOrder) },
+    ]);
+    setPaused(false);
   };
 
   const startQualifying = (w: WeekendSettings) => {
@@ -496,34 +516,22 @@ async function boot(): Promise<void> {
   };
 
   const startWeekend = (w: WeekendSettings, inChampionship = false) => {
-    showers = false;
-    controlDrill = false;
     slick = undefined;
-    if (trackId === 'monza' && !inChampionship) {
-      champRound = false;
-      weekend = { ...w };
-      seed = (Date.now() % 100000) + 1;
-      mainMenu.setVisible(false);
-      const launch = (choice: Slick) => {
-        slick = choice;
-        if (w.grid === 'qualifying') startQualifying(w);
-        else startRace(w, gridOrder(w.grid, weekendDrivers(w.opponents), w.difficulty, seed));
-      };
-      modal.show('Parco Reale · Race strategy', '<p>Choose your opening slick. Soft tyres give more initial grip and wear faster. Choose Race control drill to practise a VSC and a safety-car restart. Finish the full distance without penalties to save a personal best. Rain arriving starts dry and develops into heavy rain. Green intermediates suit a damp track, blue wets suit standing water. On your box lap, brake early and steer through the opening on the right. Stop inside the marked crew box, then drive out on release.</p>', [
-        { label: 'Back', key: 'Escape', fn: showMenu },
-        { label: 'Race control drill', fn: () => { controlDrill = true; seed = 7461; launch('hard'); } },
-        { label: 'Rain arriving', fn: () => { showers = true; launch('soft'); } },
-        { label: 'Soft → Hard', fn: () => launch('soft') },
-        { label: 'Hard → Soft', fn: () => launch('hard') },
-      ]);
-      return;
-    }
     champRound = inChampionship;
-    if (champRound && trackId === 'monza') slick = 'hard';
     weekend = { ...w };
     seed = (Date.now() % 100000) + 1;
-    if (w.grid === 'qualifying') startQualifying(weekend);
-    else startRace(weekend, gridOrder(w.grid, weekendDrivers(w.opponents), w.difficulty, seed));
+    const launch = () => {
+      if (w.grid === 'qualifying') startQualifying({ ...w });
+      else startRace({ ...w }, gridOrder(w.grid, weekendDrivers(w.opponents), w.difficulty, seed));
+    };
+    if (trackId !== 'monza') { launch(); return; } // only Parco Reale has a pit lane, so tyres to choose
+    mainMenu.setVisible(false);
+    modal.show('Choose your tyres', tyreCardsHtml(), [{ label: 'Back', key: 'Escape', fn: showMenu }]);
+    modal.el.querySelectorAll<HTMLButtonElement>('button[data-tyre]').forEach((card) => card.addEventListener('click', () => {
+      slick = card.dataset.tyre as Slick;
+      launch();
+    }));
+    modal.el.querySelector<HTMLButtonElement>('button[data-tyre="medium"]')?.focus();
   };
   mainMenu.onGrandPrix = (w) => startWeekend(w);
   mainMenu.onTrack = (id, then) => switchTrack(id, then);
@@ -557,6 +565,11 @@ async function boot(): Promise<void> {
     const act = b.dataset.pause;
     if (act === 'resume') setPaused(false);
     else if (act === 'menu') showMenu();
+    else if (act === 'retire') {
+      // Two clicks, so a session is not thrown away by accident.
+      if (retireButton.textContent === 'Confirm: retire (DNF)') retireFromSession();
+      else retireButton.textContent = 'Confirm: retire (DNF)';
+    }
     else if (act === 'guide') openGuide();
     else if (act === 'phone') showPhonePanel();
     else if (act === 'restart') {

@@ -12,7 +12,7 @@ const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'e
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty'];
 /** A whole number spoken: 7 is "seven", 23 is "twenty three". */
 export const word = (n: number): string => n < 20 ? WORDS[n] ?? String(n) : n < 70 ? TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + WORDS[n % 10] : '') : String(n);
-export const tyres = (c: Compound): string => c === 'soft' ? 'softs' : c === 'hard' ? 'hards' : c === 'intermediate' ? 'intermediates' : 'wets';
+export const tyres = (c: Compound): string => c === 'soft' ? 'softs' : c === 'medium' ? 'mediums' : c === 'hard' ? 'hards' : c === 'intermediate' ? 'intermediates' : 'wets';
 
 /**
  * Written lines mark the parts that change from one call to the next in braces: `Box on lap {five} for {hards}`. The

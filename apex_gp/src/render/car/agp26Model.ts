@@ -35,7 +35,7 @@ export function exhaustOutlet(p: VehicleParams): { x: number; y: number } {
 /** Driver's eye point for the cockpit camera: inside the helmet, just behind the visor. */
 export function driverEye(p: VehicleParams): { x: number; y: number } {
   const h = helmetCentre(p);
-  return { x: h.x + 0.04, y: h.y + 0.03 };
+  return { x: h.x + 0.03, y: h.y + 0.065 };
 }
 
 export function buildAgp26(p: VehicleParams, m: CarMaterials): CarModel {
@@ -61,8 +61,9 @@ export function buildAgp26(p: VehicleParams, m: CarMaterials): CarModel {
     S(F + 0.2, 0.115, 0.46, 0.17, 0.13, 0.14),
     S(F - 0.3, 0.1, 0.58, 0.24, 0.17, 0.19),
     S(F - 0.8, 0.08, 0.66, 0.33, 0.23, 0.25),
-    S(F - 1.3, 0.07, 0.67, 0.4, 0.27, 0.28),
-    S(F - 1.8, 0.07, 0.67, 0.42, 0.28, 0.28),
+    S(F - 1.1, 0.07, 0.665, 0.37, 0.25, 0.27),
+    S(F - 1.25, 0.07, 0.57, 0.4, 0.27, 0.28),
+    S(F - 1.8, 0.07, 0.56, 0.42, 0.28, 0.28),
     S(F - 2.1, 0.07, 0.74, 0.4, 0.22, 0.28),
     S(F - 2.5, 0.08, 0.77, 0.34, 0.16, 0.25),
     S(F - 3.0, 0.09, 0.67, 0.27, 0.12, 0.21),
@@ -84,13 +85,24 @@ export function buildAgp26(p: VehicleParams, m: CarMaterials): CarModel {
   const tcam = add(new THREE.BoxGeometry(0.1, 0.03, 0.09), m.black, 't_cam');
   tcam.position.set(-0.05, 1.005, 0);
 
-  // Cockpit opening, driver.
+  // Cockpit opening: dark floor, a raised rim each side, and the driver's shoulders.
   add(loft([
-    { x: F - 1.0, yb: 0.6, yt: 0.676, wm: 0.15, wt: 0.13, wb: 0.13, e: 3 },
-    { x: F - 1.2, yb: 0.6, yt: 0.678, wm: 0.25, wt: 0.24, wb: 0.24, e: 3 },
-    { x: F - 1.85, yb: 0.6, yt: 0.678, wm: 0.27, wt: 0.26, wb: 0.26, e: 3 },
-    { x: F - 2.05, yb: 0.6, yt: 0.71, wm: 0.2, wt: 0.19, wb: 0.19, e: 3 },
+    { x: F - 1.14, yb: 0.55, yt: 0.645, wm: 0.17, wt: 0.15, wb: 0.15, e: 3 },
+    { x: F - 1.25, yb: 0.52, yt: 0.575, wm: 0.23, wt: 0.22, wb: 0.22, e: 4 },
+    { x: F - 1.85, yb: 0.52, yt: 0.565, wm: 0.26, wt: 0.25, wb: 0.25, e: 4 },
+    { x: F - 2.05, yb: 0.55, yt: 0.7, wm: 0.2, wt: 0.19, wb: 0.19, e: 3 },
   ], { ring: 48, stations: 30 }), m.black, 'cockpit', false);
+  both(loft([
+    { x: F - 1.05, yb: 0.55, yt: 0.66, wm: 0.035, wt: 0.025, wb: 0.04, cz: 0.2, e: 3 },
+    { x: F - 1.35, yb: 0.52, yt: 0.69, wm: 0.055, wt: 0.04, wb: 0.06, cz: 0.28, e: 3 },
+    { x: F - 1.8, yb: 0.52, yt: 0.7, wm: 0.06, wt: 0.04, wb: 0.07, cz: 0.3, e: 3 },
+    { x: F - 2.1, yb: 0.55, yt: 0.72, wm: 0.05, wt: 0.03, wb: 0.06, cz: 0.24, e: 3 },
+  ], { ...uv, ring: 32, stations: 30 }), m.body, 'cockpit_rim');
+  add(loft([
+    { x: F - 1.66, yb: 0.54, yt: 0.6, wm: 0.1, wt: 0.08, wb: 0.1, e: 2.4 },
+    { x: F - 1.76, yb: 0.54, yt: 0.665, wm: 0.22, wt: 0.14, wb: 0.18, e: 2.4 },
+    { x: F - 1.9, yb: 0.54, yt: 0.65, wm: 0.2, wt: 0.12, wb: 0.18, e: 2.4 },
+  ], { ring: 32, stations: 16 }), m.paint, 'driver_shoulders');
   const helmet = add(new THREE.SphereGeometry(0.125, 32, 24), m.helmet, 'helmet');
   const hc = helmetCentre(p);
   helmet.position.set(hc.x, hc.y, 0);

@@ -1,5 +1,10 @@
-export type Slick = 'soft' | 'hard';
+export type Slick = 'soft' | 'medium' | 'hard';
 export type Compound = Slick | 'intermediate' | 'wet';
+export const SLICKS: readonly Slick[] = ['soft', 'medium', 'hard'];
+/** Share of the race distance after which a new set is completely worn, and the grip of a new set. */
+export const SLICK_LIFE: Record<Slick, number> = { soft: 0.49, medium: 0.68, hard: 0.88 };
+export const SLICK_GRIP: Record<Slick, number> = { soft: 1.07, medium: 1.035, hard: 1 };
+/** The compound a one-stop switches to by default. */
 export const alternate = (slick: Compound): Slick => slick === 'soft' ? 'hard' : 'soft';
 import type { Simulation } from '../world';
 import type { DriverCommand } from '../commands';
@@ -80,10 +85,10 @@ export class Stint {
   }
   drive(sim: Simulation, distance: number) {
     this.wear = Math.min(1, this.wear + Math.abs(distance) / sim.track.length /
-      (this.laps * (this.compound === 'soft' ? 0.49 : 0.88)));
+      (this.laps * (this.compound === 'soft' || this.compound === 'medium' ? SLICK_LIFE[this.compound] : SLICK_LIFE.hard)));
     const fresh = this.compound === 'intermediate' ? 0.96 - 0.19 * this.water :
       this.compound === 'wet' ? 0.83 - 0.025 * this.water :
-      (this.compound === 'soft' ? 1.07 : 1) - 0.55 * this.water;
+      SLICK_GRIP[this.compound] - 0.55 * this.water;
     sim.vehicle.slickGrip = fresh - 0.19 * this.wear ** 2;
     for (const wheel of sim.vehicle.wheels) wheel.wear = this.wear;
   }

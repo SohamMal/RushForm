@@ -297,6 +297,7 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .tyre-card { position:fixed; z-index:8; right:22px; top:212px; display:grid; grid-template-columns:auto auto; gap:6px 12px; align-items:center; padding:9px 12px; background:var(--panel); border:1px solid var(--line); border-radius:4px; }
 .tyre-card[hidden] { display:none; }
 .tyre-icon { width:46px; height:46px; border-radius:50%; background:radial-gradient(circle, #9aa4ac 0 15%, #2a3138 17% 38%, var(--tyre, #e8323c) 40% 52%, #111418 54% 100%); box-shadow:0 0 0 1px #0008; }
+.tyre-card[data-compound="medium"] { --tyre:#f5c518; }
 .tyre-card[data-compound="hard"] { --tyre:#f2f2f2; }
 .tyre-card[data-compound="intermediate"] { --tyre:#39c46a; }
 .tyre-card[data-compound="wet"] { --tyre:#2f7fe0; }
@@ -312,3 +313,15 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .penalty-serving { position:fixed; z-index:11; left:50%; top:108px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 22px 10px; background:#101821f2; border-top:3px solid #ff6a5f; border-radius:4px; font:800 13px/1.2 Consolas,monospace; letter-spacing:2px; color:#fff; pointer-events:none; white-space:nowrap; }
 .penalty-serving strong { font-size:30px; color:#ffb0a9; font-variant-numeric:tabular-nums; }
 .penalty-serving[hidden] { display:none; }
+
+.tyre-picks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:12px 0 4px; }
+.tyre-pick { display:flex; flex-direction:column; align-items:center; gap:6px; padding:16px 10px; color:#fafafa; background:#141922; border:2px solid #ffffff22; border-radius:10px; cursor:pointer; font:13px/1.4 system-ui,sans-serif; transition:transform .12s, border-color .12s; }
+.tyre-pick:hover, .tyre-pick:focus-visible { border-color:var(--tyre); transform:translateY(-4px); outline:none; }
+.tyre-pick svg { width:min(130px,100%); height:auto; }
+.tyre-pick strong { font:italic 900 24px system-ui,sans-serif; text-transform:uppercase; color:var(--tyre); }
+.tyre-meter { display:flex; align-items:center; gap:3px; }
+.tyre-meter em { width:34px; font-style:normal; font-size:10px; text-transform:uppercase; color:#9aa4b2; text-align:left; }
+.tyre-meter i { width:13px; height:6px; background:#ffffff1f; }
+.tyre-meter i.on { background:var(--tyre); }
+.tyre-pick small { color:#9aa4b2; text-align:center; }
+@media (max-width:560px) { .tyre-picks { gap:6px; } .tyre-pick { padding:10px 4px; } .tyre-pick small { display:none; } }

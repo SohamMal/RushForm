@@ -116,7 +116,7 @@ export class CameraRig {
       cam.position.set(s.x + c * ex, ez, -(s.y + sn * ex));
       // three cameras look down -Z: yaw - PI/2 aligns the view with car +X; then pitch (nose down
       // = look down) about camera X, then roll (left side up = right side down) about camera Z.
-      cam.rotation.set(-s.pitch - 0.03 + A * 0.012 * n1, s.yaw - Math.PI / 2 + A * 0.005 * n2, -s.roll + A * 0.008 * n2, 'YXZ');
+      cam.rotation.set(-s.pitch - 0.14 + A * 0.012 * n1, s.yaw - Math.PI / 2 + A * 0.005 * n2, -s.roll + A * 0.008 * n2, 'YXZ');
       cam.position.y += A * 0.008 * n2;
     } else {
       cam.fov = 30;
