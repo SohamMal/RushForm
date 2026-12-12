@@ -173,13 +173,13 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
   .mm-track-layout { grid-template-columns: 1fr; }
 }
 
-.lap-timing:not([hidden]) { position:fixed; top:max(8px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:grid; grid-template-columns:repeat(5,auto); gap:3px 12px; align-items:center; padding:5px 10px; font-variant-numeric:tabular-nums; pointer-events:none; }
+.lap-timing:not([hidden]) { position:fixed; top:116px; right:22px; display:grid; grid-template-columns:repeat(5,auto); gap:3px 12px; align-items:center; padding:5px 10px; font-variant-numeric:tabular-nums; pointer-events:none; }
 .lap-timing .row { display:flex; flex-direction:column; align-items:flex-start; margin:0; font-size:10px; }
 .lap-timing .row strong { font:700 13px Consolas,monospace; }
 .lap-timing .sectors { grid-column:2/-1; grid-row:2; margin:0; padding:0; }
 #rear-view { grid-column:1; grid-row:2; pointer-events:auto; touch-action:none; user-select:none; color:inherit; background:#253239; border:1px solid #627077; border-radius:4px; padding:5px 8px; }
 #rear-view.active { color:#121800; background:#d7ff3f; }
-.mobile-drive .lap-timing:not([hidden]) { top:max(56px,calc(env(safe-area-inset-top) + 50px)); gap:2px 8px; }
+.mobile-drive .lap-timing:not([hidden]) { right:auto; left:50%; transform:translateX(-50%); top:max(56px,calc(env(safe-area-inset-top) + 50px)); gap:2px 8px; }
 .mobile-drive .lap-timing .sectors,.mobile-drive .lap-timing .row:has(#hud-delta) { display:none; }
 .mobile-drive #rear-view { grid-column:auto; grid-row:1; min-height:44px; }
 
@@ -274,3 +274,53 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 /* Long circuit lists (career calendar): scroll the list, keep the detail in view. */
 .mm-track-list { max-height: 62vh; overflow-y: auto; padding-right: 4px; }
 .mm-track-card { padding: 8px 12px; }
+
+/* Steward notices (broadcast style) */
+.steward-popup { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -140%); display: flex; min-width: 340px; max-width: min(560px, 92vw); background: #0b1117f2; border-radius: 4px; overflow: hidden; box-shadow: 0 8px 28px #000a; opacity: 0; transition: transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; pointer-events: none; z-index: 12; font-family: system-ui, sans-serif; }
+.steward-popup.show { transform: translate(-50%, 0); opacity: 1; }
+.steward-popup .sp-tag { display: flex; align-items: center; justify-content: center; min-width: 64px; padding: 0 10px; font: italic 800 22px Consolas, monospace; letter-spacing: 1px; color: #fff; text-shadow: 0 1px 3px #0008; }
+.steward-popup .sp-body { padding: 8px 14px 9px; border-left: 3px solid #fff3; flex: 1; }
+.steward-popup .sp-top { display: flex; justify-content: space-between; gap: 18px; font: 700 11px/1.2 system-ui; letter-spacing: 1.5px; color: #aab4be; }
+.steward-popup .sp-top b { color: #ffd23f; }
+.steward-popup.investigation .sp-top b { color: #f2a33a; }
+.steward-popup.warning .sp-top b { color: #ffe36e; }
+.steward-popup.noaction .sp-top b, .steward-popup.served .sp-top b { color: #7fd69a; }
+.steward-popup .sp-head { margin-top: 3px; font: italic 800 25px/1.1 Consolas, monospace; color: #fff; }
+.steward-popup.penalty .sp-head { color: #ff5a4f; }
+.steward-popup .sp-detail { margin-top: 2px; font: 13px/1.3 system-ui; color: #d6dde4; }
+.steward-popup.me { box-shadow: 0 0 0 2px #d7ff3f, 0 8px 28px #000a; }
+
+/* Live penalties in the tower */
+.tower .pen { margin-left: 5px; font-size: 11px; color: #ff6a5f; letter-spacing: .5px; }
+.tower .tr.me .pen { color: #a3120a; }
+.tower .tr.inv .p { color: #f2a33a; }
+
+/* Pit and tyre options: out of the way until asked for (B or the PIT button) */
+.pit-btn { position: fixed; z-index: 8; right: 12px; top: 32%; padding: 6px 12px; font: 800 12px/1 Consolas, monospace; letter-spacing: 1.5px; color: #f2c64e; background: #101821d9; border: 1px solid #f2c64e88; border-radius: 3px; cursor: pointer; }
+.pit-btn:hover { background: #1b2733; }
+.pit-radio { top: calc(32% + 36px); }
+.pit-radio .pit-title { font: 800 11px/1 system-ui; letter-spacing: 1.5px; color: #f2c64e; text-transform: uppercase; margin-bottom: 4px; }
+.radio-toast { position: fixed; z-index: 8; left: 22px; bottom: 26px; max-width: min(420px, 60vw); padding: 7px 12px; background: #101821ef; border-left: 3px solid #f2c64e; color: #fff; font: 13px/1.4 system-ui; opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; pointer-events: none; }
+.radio-toast.show { opacity: 1; transform: none; }
+.rc-strip { position: fixed; z-index: 8; left: 50%; top: 66px; transform: translateX(-50%); padding: 5px 14px; background: #f2c64ee6; color: #0b1117; font: 800 13px/1.3 Consolas, monospace; letter-spacing: 1px; border-radius: 2px; pointer-events: none; text-transform: none; white-space: nowrap; }
+.rc-strip[hidden], .pit-btn[hidden], .pit-radio[hidden] { display: none; }
+
+/* Tyre on the car, below the lap timer */
+.tyre-card { position:fixed; z-index:8; right:22px; top:212px; display:grid; grid-template-columns:auto auto; gap:6px 12px; align-items:center; padding:9px 12px; background:var(--panel); border:1px solid var(--line); border-radius:4px; }
+.tyre-card[hidden] { display:none; }
+.tyre-icon { width:46px; height:46px; border-radius:50%; background:radial-gradient(circle, #9aa4ac 0 15%, #2a3138 17% 38%, var(--tyre, #e8323c) 40% 52%, #111418 54% 100%); box-shadow:0 0 0 1px #0008; }
+.tyre-card[data-compound="hard"] { --tyre:#f2f2f2; }
+.tyre-card[data-compound="intermediate"] { --tyre:#39c46a; }
+.tyre-card[data-compound="wet"] { --tyre:#2f7fe0; }
+.tyre-text { display:flex; flex-direction:column; min-width:92px; font-family:Consolas,monospace; }
+.tyre-text strong { font-size:14px; letter-spacing:1px; }
+.tyre-text span { font-size:13px; color:var(--muted); }
+.tyre-card.low .tyre-text span { color:#ff6a5f; font-weight:700; }
+.tyre-buttons { grid-column:1/-1; display:flex; gap:6px; }
+.tyre-buttons .pit-btn { position:static; }
+.pit-radio { top:310px; right:22px; }
+
+/* Serving a penalty: what and how long */
+.penalty-serving { position:fixed; z-index:11; left:50%; top:108px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 22px 10px; background:#101821f2; border-top:3px solid #ff6a5f; border-radius:4px; font:800 13px/1.2 Consolas,monospace; letter-spacing:2px; color:#fff; pointer-events:none; white-space:nowrap; }
+.penalty-serving strong { font-size:30px; color:#ffb0a9; font-variant-numeric:tabular-nums; }
+.penalty-serving[hidden] { display:none; }

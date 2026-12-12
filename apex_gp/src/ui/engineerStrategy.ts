@@ -1,7 +1,7 @@
 import type { Race } from '../sim/race/race';
 import { timeGap } from '../sim/race/strategy';
 import type { RadioPriority } from '../audio/radioVoice';
-import { strategyLines } from './engineerLines';
+import { strategyLines, surname } from './engineerLines';
 
 type Say = (text: string, priority?: RadioPriority) => void;
 
@@ -52,7 +52,7 @@ export class StrategyCalls {
       if (entering && !this.seen.get(o.index)) {
         const gap = timeGap(p, o, ahead);
         if (s.stops === 0 && onTrack && s.wear >= 0.3 && r.lapOf(p) < r.config.laps - 1 && r.control.flag === 'green' && gap < (ahead ? 5 : 3))
-          say(ahead ? strategyLines.rivalAhead(o.driver.code) : strategyLines.rivalBehind(o.driver.code));
+          say(ahead ? strategyLines.rivalAhead(surname(o.driver.name)) : strategyLines.rivalBehind(surname(o.driver.name)));
       }
       this.seen.set(o.index, entering);
     }

@@ -1,8 +1,13 @@
 import type { AudioEngine } from './audioEngine';
+import type { ClipPlayer, Playing } from './engineerClips';
 
 /**
- * The race engineer's voice: the best speech voice the browser offers, a priority queue so urgent
- * calls cut in and stale chatter is dropped, and team-radio effects around the speech.
+ * The race engineer's voice: recorded clips played through a radio-band filter when they are available, otherwise the
+ * best speech voice the browser offers; a priority queue so urgent calls cut in and stale chatter is dropped, and
+ * team-radio effects around the speech.
+ *
+ * Recorded clips (see engineerClips.ts) go through Web Audio, so they get the full radio treatment.
+ * The rest of this note is about the browser-speech fallback:
  *
  * The browser's speech synthesis cannot be routed through Web Audio, so the voice itself is not
  * filtered. The radio character comes from what surrounds it: a key-up squelch before the words, a
@@ -130,6 +135,8 @@ export interface VoiceOptions {
   synth?: Pick<SpeechSynthesis, 'speak' | 'cancel' | 'getVoices' | 'addEventListener'> | null;
   makeUtterance?: (text: string) => SpeechSynthesisUtterance;
   fx?: Pick<RadioFx, 'keyUp' | 'startBed' | 'stopBed'> | null;
+  /** The recorded voice; lines it cannot say fall back to speech synthesis. */
+  clips?: ClipPlayer | null;
   now?: () => number;
 }
 
@@ -138,6 +145,8 @@ export class EngineerVoice {
   private readonly makeUtterance: (text: string) => SpeechSynthesisUtterance;
   private readonly fx: VoiceOptions['fx'];
   private readonly now: () => number;
+  private readonly clips: ClipPlayer | null;
+  private playing: Playing | null = null;
   private queue: Line[] = [];
   private current: Line | null = null;
   private voice: SpeechSynthesisVoice | null = null;
@@ -151,6 +160,7 @@ export class EngineerVoice {
     this.makeUtterance = opts.makeUtterance ?? ((t) => new SpeechSynthesisUtterance(t));
     this.fx = 'fx' in opts ? opts.fx : new RadioFx(audio);
     this.now = opts.now ?? (() => performance.now());
+    this.clips = opts.clips ?? null;
     this.synth?.addEventListener?.('voiceschanged', () => { this.voice = null; });
   }
 
@@ -165,7 +175,7 @@ export class EngineerVoice {
 
   /** Put a line on the radio. Returns false when it was dropped (muted, repeated, or no speech). */
   say(text: string, priority: RadioPriority = 'normal'): boolean {
-    if (!this.synth || this.audio.settings.muted) return false;
+    if ((!this.synth && !this.clips) || this.audio.settings.muted) return false;
     const t = this.now();
     const last = this.recent.get(text);
     if (last !== undefined && t - last < REPEAT) return false;
@@ -205,6 +215,8 @@ export class EngineerVoice {
     this.current = null;
     this.clearTimers();
     this.synth?.cancel();
+    this.playing?.stop(); this.playing = null;
+    this.clips?.stopAll();
     if (line) this.fx?.stopBed();
     if (continueQueue) this.next();
   }
@@ -212,31 +224,51 @@ export class EngineerVoice {
   private clearTimers(): void { for (const t of this.timers) clearTimeout(t); this.timers = []; }
 
   private next(): void {
-    if (this.current || !this.synth) return;
+    if (this.current || (!this.synth && !this.clips)) return;
     const t = this.now();
     let line: Line | undefined;
     while ((line = this.queue.shift())) if (t - line.at <= STALE[line.priority]) break; else line = undefined;
     if (!line) return;
     this.current = line;
-    this.onLine?.(line.text);
-    const voice = this.voice ?? this.choose();
+    this.onLine?.(line.text.replace(/[{}]/g, ''));
     this.fx?.keyUp(); this.fx?.startBed();
-    const words = line.text.split(/\s+/).length;
-    this.timers.push(setTimeout(() => {
-      if (this.current !== line) return;
-      const u = this.makeUtterance(spoken(line!.text));
-      if (voice) { u.voice = voice; u.lang = voice.lang; }
-      u.rate = 1.08; u.pitch = 0.9; u.volume = 1;
-      u.onend = u.onerror = () => this.finish(line!);
-      this.synth!.speak(u);
-    }, LEAD));
+    const steps = this.clips?.ready ? this.clips.plan(line.text) : null;
+    if (steps && this.clips) {
+      const clips = this.clips;
+      this.timers.push(setTimeout(() => {
+        if (this.current !== line) return;
+        void clips.play(steps).then((handle) => {
+          if (this.current !== line) { handle?.stop(); return; }
+          if (!handle) { this.speakSynth(line!); return; } // the browser could not decode a clip
+          this.playing = handle;
+          this.timers.push(setTimeout(() => this.finish(line!), handle.duration * 1000 + 150));
+        });
+      }, LEAD));
+      // Decoding or playback that never completes must not stall the radio.
+      this.timers.push(setTimeout(() => this.finish(line!), LEAD + 15000));
+      return;
+    }
+    if (!this.synth) { this.finish(line); return; }
+    this.timers.push(setTimeout(() => { if (this.current === line) this.speakSynth(line); }, LEAD));
     // Some browsers never report the end of an utterance.
-    this.timers.push(setTimeout(() => this.finish(line!), LEAD + 2500 + words * 480));
+    this.timers.push(setTimeout(() => this.finish(line!), LEAD + 2500 + line.text.split(/\s+/).length * 480));
+  }
+
+  /** Say the line with the browser's speech synthesis. */
+  private speakSynth(line: Line): void {
+    if (!this.synth) { this.finish(line); return; }
+    const voice = this.voice ?? this.choose();
+    const u = this.makeUtterance(spoken(line.text));
+    if (voice) { u.voice = voice; u.lang = voice.lang; }
+    u.rate = 1.08; u.pitch = 0.9; u.volume = 1;
+    u.onend = u.onerror = () => this.finish(line);
+    this.synth.speak(u);
   }
 
   private finish(line: Line): void {
     if (this.current !== line) return;
     this.current = null;
+    this.playing = null;
     this.clearTimers();
     this.fx?.stopBed();
     this.timers.push(setTimeout(() => this.next(), GAP));
@@ -246,6 +278,7 @@ export class EngineerVoice {
 /** Make written text sound right when spoken. */
 export function spoken(text: string): string {
   return text
+    .replace(/[{}]/g, '')
     .replace(/Δ\s*\+?(-?[\d.]+)s?/g, 'delta $1 seconds')
     .replace(/\+(\d+)\s?s\b/g, 'plus $1 seconds')
     .replace(/(\d+)\s?km\/h/gi, '$1 kilometres per hour')

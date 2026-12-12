@@ -7,7 +7,7 @@ import { entrants, gridOrder } from '../src/sim/race/weekend';
 import { Rng } from '../src/sim/math/rng';
 import { bestStop, decide, pitLoss, planCar, type Situation } from '../src/sim/race/strategy';
 import { StrategyCalls } from '../src/ui/engineerStrategy';
-import { seconds, strategyLines, say3 } from '../src/ui/engineerLines';
+import { seconds, strategyLines, say3, plain } from '../src/ui/engineerLines';
 
 describe('planned stops', () => {
   it('a soft start stops earlier than a hard start, and the stop is always inside the race', () => {
@@ -146,9 +146,9 @@ describe('engineer strategy calls', () => {
     expect(seconds(0.8)).toBe('zero point eight');
     expect(seconds(2)).toBe('two');
     expect(say3('VAN')).toBe('V A N');
-    expect(strategyLines.gaps(1.2, Infinity)).toBe('Gap ahead one point two.');
-    expect(strategyLines.gaps(Infinity, 0.8)).toBe('Gap behind zero point eight.');
-    expect(strategyLines.gaps(1.2, 0.8)).toMatch(/ahead.*behind/);
+    expect(plain(strategyLines.gaps(1.2, Infinity))).toBe('Gap ahead one point two.');
+    expect(plain(strategyLines.gaps(Infinity, 0.8))).toBe('Gap behind zero point eight.');
+    expect(plain(strategyLines.gaps(1.2, 0.8))).toMatch(/ahead.*behind/);
   });
 
   it('calls tyre life once per stint, and a cheap stop once per caution', () => {

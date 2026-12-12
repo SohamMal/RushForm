@@ -379,7 +379,9 @@ export class RaceHud {
           gap = Number.isFinite(g) ? `+${Math.max(0, g).toFixed(1)}` : '';
         }
       }
-      const flag = c.inPit ? '<b>PIT</b>' : c.finished ? '<b class="chq">▚</b>' : '';
+      const owed = race.stewards.pending(c);
+      const pen = (c.timePenalty ? `<b class="pen">+${c.timePenalty}s</b>` : '') + (owed ? `<b class="pen">${owed.kind === 'drivethrough' ? 'DT' : 'SG'}</b>` : '');
+      const flag = (c.inPit ? '<b>PIT</b>' : c.finished ? '<b class="chq">▚</b>' : '') + pen;
       const fast = fl?.car === c ? '<b class="flp">◷</b>' : '';
       return `<div class="tr ${c.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><i style="background:${teamColour(c)};border-color:${teamAccent(c)}"></i><span class="c">${c.driver.code}</span>${flag}${fast}<span class="g">${gap}</span></div>`;
     });

@@ -132,7 +132,8 @@ export class RaceControl {
     if (r.phase !== 'racing') return;
     this.open.set(inc.id, inc);
     const major = inc.severity === 'major', local = !inc.blocksTrack && !inc.debris;
-    const what = inc.debris ? 'debris on track' : inc.blocksTrack ? 'car stopped on the track' : 'car stopped off the track';
+    const what = inc.cause === 'engine' ? 'engine failure' : inc.cause === 'puncture' ? 'puncture, debris on track'
+      : inc.debris ? 'debris on track' : inc.blocksTrack ? 'car stopped on the track' : 'car stopped off the track';
     this.notices.push({time:r.raceTime,text:c.driver.code + ' · ' + what + ' · Sector ' + (inc.sector + 1)});
     if (this.flag === 'green') {
       this.hazard = inc.s; this.severe = major; this.localOnly = local; this.change(r,'yellow');
@@ -141,6 +142,7 @@ export class RaceControl {
       this.severe ||= major;
       this.localOnly &&= local;
     }
+    if (inc.cause !== 'crash' || !inc.player) r.onEvent?.({ type: 'callout', call: inc.cause, car: c, sector: inc.sector });
   }
 
   /** The recovery crew has finished with an incident. */

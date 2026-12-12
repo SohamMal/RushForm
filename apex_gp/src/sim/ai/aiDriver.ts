@@ -84,8 +84,16 @@ export class AiDriver {
   private hardBraking = false;
   /** Brakes have failed (an incident staged by the race director). */
   faulted = false;
+  /** The engine has failed: no power, the car coasts to the nearest verge and stops there. */
+  engineDead = false;
+  /** Pace multiplier while limping on a punctured tyre (1 = normal). */
+  limp = 1;
   brakingZoneAhead(): boolean { return this.hardBraking; }
   failBrakes(): void { this.faulted = true; }
+  failEngine(): void { this.faulted = true; this.engineDead = true; }
+  /** A puncture: the car limps round at a fraction of its pace until it has new tyres. */
+  puncture(): void { this.limp = 0.35; }
+  repairPuncture(): void { this.limp = 1; }
   /** The brakes work again (a staged failure that did not end in a crash is called off). */
   repairBrakes(): void { this.faulted = false; }
   resetState(): void { this.dev = 0; this.throttle = 0; this.laneDev = 0; this.planClock = 0; }
@@ -207,7 +215,8 @@ export class AiDriver {
 
     // ---------------------------------------------------------------- steering
     const look = recovering ? 6 + 0.2 * speed : 6 + 0.32 * speed;
-    const tgtLat = recovering ? clamp(sim.lateral * 0.3, -halfW + 2, halfW - 2) : line.offsetAt(s + look) + this.dev;
+    const tgtLat = recovering ? clamp(sim.lateral * 0.3, -halfW + 2, halfW - 2)
+      : this.engineDead ? Math.sign(sim.lateral || 1) * (halfW - 1.4) : line.offsetAt(s + look) + this.dev;
     const target = track.poseAt(s + look, clamp(tgtLat, -halfW + 0.8, halfW - 0.8));
     const dx = target.x - v.x, dy = target.y - v.y;
     const c = Math.cos(v.yaw), sn = Math.sin(v.yaw);
@@ -235,7 +244,7 @@ export class AiDriver {
 
     // ---------------------------------------------------------------- pedals
     if (recovering) vt = Math.min(vt, 14);
-    vt *= Math.sqrt(Math.min(1, v.slickGrip)) * specCornerFactor(v.carSpec);
+    vt *= Math.sqrt(Math.min(1, v.slickGrip)) * this.limp * specCornerFactor(v.carSpec);
     this.targetSpeed = vt;
     if (launching) { out.throttle = 0; out.brake = 0; this.throttle = 0; return out; }
     const err = vt - speed;
@@ -251,7 +260,8 @@ export class AiDriver {
     out.brake = err < -0.4 ? clamp(-err * (following ? 0.5 : 0.28), 0, 1) : 0;
     this.hardBraking = out.brake > 0.6 && speed > 50;
     // A brake failure: no brakes, and the driver can only go straight on while the car is fast.
-    if (this.faulted) { out.brake = 0; out.throttle = 0; if (speed > 20) out.steer = 0; }
+    if (this.engineDead) { out.throttle = 0; out.brake = Math.abs(sim.lateral) > halfW - 2 ? 0.2 : 0; }
+    else if (this.faulted) { out.brake = 0; out.throttle = 0; if (speed > 20) out.steer = 0; }
     return out;
   }
 }

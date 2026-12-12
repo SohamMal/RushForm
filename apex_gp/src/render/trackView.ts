@@ -2,7 +2,6 @@ import { buildEmbankments } from './track/embankment';
 import * as THREE from 'three';
 import { createProjection, type TrackModel } from '../sim/track/trackModel';
 import { asphaltTextures, gravelTexture, kerbTexture } from './textures';
-import { worldNoise } from './proceduralNoise';
 import { buildBoards, buildGantry, buildTrees, type Footprint } from './track/scenery';
 import { buildPitLane } from './track/pitLaneView';
 import { buildGrandstands, type StandSpec } from './track/stands';
@@ -12,6 +11,8 @@ import { buildGroundAO, type AoRun } from './track/groundAO';
 import { maskRuns, SweepBuilder } from './track/sweep';
 import { buildTrackWear } from './track/trackWear';
 import { buildVerge, GRASS_TINT } from './track/verge';
+import { Terrain } from './track/terrain';
+import { buildHillForest } from './track/hillForest';
 import { buildRunoff } from './track/runoff';
 import { fenceTexture, lawnTexture, tyreWallTexture, wallTexture } from './track/trackTextures';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -81,6 +82,9 @@ export class TrackView {
     this.road.color.setScalar(1 - water * 0.36);
   }
   readonly group = new THREE.Group();
+  readonly terrain: Terrain;
+  /** Follow the camera with the terrain's LOD rings. */
+  update(camX: number, camZ: number) { this.terrain.update(camX, camZ); }
 
   constructor(track: TrackModel, anisotropy: number) {
     const def = track.def, half = def.width / 2, B = def.barrierOffset, L = track.length;
@@ -91,21 +95,12 @@ export class TrackView {
     lawn.repeat.set(720, 720);
     // 9 km square: its edge lies beyond the fog's far distance, so it never shows as a line.
     const c = new THREE.Box3().setFromArray(Array.from({ length: track.path.count }, (_, i) => [track.path.x[i], 0, -track.path.y[i]]).flat()).getCenter(new THREE.Vector3());
-    // 60 m grid with vertex colours: drier/lusher areas a few hundred metres across break up the tile.
-    const groundGeo = new THREE.PlaneGeometry(9000, 9000, 150, 150);
-    const gp = groundGeo.getAttribute('position'), gcol = new Float32Array(gp.count * 3);
-    for (let i = 0; i < gp.count; i++) {
-      const wx = gp.getX(i) + c.x, wz = -gp.getY(i) + c.z; // plane is rotated -90° about x below
-      const lush = worldNoise(wx, wz, 420, 5), dry = worldNoise(wx, wz, 260, 9);
-      const k = 0.8 + lush * 0.32, d = Math.max(0, dry - 0.55) * 1.6;
-      gcol[i * 3] = k * (1 + d * 0.22); gcol[i * 3 + 1] = k * (1 + d * 0.06); gcol[i * 3 + 2] = k * (1 - d * 0.2);
-    }
-    groundGeo.setAttribute('color', new THREE.BufferAttribute(gcol, 3));
-    const ground = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ map: lawn, roughness: 0.95, vertexColors: true, color: GRASS_TINT }));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.set(c.x, -0.03, c.z);
-    ground.receiveShadow = true;
-    g.add(ground);
+    // Circuit reach from its centre: the flat disc of the terrain (and the tree skyline) is sized from it.
+    let reach = 0;
+    for (let i = 0; i < track.path.count; i++) reach = Math.max(reach, Math.hypot(track.path.x[i] - c.x, -track.path.y[i] - c.z));
+    // Clipmap heightmap terrain: flat (y = 0) past the skyline ring, hills rising behind it.
+    this.terrain = new Terrain({ cx: c.x, cz: c.z, flatRadius: reach + 280, rampLength: 400, maxHeight: 150 }, lawn, GRASS_TINT);
+    g.add(this.terrain.group);
     // Trackside grass inside the barriers: mowing stripes along the track, dry patches, worn edge.
     g.add(buildVerge(track, lawn));
 
@@ -247,9 +242,8 @@ export class TrackView {
     g.add(buildBoards(track, braking, anisotropy));
     g.add(buildTrees(track, 1500, footprints, anisotropy, banks?.groundHeight));
     // Distant woodland ring, 250 m beyond the farthest point of the circuit from its centre.
-    let reach = 0;
-    for (let i = 0; i < track.path.count; i++) reach = Math.max(reach, Math.hypot(track.path.x[i] - c.x, -track.path.y[i] - c.z));
-    g.add(forestSkyline(c.x, c.z, reach + 250, anisotropy));
+    g.add(buildHillForest(this.terrain, 16000, anisotropy));
+    g.add(forestSkyline(c.x, c.z, reach + 250, anisotropy, (x, z) => this.terrain.heightAt(x, z)));
   }
 
   /** Corner entries after a long straight, with the outside of the corner (where the boards stand). */

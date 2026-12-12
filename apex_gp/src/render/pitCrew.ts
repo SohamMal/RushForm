@@ -12,6 +12,10 @@ const AXLE = 1.65, HUB_Z = 1.0, HAND_Z = 2.5;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ramp = (p: number, a: number, b: number) => { const t = clamp01((p - a) / (b - a)); return t * t * (3 - 2 * t); };
 
+/** Height the jacks raise the car (m), and how the jack goes up (start of the stop) and down (just before the release). */
+const JACK_LIFT = 0.1;
+const jackUp = (p: number) => ramp(p, 0.02, 0.1) * (1 - ramp(p, 0.82, 0.9));
+
 interface Job { car: RaceCar; box: number; progress: number; sign: 'up' | 'down'; working: boolean }
 
 /**
@@ -32,6 +36,7 @@ export class PitCrew {
   private nb = 0; private nh = 0; private nw = 0;
   private last = -1;
   private signature = '';
+  private readonly lifts = new Map<number, number>();
   constructor(private readonly track: TrackModel) {
     this.root.name = 'pit-box';
     this.crew.name = 'tyre-crew';
@@ -102,10 +107,15 @@ export class PitCrew {
     return out;
   }
 
+  /** How far (m) a car is raised on the jacks right now; 0 for cars not being serviced. Applied by the car's view. */
+  lift(carIndex: number): number { return this.lifts.get(carIndex) ?? 0; }
+
   update(r: Race | null) {
     const pit = this.track.pit;
+    this.lifts.clear();
     if (!r || !pit || !r.player.stint) { this.root.visible = false; return; }
     const jobs = this.jobs(r);
+    for (const j of jobs) if (j.working) this.lifts.set(j.car.index, JACK_LIFT * jackUp(j.progress));
     this.root.visible = jobs.length > 0;
     if (!jobs.length) { this.signature = ''; return; }
     const sig = jobs.map((j) => `${j.car.index}:${j.box}`).join();
@@ -142,11 +152,11 @@ export class PitCrew {
     }
     // Jack men at the nose and the tail pump the jack, crouched over the handle.
     const pump = (p < 0.1 || p > 0.8) && j.working ? Math.sin(p * 90) * 0.12 : 0;
-    const jackUp = j.working ? ramp(p, 0.02, 0.1) * (1 - ramp(p, 0.82, 0.9)) : 0;
+    const jack = j.working ? jackUp(p) : 0;
     for (const end of [-1, 1]) {
       const x = end * (3.05 - reach * 0.35);
       this.person(x, 0, -end, 0, 0.45 + pump, 0.3, 0x145b80, false);
-      this.block(end * 2.7, 0.18 + jackUp * 0.12, 0, 0.6, 0.3, 0.9, 0xf4bb36);
+      this.block(end * 2.7, 0.18 + jack * JACK_LIFT, 0, 0.6, 0.3, 0.9, 0xf4bb36);
       this.block(end * 3.35, 0.55, 0, 0.9, 0.05, 0.05, 0x20262b, 0, 0);
     }
     // Front wing man adjusts the wing in the middle of the stop.

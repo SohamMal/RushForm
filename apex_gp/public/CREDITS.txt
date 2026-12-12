@@ -29,3 +29,5 @@ The car (AGP-26) and its liveries, all textures, the circuit dressing (barriers,
 crowd, pit buildings, trees, boards), the effects, the sounds (synthesised in real time), the
 teams and drivers, and the game code are original work made for this project. Team, driver and
 sponsor names are invented. No real team, driver, car or circuit branding is used.
+
+Engineer voice (public/voice): synthesised offline with the Kokoro-82M text-to-speech model (voice bm_george), Apache License 2.0, https://huggingface.co/hexgrad/Kokoro-82M

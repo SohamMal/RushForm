@@ -6,13 +6,14 @@ import { AI_ASSISTS, Race, type RaceEvent } from '../src/sim/race/race';
 import { PLAYER_DRIVER, skillFor } from '../src/sim/race/roster';
 import { entrants, gridOrder } from '../src/sim/race/weekend';
 import type { Flag } from '../src/sim/race/raceControl';
+import type { DramaKind } from '../src/sim/race/incidents';
 
-function incidentRace(cars: number, laps: number, seed: number, incidents: 'off' | 'high', hook?: (race: Race) => void) {
+function incidentRace(cars: number, laps: number, seed: number, incidents: 'off' | 'high', hook?: (race: Race) => void, drama?: readonly DramaKind[]) {
   const player = createDefaultSimulation({ ...AI_ASSISTS }, { telemetrySeconds: 1 }, undefined, 'monza');
   const drivers = entrants(cars - 1);
   const race = new Race({
     laps, drivers, difficulty: 'medium', gridOrder: gridOrder('back', drivers, 'medium', seed), seed, trackId: 'monza',
-    startingSlick: 'hard', incidents, playerAi: skillFor({ ...PLAYER_DRIVER, rating: 0.5 }, 'medium', seed),
+    startingSlick: 'hard', incidents, drama, playerAi: skillFor({ ...PLAYER_DRIVER, rating: 0.5 }, 'medium', seed),
   }, player);
   const flags: Flag[] = [];
   const events: RaceEvent[] = [];
@@ -37,7 +38,7 @@ describe('race incidents (Parco Reale)', () => {
         const last = race.order[race.order.length - 1];
         lappedCar = last.index; last.dist -= race.length;
       }
-    });
+    }, ['brakes']);
     const inc = r.race.incidents.incidents;
     writeFileSync(`${process.env.TEMP ?? '.'}/apex-incidents.txt`, JSON.stringify([ inc.map((i) => ({ car: r.race.cars[i.car].driver.code, s: Math.round(i.s), sector: i.sector, sev: i.severity, impact: Math.round(i.impact), blocks: i.blocksTrack, debris: i.debris, retire: i.retire, t: Math.round(i.startedAt), cleared: i.cleared })), r.flags.join(' > '), r.race.phase, r.race.cars.map((c) => c.driver.code + ':' + (c.retired ? 'RET' : c.lapsDone + '/' + c.rejoins))
 , r.race.time, r.race.control.notices.map((n) => Math.round(n.time) + ' ' + n.text), r.race.cars.filter((c) => !c.finished && !c.retired).map((c) => ({ car: c.driver.code, s: Math.round(c.sim.s), lat: Math.round(c.sim.lateral), v: Math.round(c.sim.vehicle.speed), pit: c.inPit, phase: c.stint?.phase, hold: c.stint?.holdTime, stops: c.stint?.stops, stuck: c.stuckTime, rej: c.rejoins, dist: Math.round(c.dist) }))]));
