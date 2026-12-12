@@ -353,5 +353,12 @@ body.podium-mode > :not(#game):not(.finish-show) { visibility: hidden !important
 .tyre-meter em { width:34px; font-style:normal; font-size:10px; text-transform:uppercase; color:#9aa4b2; text-align:left; }
 .tyre-meter i { width:13px; height:6px; background:#ffffff1f; }
 .tyre-meter i.on { background:var(--tyre); }
+.tyre-life { display:flex; flex-direction:column; align-items:center; font-size:11px; color:#9aa4b2; text-align:center; }
+.tyre-life b { font-size:15px; color:#fafafa; }
 .tyre-pick small { color:#9aa4b2; text-align:center; }
-@media (max-width:560px) { .tyre-picks { gap:6px; } .tyre-pick { padding:10px 4px; } .tyre-pick small { display:none; } }
+@media (max-width:560px) { .tyre-picks { gap:6px; } .tyre-pick { padding:10px 4px; } .tyre-life { display:flex; flex-direction:column; align-items:center; font-size:11px; color:#9aa4b2; text-align:center; }
+.tyre-life b { font-size:15px; color:#fafafa; }
+.tyre-pick small { display:none; } }
+
+
+.soon { font:700 12px system-ui,sans-serif; text-transform:uppercase; letter-spacing:1px; color:#8f8b9a; border:1px solid #ffffff22; padding:6px 10px; }

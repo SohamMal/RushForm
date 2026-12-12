@@ -5,6 +5,8 @@ import { IncidentView } from './render/incidentView';
 import { Rain } from './render/rain';
 import { PitCrew } from './render/pitCrew';
 import { PitRadio } from './ui/pitRadio';
+import { NameTags } from './ui/nameTags';
+import { RoadStrip } from './ui/roadStrip';
 import { tyreCardsHtml } from './ui/tyreCards';
 import { StewardPopup } from './ui/stewardPopup';
 import { ClipLibrary, ClipPlayer } from './audio/engineerClips';
@@ -19,6 +21,7 @@ import { recordPracticeLap } from './ui/practiceBest';
 import * as THREE from 'three';
 import './ui/hud.css';
 import './ui/normal.css';
+import './ui/broadcast.css';
 import { InputController } from './input/input';
 import { CameraRig } from './render/cameras';
 import { CarView } from './render/carView';
@@ -58,7 +61,7 @@ import { Podium } from './render/podium';
 import { TRACK_META } from './ui/trackMeta';
 import { FinishShow, playFanfare } from './ui/finishShow';
 import { aiLapEstimate, countsInQualifying, entrants, gridOrder, qualifying, type QualiResult, type WeekendSettings } from './sim/race/weekend';
-import { CAREER_OPEN, MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable } from './ui/raceUi';
+import { CAREER_OPEN, FORMATION_OPEN, MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable } from './ui/raceUi';
 import { AUTO_FLAG_KEY, AutoQualityProbe, OLD_AUTO_FLAG_KEY, QUALITY_KEY, isIntegratedGpu, needsAutoQuality } from './ui/autoQuality';
 import type { VehicleSnapshot } from './sim/world';
 
@@ -188,6 +191,8 @@ async function boot(): Promise<void> {
   const mapLength = outline.getTotalLength();
   let nextMapTime = 0;
   const radar = new ProximityRadar();
+  const nameTags = new NameTags();
+  const roadStrip = new RoadStrip();
   const view = createSnapshot();
   const help = document.getElementById('help') as HTMLElement;
   const pausedEl = document.getElementById('paused') as HTMLElement;
@@ -395,7 +400,7 @@ async function boot(): Promise<void> {
     lastOrder = order;
     raceStartedAt = performance.now();
     resetLines();
-    race = new Race({ startingSlick: slick, laps: w.laps, drivers, player: careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined, teamSpecs: careerRound && careerUi.career ? careerTeamSpecs(careerUi.career) : undefined, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: 'normal', penalties: w.penalties, formationLap: w.formation === true }, sim);
+    race = new Race({ startingSlick: slick, laps: w.laps, drivers, player: careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined, teamSpecs: careerRound && careerUi.career ? careerTeamSpecs(careerUi.career) : undefined, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: 'normal', penalties: w.penalties, formationLap: FORMATION_OPEN && w.formation === true }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
@@ -609,7 +614,7 @@ async function boot(): Promise<void> {
       else startRace(w, gridOrder(w.grid, weekendDrivers(w.opponents), w.difficulty, seed));
     };
     if (!sim.track.pit) { launch(); return; }
-    modal.show(`${trackName(trackId)} · Choose your tyres`, tyreCardsHtml() + `<p>${stopRule(w.laps)}</p>`, [
+    modal.show(`${trackName(trackId)} · Choose your tyres`, tyreCardsHtml(w.laps) + `<p>${stopRule(w.laps)}</p>`, [
         { label: 'Back', key: 'Escape', fn: () => { careerRound = false; careerUi.open(); } },
       ]);
       modal.el.querySelectorAll<HTMLButtonElement>('button[data-tyre]').forEach((card) => card.addEventListener('click', () => launch(card.dataset.tyre as Slick)));
@@ -664,7 +669,7 @@ async function boot(): Promise<void> {
     };
     if (!sim.track.pit) { launch(); return; } // no pit lane, no tyres to choose
     mainMenu.setVisible(false);
-    modal.show('Choose your tyres', tyreCardsHtml() + `<p>${stopRule(w.laps)}</p>`, [{ label: 'Back', key: 'Escape', fn: showMenu }]);
+    modal.show('Choose your tyres', tyreCardsHtml(w.laps) + `<p>${stopRule(w.laps)}</p>`, [{ label: 'Back', key: 'Escape', fn: showMenu }]);
     modal.el.querySelectorAll<HTMLButtonElement>('button[data-tyre]').forEach((card) => card.addEventListener('click', () => {
       slick = card.dataset.tyre as Slick;
       launch();
@@ -875,6 +880,7 @@ async function boot(): Promise<void> {
     trackView.setWater(race?.water ?? 0);
     trackView.update(rig.camera.position.x, rig.camera.position.z);
     radar.update(frozen || modal.visible ? null : race, now);
+    roadStrip.update(mode !== 'race' || modal.visible || mainMenu.visible ? null : race, now);
     frameCpu.steps = frozen ? 0 : loop.stepsLastFrame;
     if (race) {
       for (const c of race.cars) {
@@ -917,6 +923,9 @@ async function boot(): Promise<void> {
     interpolateSnapshot(sim.prev, sim.curr, alpha, view);
     car.setCompound(race?.player.stint?.compound ?? 'soft');
     car.lift = crew?.lift(race?.player.index ?? -1) ?? 0;
+    car.setDriverHead(mode === 'menu' || cameras.mode !== 'tvpod' || !!debugView);
+    document.body.classList.toggle('race-hud', mode === 'race');
+    document.body.classList.toggle('cockpit-cam', mode !== 'menu' && cameras.mode === 'cockpit');
     car.update(view);
     contactShadows.update(shadowRoots);
     racingLine.update(sim.s, sim.vehicle.speed);
@@ -971,6 +980,9 @@ async function boot(): Promise<void> {
       }
     }
     rig.render(paused ? 0 : frameTime, car.root);
+    const screen = rig.renderer.domElement;
+    nameTags.update(modal.visible || mainMenu.visible || mode !== 'race' ? null : race, rig.camera,
+      screen.clientWidth, screen.clientHeight, (c) => aiView(c.driver).root.position);
     if (!paused) {
       const v = sim.vehicle;
       carPos.set(view.x, 0.6, -view.y);

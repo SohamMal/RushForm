@@ -56,7 +56,7 @@
 .mainmenu:has(.mm-track-layout) :is(.mm-head,.rf-section,.mm-track-layout,.menu-foot) { margin:0; }
 .mainmenu:has(.mm-track-layout) .rf-section h2 { font-size:clamp(32px,5.6vh,62px); }
 .mm-track-layout { flex:1 0 auto; grid-template-columns:minmax(230px,29%) minmax(0,1fr); gap:clamp(16px,2.5vw,46px); }
-.mm-track-list {justify-content:center;gap:8px}
+.mm-track-list {justify-content:flex-start;gap:8px}
 .mm-track-card {min-height:clamp(52px,8vh,84px)}
 .mm-track-detail {display:grid;grid-template-rows:auto minmax(180px,1fr) auto auto;gap:8px;padding:clamp(12px,1.6vw,26px);background:radial-gradient(ellipse at center,#202624,#131616 75%);border:1px solid #ffffff18}
 .mm-detail-head {grid-row:1}

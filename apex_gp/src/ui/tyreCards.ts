@@ -1,4 +1,4 @@
-import type { Slick } from '../sim/race/stint';
+import { CLIFF_WEAR, tyreLife, type Slick } from '../sim/race/stint';
 
 /** The opening-tyre choice: one card per compound, each with a drawn tyre. Cards carry data-tyre. */
 const CARDS: readonly { id: Slick; name: string; colour: string; grip: number; life: number; line: string }[] = [
@@ -18,9 +18,16 @@ function tyreSvg(colour: string): string {
 
 const meter = (label: string, value: number) => `<span class="tyre-meter"><em>${label}</em>${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= value ? 'on' : ''}"></i>`).join('')}</span>`;
 
-export function tyreCardsHtml(): string {
+/** How long a set lasts in this race, from the same wear model the car drives on (wear counts in laps, on any circuit). */
+function estimate(c: Slick, laps: number): string {
+  const life = tyreLife(c, laps), grip = life * CLIFF_WEAR;
+  const lap = (n: number) => `${Number(n.toFixed(1))} lap${Number(n.toFixed(1)) === 1 ? '' : 's'}`;
+  return `<span class="tyre-life"><b>Est. life ${lap(life)}</b>${grip >= laps ? 'Grip holds to the flag' : `Grip drops after about ${lap(grip)}`}</span>`;
+}
+
+export function tyreCardsHtml(laps: number): string {
   return `<p>Choose the tyre you start on.</p><div class="tyre-picks">${CARDS.map((c) => `
     <button type="button" class="tyre-pick" data-tyre="${c.id}" style="--tyre:${c.colour}">
-      ${tyreSvg(c.colour)}<strong>${c.name}</strong>${meter('Grip', c.grip)}${meter('Life', c.life)}<small>${c.line}</small>
+      ${tyreSvg(c.colour)}<strong>${c.name}</strong>${meter('Grip', c.grip)}${meter('Life', c.life)}${estimate(c.id, laps)}<small>${c.line}</small>
     </button>`).join('')}</div>`;
 }
