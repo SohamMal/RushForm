@@ -85,11 +85,13 @@ export class MotionBlurPass extends Pass {
 
   /** Scene depth when the scene is not rendered into the composer's buffers (see SceneRig); else the read buffer's. */
   depth: THREE.Texture | null = null;
+  /** Scene colour when the scene is not copied into the composer's buffers first (SceneRig `skipSceneCopy`); else the read buffer's. */
+  colorSource: THREE.Texture | null = null;
 
   override setSize(w: number, h: number): void { this.mat.uniforms['resolution'].value.set(w, h); }
 
   override render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget): void {
-    this.mat.uniforms['tColor'].value = readBuffer.texture;
+    this.mat.uniforms['tColor'].value = this.colorSource ?? readBuffer.texture;
     this.mat.uniforms['tDepth'].value = this.depth ?? readBuffer.depthTexture;
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.quad.render(renderer);
@@ -101,16 +103,22 @@ export class MotionBlurPass extends Pass {
 /**
  * Display-space colour grade after tone mapping: contrast, saturation, warm highlights / cool
  * shadows, a soft vignette and 1-LSB dither (removes sky banding).
+ * With `fuseOutput` it also does what three's OutputPass does (tone mapping from the renderer, then the
+ * sRGB transfer function) in the same shader, so the chain has one full-screen pass fewer; the maths is the
+ * same, only the half-float round trip between the two passes is gone.
  */
 export class GradePass extends Pass {
   private readonly quad: FullScreenQuad;
+  private readonly mat: THREE.ShaderMaterial;
   readonly uniforms: Record<string, THREE.IUniform>;
+  private outputColorSpace: string | null = null;
+  private toneMapping: THREE.ToneMapping | null = null;
 
-  constructor() {
+  constructor(private readonly fuseOutput = false) {
     super();
     const mat = new THREE.ShaderMaterial({
       uniforms: {
-        tDiffuse: { value: null },
+        tDiffuse: { value: null }, toneMappingExposure: { value: 1 },
         contrast: { value: 1.1 }, saturation: { value: 0.94 },
         shadowTint: { value: new THREE.Vector3(-0.006, 0.0, 0.012) }, highlightTint: { value: new THREE.Vector3(1.03, 1.0, 0.95) },
         vignette: { value: 0.28 },
@@ -119,11 +127,29 @@ export class GradePass extends Pass {
       fragmentShader: /* glsl */ `
         uniform sampler2D tDiffuse; uniform float contrast; uniform float saturation;
         uniform vec3 shadowTint; uniform vec3 highlightTint; uniform float vignette;
+        ${fuseOutput ? '#include <tonemapping_pars_fragment>' /* the sRGB transfer functions come with every ShaderMaterial */ : ''}
         varying vec2 vUv;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void main() {
           vec4 src = texture2D(tDiffuse, vUv);
           vec3 c = src.rgb;
+          ${fuseOutput ? `
+          #ifdef LINEAR_TONE_MAPPING
+            c = LinearToneMapping(c);
+          #elif defined( REINHARD_TONE_MAPPING )
+            c = ReinhardToneMapping(c);
+          #elif defined( CINEON_TONE_MAPPING )
+            c = CineonToneMapping(c);
+          #elif defined( ACES_FILMIC_TONE_MAPPING )
+            c = ACESFilmicToneMapping(c);
+          #elif defined( AGX_TONE_MAPPING )
+            c = AgXToneMapping(c);
+          #elif defined( NEUTRAL_TONE_MAPPING )
+            c = NeutralToneMapping(c);
+          #endif
+          #ifdef SRGB_TRANSFER
+            c = sRGBTransferOETF(vec4(c, 1.0)).rgb;
+          #endif` : ''}
           c = (c - 0.5) * contrast + 0.5;
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
           c = mix(vec3(l), c, saturation);
@@ -136,12 +162,28 @@ export class GradePass extends Pass {
         }`,
       depthTest: false, depthWrite: false,
     });
+    this.mat = mat;
     this.uniforms = mat.uniforms;
     this.quad = new FullScreenQuad(mat);
   }
 
   override render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget): void {
     this.uniforms['tDiffuse'].value = readBuffer.texture;
+    if (this.fuseOutput) {
+      this.uniforms['toneMappingExposure'].value = renderer.toneMappingExposure;
+      // Same defines as three's OutputPass, rebuilt when the renderer's settings change.
+      if (this.outputColorSpace !== renderer.outputColorSpace || this.toneMapping !== renderer.toneMapping) {
+        this.outputColorSpace = renderer.outputColorSpace; this.toneMapping = renderer.toneMapping;
+        const d: Record<string, string> = {};
+        if (THREE.ColorManagement.getTransfer(renderer.outputColorSpace) === THREE.SRGBTransfer) d['SRGB_TRANSFER'] = '';
+        const names: Partial<Record<THREE.ToneMapping, string>> = {
+          [THREE.LinearToneMapping]: 'LINEAR_TONE_MAPPING', [THREE.ReinhardToneMapping]: 'REINHARD_TONE_MAPPING', [THREE.CineonToneMapping]: 'CINEON_TONE_MAPPING',
+          [THREE.ACESFilmicToneMapping]: 'ACES_FILMIC_TONE_MAPPING', [THREE.AgXToneMapping]: 'AGX_TONE_MAPPING', [THREE.NeutralToneMapping]: 'NEUTRAL_TONE_MAPPING',
+        };
+        const n = names[renderer.toneMapping]; if (n) d[n] = '';
+        this.mat.defines = d; this.mat.needsUpdate = true;
+      }
+    }
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.quad.render(renderer);
   }
