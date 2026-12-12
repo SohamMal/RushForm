@@ -132,7 +132,8 @@ export class RaceControl {
     if (r.phase !== 'racing') return;
     this.open.set(inc.id, inc);
     const major = inc.severity === 'major', local = !inc.blocksTrack && !inc.debris;
-    const what = inc.debris ? 'debris on track' : inc.blocksTrack ? 'car stopped on the track' : 'car stopped off the track';
+    const what = inc.cause === 'engine' ? 'engine failure' : inc.cause === 'puncture' ? 'puncture, debris on track'
+      : inc.debris ? 'debris on track' : inc.blocksTrack ? 'car stopped on the track' : 'car stopped off the track';
     this.notices.push({time:r.raceTime,text:c.driver.code + ' · ' + what + ' · Sector ' + (inc.sector + 1)});
     if (this.flag === 'green') {
       this.hazard = inc.s; this.severe = major; this.localOnly = local; this.change(r,'yellow');
@@ -141,6 +142,12 @@ export class RaceControl {
       this.severe ||= major;
       this.localOnly &&= local;
     }
+    const name = c.driver.name.split(' ').slice(-1)[0], sector = inc.sector + 1;
+    const say = inc.cause === 'engine' ? `${name} has lost power and is stopping in sector ${sector}.`
+      : inc.cause === 'puncture' ? `${name} has a puncture. Debris in sector ${sector}.`
+      : inc.cause === 'debris' ? `There is debris on the track in sector ${sector}.`
+      : inc.player ? '' : `${name} has crashed in sector ${sector}.`;
+    if (say) r.onEvent?.({ type: 'control', text: say, priority: 'normal' });
   }
 
   /** The recovery crew has finished with an incident. */

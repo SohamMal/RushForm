@@ -1,5 +1,5 @@
 import { RaceControl, type Flag } from './raceControl';
-import { IncidentDirector, type IncidentFrequency } from './incidents';
+import { IncidentDirector, type DramaKind, type IncidentFrequency } from './incidents';
 import { StrategyDirector, planCar, suggestBoxLap, pitLoss } from './strategy';
 import { Stewards, type PenaltyKind, type PenaltyMode } from './stewards';
 import { AiDriver, type AiSkill, type Neighbour } from '../ai/aiDriver';
@@ -61,6 +61,8 @@ export interface RaceConfig {
   autoPit?: boolean;
   /** How often the race director stages a crash. Default 'off' (tests); the game passes 'normal'. */
   incidents?: IncidentFrequency;
+  /** Tests: force exactly these incident kinds instead of drawing them from the seed. */
+  drama?: readonly DramaKind[];
   /** Headless tests: drive the player's car with an AI of this skill. */
   playerAi?: AiSkill;
 }
@@ -169,7 +171,7 @@ export class Race {
     this.control = new RaceControl(config.startingSlick ? line : undefined);
     this.stewards = new Stewards(this, config.penalties ?? 'standard');
     this.strategy = new StrategyDirector(this);
-    this.incidents = new IncidentDirector(this, config.startingSlick ? config.incidents ?? 'off' : 'off', config.seed);
+    this.incidents = new IncidentDirector(this, config.startingSlick ? config.incidents ?? 'off' : 'off', config.seed, config.drama);
     const entries: Driver[] = [PLAYER_DRIVER, ...config.drivers];
     const slotOf = new Map<number, number>();
     config.gridOrder.forEach((e, slot) => slotOf.set(e, slot));
@@ -579,6 +581,9 @@ export interface ClassifiedResult {
 export type RaceEvent =
   | { type: 'flag'; flag:Flag }
   | { type: 'penalty'; car:RaceCar; reason:string; kind:PenaltyKind; seconds:number }
+  | { type: 'investigation'; car:RaceCar; reason:string }
+  | { type: 'warning'; car:RaceCar; reason:string; left:number }
+  | { type: 'noaction'; cars:[RaceCar, RaceCar] }
   | { type: 'served'; car:RaceCar; kind:'drivethrough'|'stopgo' }
   | { type: 'lightsOut' }
   | { type: 'chequered'; car: RaceCar }
@@ -586,7 +591,7 @@ export type RaceEvent =
   | { type: 'complete' }
   | { type: 'rejoin'; car: RaceCar }
   | { type: 'retire'; car: RaceCar }
-  | { type: 'control'; text: string; car?: RaceCar }
+  | { type: 'control'; text: string; car?: RaceCar; priority?: 'urgent' | 'normal' }
   | { type: 'overtake'; car: RaceCar; position: number };
 
 /** True when a should be classified ahead of b. */
