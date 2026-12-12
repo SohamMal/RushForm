@@ -162,3 +162,27 @@ The steady-state CPU profile of a race (`perf/profile-race-1.json`, 10 s, unmini
 1. **Chunk the track meshes** (road, wall, fence, kerb, gravel, tyre wall, fence posts, grass) by arc length in `trackView.ts` / `sweep.ts` so the camera and shadow cascades can skip what is behind them. It is the largest likely saving (3.0 M of the 3.8 M triangles per frame belong to the world, and none of them can be culled today). Blocked on the rule "do not touch `trackView.ts`" while there is other terrain work there.
 2. **Fewer shader programs** (54 at start; about 190 ms each to compile here). Reusing the same depth material for all shadow casters, and a single car material path without clear coat for AI cars, would cut start-up and remove the mid-race compile. It changes shaders, so it needs the screenshot check and the owner's eye.
 3. **Find the overlay that causes the three race-start hitches** (task 2, finding C).
+
+## Task 4: determinism audit (done)
+
+Result in one line: **the simulation is deterministic and does not depend on the frame rate; I found nothing that breaks that.** Proof is a new test file, `tests/determinism.test.ts` (7 tests, 13 s, exact comparisons, no tolerances):
+
+- the same scripted driver twice gives the identical vehicle state after 3 s (13 values, including wheel speeds);
+- the state after exactly N steps is identical when the steps are delivered by the fixed-step loop at 30, 60, 75, 144, 240 fps and with a random 4 to 40 ms jitter;
+- a frame over the cap (background tab) drops time but every step is still exactly 1/500 s;
+- a 6-car race (incidents high, penalties strict) from seed 7 run twice gives an identical fingerprint of every car's x, y, yaw, speed, distance, laps, penalties, order, flag and clock after 14 s;
+- seed 8 gives a different one (so the test can fail);
+- the same race driven through the loop at 30 fps, 144 fps and jittered frames gives the same fingerprint as stepping directly.
+
+What the audit looked at (searched all of `src` for `Math.random`, `Date.now`, `performance.now`, `setTimeout`, `requestAnimationFrame`):
+
+- `src/sim`: none of them (the lint rule `no-restricted-globals` / `Math.random` ban in `eslint.config.js` already enforces it). Maps and sets are used with insertion order, which is deterministic when the insertions are.
+- `Math.random` remains in audio only (`audioEngine.ts:201`, `radioVoice.ts:76,110`: random start offsets of noise buffers; cosmetic, and `radioVoice.ts` is a forbidden file) and **`src/render/rain.ts`: fixed** (rain streak layout now uses the seeded `Rng`, so rain looks the same each session and screenshots can be compared; test included).
+- `Date.now()` in `input/phone.ts` and `input/hostedPhone.ts` only checks how old the last phone packet is (300 ms), it does not enter the simulation timeline except through which input value is sampled; that is inherent to a live controller and cannot be replayed from wall time. Fine.
+- `performance.now()` in `render/scene.ts` (timing only), `render/track/crowd.ts:222` (crowd animation clock, picture only), `radioVoice.ts:153` (audio timing; forbidden file).
+- The replay/ghost path (`render/practiceGhost.ts`) records by simulated lap time, not wall time.
+
+Findings in files I may not edit (for the race-systems session):
+- `tests/incidents.test.ts` line 36 writes a debug file to a fixed path under `C:/Users/SOHAM/AppData/Local/Temp/inc.txt`. On any other machine or after that folder is cleaned the test throws `ENOENT`. It should be removed or written to `os.tmpdir()`. (It passed here because that folder exists.)
+
+Commit: "Determinism tests ... rain seeded".

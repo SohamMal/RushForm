@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Rng } from '../sim/math/rng';
 
 /** One camera-local batch of falling streaks, animated on the GPU. */
 export class Rain {
@@ -21,8 +22,9 @@ export class Rain {
   readonly mesh: THREE.LineSegments;
   constructor() {
     const pos = [], tips = [];
+    const rng = new Rng(1100); // seeded, so the rain looks the same in every session and screenshots can be compared
     for (let i=0; i<1100; i++) {
-      const x = (Math.random()-0.5)*46, y = Math.random()*20, z=(Math.random()-0.5)*46;
+      const x = (rng.next()-0.5)*46, y = rng.next()*20, z=(rng.next()-0.5)*46;
       pos.push(x,y,z,x,y,z); tips.push(0,1);
     }
     const geometry = new THREE.BufferGeometry();
