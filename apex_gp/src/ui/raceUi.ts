@@ -182,7 +182,7 @@ export class MainMenu {
     const modeTitle = this.pendingMode === 'practice' ? 'PRACTICE' : this.pendingMode === 'championship' ? 'CHAMPIONSHIP' : 'GRAND PRIX';
     const startLabel = this.pendingMode === 'practice' ? 'Start Practice ⏎' : this.pendingMode === 'championship' ? `Start Championship (${RACE_TRACKS.length} rounds) ⏎` : 'Start Grand Prix ⏎';
     const seg = <T extends string | number>(key: keyof WeekendSettings, opts: readonly T[], label: (v: T) => string) =>
-      `<div class="seg" data-key="${key}">${opts.map((o) => `<button data-v="${o}" class="${w[key] === o ? 'on' : ''}">${label(o)}</button>`).join('')}</div>`;
+      `<div class="seg" data-key="${key}">${opts.map((o) => `<button data-v="${o}" class="${String(w[key]) === String(o) ? 'on' : ''}">${label(o)}</button>`).join('')}</div>`;
     const bars = [1, 2, 3].map((i) => `<i class="${i <= meta.diffLevel ? 'on' : ''}"></i>`).join('');
 
     this.el.innerHTML = `
@@ -222,6 +222,7 @@ export class MainMenu {
         <div class="menu-row"><div class="menu-label">AI difficulty<small>Pace and consistency only; never their car.</small></div>${seg('difficulty', DIFFICULTIES, (v) => DIFF_LABEL[v])}</div>
         <div class="menu-row"><div class="menu-label">Starting grid</div>${seg('grid', GRID_MODES, (v) => GRID_LABEL[v])}</div>
         <div class="menu-row"><div class="menu-label">Penalties<small>${PENALTY_MODE_NOTE[w.penalties]}</small></div>${seg('penalties', PENALTY_MODES, (v) => PENALTY_LABEL[v])}</div>
+        <div class="menu-row"><div class="menu-label">Formation lap<small>One slow lap before the start. Press Enter during it to skip.</small></div>${seg('formation', ['true', 'false'], (v) => (v === 'true' ? 'On' : 'Off'))}</div>
       </div>`}
       <div class="menu-foot">
         ${this.onPhone ? '<button data-act="phone">Phone controller</button> ' : ''}
@@ -237,7 +238,7 @@ export class MainMenu {
       const key = sg.dataset.key as keyof WeekendSettings;
       sg.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => {
         const raw = b.dataset.v as string;
-        const val = typeof w[key] === 'number' ? Number(raw) : raw;
+        const val = typeof w[key] === 'number' ? Number(raw) : key === 'formation' ? raw === 'true' : raw;
         (this.settings as unknown as Record<string, unknown>)[key] = val;
         this.settings = sanitizeWeekend(this.settings);
         saveWeekend(this.settings);
@@ -362,7 +363,7 @@ export class RaceHud {
     const fl = race.fastestLap();
     const rows = race.order.map((c, i) => {
       let gap: string;
-      if (i === 0) gap = race.started ? `LAP ${race.lapOf(c)}` : 'GRID';
+      if (i === 0) gap = race.started ? `LAP ${race.lapOf(c)}` : race.phase === 'formation' ? 'FORMATION' : 'GRID';
       else if (!race.started) gap = '';
       else {
         const lb = race.lapsBehind(c);

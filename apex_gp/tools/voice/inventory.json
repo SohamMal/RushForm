@@ -16,6 +16,10 @@
   "text": "and away we go."
  },
  {
+  "key": "and do not overtake",
+  "text": "and do not overtake."
+ },
+ {
   "key": "and do not stop in the box",
   "text": "and do not stop in the box."
  },
@@ -136,6 +140,10 @@
   "text": "five"
  },
  {
+  "key": "follow the car ahead",
+  "text": "Follow the car ahead"
+ },
+ {
   "key": "for",
   "text": "for"
  },
@@ -216,6 +224,10 @@
   "text": "Hold your position."
  },
  {
+  "key": "i will park us in our grid slot",
+  "text": "I will park us in our grid slot."
+ },
+ {
   "key": "ilves",
   "text": "ilves"
  },
@@ -264,6 +276,10 @@
   "text": "marrin"
  },
  {
+  "key": "nearly round",
+  "text": "Nearly round."
+ },
+ {
   "key": "next set is",
   "text": "Next set is"
  },
@@ -288,12 +304,24 @@
   "text": "Now push."
  },
  {
+  "key": "off you go",
+  "text": "Off you go."
+ },
+ {
   "key": "okafor",
   "text": "okafor"
  },
  {
   "key": "one",
   "text": "one"
+ },
+ {
+  "key": "one slow lap before the race",
+  "text": "One slow lap before the race"
+ },
+ {
+  "key": "or press enter to skip the lap",
+  "text": "or press enter to skip the lap."
  },
  {
   "key": "passing the safety car",
@@ -342,6 +370,10 @@
  {
   "key": "point",
   "text": "point"
+ },
+ {
+  "key": "press enter to skip it",
+  "text": "Press enter to skip it."
  },
  {
   "key": "push",
@@ -480,6 +512,10 @@
   "text": "The track is drying."
  },
  {
+  "key": "then we line up for the start",
+  "text": "then we line up for the start."
+ },
+ {
   "key": "there is debris on the track in sector",
   "text": "There is debris on the track in sector"
  },
@@ -490,6 +526,10 @@
  {
   "key": "thirty",
   "text": "thirty"
+ },
+ {
+  "key": "this is the formation lap",
+  "text": "This is the formation lap."
  },
  {
   "key": "three",
@@ -552,6 +592,10 @@
   "text": "vsc speeding"
  },
  {
+  "key": "wait for lights out before you touch the throttle",
+  "text": "Wait for lights out before you touch the throttle."
+ },
+ {
   "key": "walcott",
   "text": "walcott"
  },
@@ -562,6 +606,10 @@
  {
   "key": "warnings left",
   "text": "warnings left."
+ },
+ {
+  "key": "we are on the grid",
+  "text": "We are on the grid."
  },
  {
   "key": "we are racing",

@@ -19,6 +19,7 @@ export function sampleLines(): string[] {
   for (let round = 0; round < 4; round++) {
     for (const f of FLAGS) { out.push(lines.flag(f)); for (const sector of [0, 1, 2]) out.push(lines.flag(f, sector)); }
   }
+  out.push(lines.formationStart(), lines.formationWaiting(), lines.formationParking(), lines.formationDone());
   out.push(lines.lightsOut(), lines.windowClosed(), lines.handBack(), lines.stopGoHold(), lines.hold(), lines.lapped());
   for (const open of [true, false]) out.push(lines.pitLane(open));
   for (const c of COMPOUNDS) for (const stay of [true, false]) out.push(lines.tyreAdvice(c, stay));

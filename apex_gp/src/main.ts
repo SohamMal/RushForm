@@ -223,6 +223,7 @@ async function boot(): Promise<void> {
   let weekend: WeekendSettings | null = null;
   let seed = 1;
   let qualiFrom = 0;
+  let raceStartedAt = 0;
   let lapDeletedShown = false;
   let quali: QualiResult[] | null = null;
   let lastOrder: number[] = [];
@@ -363,8 +364,9 @@ async function boot(): Promise<void> {
     stewardPopup.clear();
     const drivers = weekendDrivers(w.opponents);
     lastOrder = order;
+    raceStartedAt = performance.now();
     resetLines();
-    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties }, sim);
+    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties, formationLap: !controlDrill && w.formation === true }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
@@ -388,6 +390,16 @@ async function boot(): Promise<void> {
         stewardPopup.show('served', e.car, e.kind === 'drivethrough' ? 'DRIVE-THROUGH SERVED' : 'STOP-GO SERVED');
         if (e.car.isPlayer) radio.say(engineerLines.served(e.kind), 'urgent');
       }
+      else if (e.type === 'formation') {
+        if (e.stage === 'start') { hud.showFlash('FORMATION LAP · ENTER TO SKIP', 4); radio.say(engineerLines.formationStart(), 'urgent'); }
+        else if (e.stage === 'waiting') radio.say(engineerLines.formationWaiting(), 'normal');
+        else if (e.stage === 'parking') { hud.showFlash('PARKING IN YOUR GRID SLOT', 2.5); radio.say(engineerLines.formationParking(), 'urgent'); }
+        else {
+          afterTeleport();
+          radio.say(engineerLines.formationDone(), 'urgent');
+          if (w.penalties !== 'off') hud.showFlash('WAIT FOR LIGHTS OUT · MOVING EARLY IS A PENALTY', 3.5);
+        }
+      }
       else if (e.type === 'lightsOut') { hud.showFlash('LIGHTS OUT · GO!', 1.5); radio.say(engineerLines.lightsOut(), 'chatter'); }
       else if (e.type === 'chequered') hud.showFlash(e.car.isPlayer ? 'CHEQUERED FLAG · FIRST ACROSS THE LINE' : `CHEQUERED FLAG · ${e.car.driver.name.toUpperCase()} TAKES THE FLAG`, 3);
       else if (e.type === 'complete' && champRound) scoreChampionshipRound(race);
@@ -396,7 +408,7 @@ async function boot(): Promise<void> {
     };
     afterTeleport();
     setPaused(false);
-    if (w.penalties !== 'off') hud.showFlash('WAIT FOR LIGHTS OUT · MOVING EARLY IS A PENALTY', 3.5);
+    if (w.penalties !== 'off' && race.phase !== 'formation') hud.showFlash('WAIT FOR LIGHTS OUT · MOVING EARLY IS A PENALTY', 3.5);
   };
 
   const showRaceResults = () => {
@@ -555,6 +567,8 @@ async function boot(): Promise<void> {
   mainMenu.onPractice = startPractice;
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Enter' && mode === 'qualifying' && !blocked()) { e.preventDefault(); endQualifying(); }
+    // Not on the key press that started the race: only once the lap has been running for a moment.
+    if (e.code === 'Enter' && !e.repeat && race?.phase === 'formation' && !blocked() && performance.now() - raceStartedAt > 1500) { e.preventDefault(); race.skipFormation(); }
   });
   pausedEl.querySelectorAll<HTMLButtonElement>('button[data-pause]').forEach((b) => b.addEventListener('click', () => {
     const act = b.dataset.pause;

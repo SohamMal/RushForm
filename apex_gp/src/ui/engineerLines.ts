@@ -38,6 +38,10 @@ export const resetLines = (): void => counters.clear();
 
 export const lines = {
   lightsOut: () => 'Lights out, and away we go.',
+  formationStart: () => 'This is the formation lap. One slow lap before the race, then we line up for the start. Follow the car ahead, and do not overtake. Press enter to skip it.',
+  formationWaiting: () => 'Off you go. Follow the car ahead, or press enter to skip the lap.',
+  formationParking: () => 'Nearly round. Hands off, I will park us in our grid slot.',
+  formationDone: () => 'We are on the grid. Wait for lights out before you touch the throttle.',
 
   start: (compound: Compound, boxLap: number, next: Compound) =>
     Number.isFinite(boxLap)

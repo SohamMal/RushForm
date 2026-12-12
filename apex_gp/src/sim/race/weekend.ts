@@ -15,13 +15,15 @@ export interface WeekendSettings {
   difficulty: Difficulty;
   grid: GridMode;
   penalties: PenaltyMode;
+  /** A formation lap before the start. */
+  formation?: boolean;
 }
 
 export const LAP_CHOICES = [3, 5, 10, 20] as const;
 export const OPPONENT_CHOICES = [3, 5, 9, 19] as const;
 
 export function defaultWeekend(): WeekendSettings {
-  return { laps: 5, opponents: 9, difficulty: 'medium', grid: 'qualifying', penalties: 'standard' };
+  return { laps: 5, opponents: 9, difficulty: 'medium', grid: 'qualifying', penalties: 'standard', formation: true };
 }
 
 export function sanitizeWeekend(raw: unknown): WeekendSettings {
@@ -35,6 +37,7 @@ export function sanitizeWeekend(raw: unknown): WeekendSettings {
     difficulty: pick(r.difficulty, ['easy', 'medium', 'hard', 'expert'] as const, d.difficulty),
     grid: pick(r.grid, GRID_MODES, d.grid),
     penalties: pick(r.penalties, PENALTY_MODES, d.penalties),
+    formation: typeof r.formation === 'boolean' ? r.formation : true,
   };
 }
 

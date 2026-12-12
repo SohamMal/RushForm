@@ -11,6 +11,7 @@ import { wrapAngle } from '../math/scalar';
 import { SurfaceId } from '../track/surface';
 import type { Simulation } from '../world';
 import { resolveCarContacts } from './contacts';
+import { Formation, type FormationStage } from './formation';
 import { PLAYER_DRIVER, skillFor, type Difficulty, type Driver } from './roster';
 
 /**
@@ -19,7 +20,7 @@ import { PLAYER_DRIVER, skillFor, type Difficulty, type Driver } from './roster'
  * classification. Rules live here, never in the vehicle model (TECHNICAL_ARCHITECTURE.md).
  * Deterministic for a seed and a player command sequence.
  */
-export type RacePhase = 'grid' | 'lights' | 'racing' | 'chequered' | 'complete';
+export type RacePhase = 'formation' | 'grid' | 'lights' | 'racing' | 'chequered' | 'complete';
 
 /** AI driver aids: the same assists a player can choose (they act on inputs/torque, not physics). */
 export const AI_ASSISTS: Assists = { autoShift: true, braking: 'off', abs: 'medium', tractionControl: 'medium', steering: 'off' };
@@ -61,6 +62,8 @@ export interface RaceConfig {
    * and the player gets the controls back at the exit line. Default true.
    */
   autoPit?: boolean;
+  /** Drive a formation lap before the start. Default off (tests); the game passes the weekend setting. */
+  formationLap?: boolean;
   /** How often the race director stages a crash. Default 'off' (tests); the game passes 'normal'. */
   incidents?: IncidentFrequency;
   /** Tests: force exactly these incident kinds instead of drawing them from the seed. */
@@ -149,6 +152,7 @@ export class Race {
   /** Number of red lights lit (0..5). */
   lightsLit = 0;
   readonly lightsOutTime: number;
+  private formation: Formation | null = null;
   private jumpReleased = false;
   private jumpPenalised = false;
   /** Time at which the race started (lights out), for race time. */
@@ -213,6 +217,11 @@ export class Race {
       }
     }
     for (const c of this.cars) this.placeOnGrid(c);
+    if (config.formationLap) {
+      const driver = new AiDriver(playerSim, line, skillFor(PLAYER_DRIVER, config.difficulty, config.seed), config.seed);
+      this.formation = new Formation(this, driver);
+      this.phase = 'formation';
+    }
     this.order = this.cars.slice().sort((a, b) => a.gridSlot - b.gridSlot);
     this.order.forEach((c, i) => { c.position = i + 1; });
     const bins = Math.ceil(((config.laps + 1) * this.length) / 5) + 2;
@@ -222,7 +231,21 @@ export class Race {
   get totalDistance(): number { return this.config.laps * this.length; }
   /** Race time since lights out (s), or 0 before. */
   get raceTime(): number { return Math.max(0, this.time - this.lightsOutTime); }
-  get started(): boolean { return this.phase !== 'grid' && this.phase !== 'lights'; }
+  get started(): boolean { return this.phase !== 'formation' && this.phase !== 'grid' && this.phase !== 'lights'; }
+
+  /** The game is parking the player's car at the end of the formation lap. */
+  get formationParking(): boolean { return this.phase === 'formation' && !!this.formation?.parking; }
+
+  /** End the formation lap now: everyone is put on the grid and the start procedure begins. */
+  skipFormation(): void { if (this.phase === 'formation') this.endFormation(); }
+
+  private endFormation(): void {
+    this.formation?.release();
+    this.formation = null;
+    for (const c of this.cars) this.placeOnGrid(c);
+    this.phase = 'grid';
+    this.onEvent?.({ type: 'formation', stage: 'done' });
+  }
 
   private placeOnGrid(c: RaceCar): void {
     const track = c.sim.track;
@@ -269,6 +292,10 @@ export class Race {
    * brakes, until the lights go out).
    */
   step(playerCmd: DriverCommand): void {
+    if (this.phase === 'formation') {
+      if (this.formation!.step(playerCmd)) this.endFormation();
+      return;
+    }
     this.time += this.dt;
     this.updatePhase();
     const hold = !this.started;
@@ -608,6 +635,7 @@ export type RaceEvent =
   | { type: 'warning'; car:RaceCar; reason:string; left:number }
   | { type: 'noaction'; cars:[RaceCar, RaceCar] }
   | { type: 'served'; car:RaceCar; kind:'drivethrough'|'stopgo' }
+  | { type: 'formation'; stage: FormationStage }
   | { type: 'lightsOut' }
   | { type: 'chequered'; car: RaceCar }
   | { type: 'finish'; car: RaceCar }
