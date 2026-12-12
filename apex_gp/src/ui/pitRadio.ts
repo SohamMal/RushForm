@@ -4,7 +4,7 @@ import { lines, plain } from './engineerLines';
 import { StrategyCalls } from './engineerStrategy';
 import { tyreAdvice } from '../sim/race/strategy';
 import type { Race } from '../sim/race/race';
-import { alternate, type Compound } from '../sim/race/stint';
+import { alternate, NO_STOP_PENALTY, type Compound } from '../sim/race/stint';
 
 export class PitRadio {
   readonly panel = document.createElement('aside');
@@ -28,6 +28,7 @@ export class PitRadio {
   private open = false;
   private captionAt = -1e9;
   private lastStrip = '';
+  private tyreRule = document.createElement('small');
   private box = document.createElement('button');
   private swap = document.createElement('button');
   private race: Race | null = null;
@@ -57,7 +58,8 @@ export class PitRadio {
     icon.className = 'tyre-icon';
     const text = document.createElement('div');
     text.className = 'tyre-text';
-    text.append(this.tyreName, this.tyreWear);
+    this.tyreRule.className = 'tyre-rule';
+    text.append(this.tyreName, this.tyreWear, this.tyreRule);
     this.askBtn.className = 'pit-btn';
     this.askBtn.textContent = 'WHICH TYRE? · N';
     this.askBtn.onclick = () => this.askTyre();
@@ -101,13 +103,15 @@ export class PitRadio {
     const s = hidden ? undefined : r?.player.stint;
     if (this.card.hidden !== !s) this.card.hidden = !s;
     if (!s) return;
-    const worn = Math.round(s.wear * 100), key = s.compound + worn;
+    const worn = Math.round(s.wear * 100), owed = s.stops === 0, key = s.compound + worn + owed;
     if (key === this.tyreShown) return;
     this.tyreShown = key;
     this.card.dataset.compound = s.compound;
     this.card.classList.toggle('low', worn >= 82);
     this.tyreName.textContent = s.compound.toUpperCase();
     this.tyreWear.textContent = worn + '% worn';
+    this.tyreRule.textContent = owed ? 'STOP REQUIRED' : 'STOP DONE';
+    this.card.classList.toggle('owes-stop', owed);
   }
   private drawServing(r: Race | null, hidden: boolean): void {
     const s = hidden ? undefined : r?.player.stint, p = s?.servingPenalty, pit = r?.player.sim.track.pit;
@@ -194,6 +198,12 @@ export class PitRadio {
     } else if (!s.active && owed) guide = owed.kind === 'drivethrough' ? ' · Drive-through owed · enter the pit lane, do not stop' : ' · Stop-go owed · stop in your box for ' + owed.seconds + 's, no tyres';
     else if (!s.active && r!.lapOf(r!.player) >= s.boxLap && offset < pit.def.entryS && offset > pit.def.entryS - 420)
       guide = ' · Brake early · pit entry on right';
+    // The last chance to stop is the lap before the final one: several garages lie beyond the line.
+    if (!s.active && s.stops === 0 && !r!.player.finished && r!.phase !== 'grid') {
+      const left = r!.config.laps - r!.lapOf(r!.player);
+      if (left === 1) guide += ` · Pit stop required: box this lap or +${NO_STOP_PENALTY}s`;
+      else if (left === 0) guide += ` · No pit stop: +${NO_STOP_PENALTY}s at the flag`;
+    }
     // On the pit road the car drives itself; say so instead of the manual guidance.
     if (s.active && r!.config.autoPit !== false)
       guide = s.phase === 'Pit exit' ? ' · Auto pit · you take over at the exit line' : s.phase === 'Changing tyres' || s.phase === 'Serving penalty' ? ' · Auto pit · stopped in your box' : ' · Auto pit · hands off';

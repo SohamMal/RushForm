@@ -1293,5 +1293,6 @@
     3040
   ],
   "gridOffset": 40,
+  "pit": {"entryS":-225,"exitS":245,"wallRight":10,"fastLane":4.6,"workLane":6.2,"boxCount":10,"boxSpacing":22,"firstBoxS":-89,"speedKph":80,"blend":70},
   "pit": {"entryS":-225,"exitS":245,"wallRight":10,"fastLane":4.6,"workLane":6.2,"boxCount":10,"boxSpacing":22,"firstBoxS":-89,"speedKph":80,"blend":70}
 }

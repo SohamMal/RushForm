@@ -1,5 +1,9 @@
 export type Slick = 'soft' | 'hard';
 export type Compound = Slick | 'intermediate' | 'wet';
+
+/** Every car must change tyres at least once. Finishing without a stop adds this to its race time (s). */
+export const NO_STOP_PENALTY = 30;
+export const NO_STOP_REASON = 'No pit stop';
 export const alternate = (slick: Compound): Slick => slick === 'soft' ? 'hard' : 'soft';
 import type { Simulation } from '../world';
 import type { DriverCommand } from '../commands';

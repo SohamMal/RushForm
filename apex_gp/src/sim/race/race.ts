@@ -39,7 +39,7 @@ export const GRID_HOLD_BRAKE = 0.25;
 /** Most cars the AI lets into the pit lane (and its approach) at once; the rest wait for the next opportunity. */
 const PIT_CAPACITY = 10;
 
-import { NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type PitService, type Slick, type Compound } from './stint';
+import { NO_STOP_PENALTY, NO_STOP_REASON, NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type PitService, type Slick, type Compound } from './stint';
 
 export interface RaceConfig {
   controlDrill?: boolean;
@@ -290,11 +290,13 @@ export class Race {
         if (c.ai) {
           const pit = c.sim.track.pit;
           if (pit && !c.finished && this.started && !stint.guiding && !c.retired && this.control.pitOpen && (this.lapOf(c) >= stint.boxLap || stint.service !== 'tyres')) {
+            // A car that still owes its compulsory stop goes in on the lap before the last, full lane or not.
+            const lastChance = this.config.laps > 2 && stint.stops === 0 && this.lapOf(c) >= this.config.laps - 1;
             const d = pit.rel(prevS);
             // Under green the field arrives at racing speed, so the window to start the approach is short;
             // behind the safety car or under VSC there is time to turn in much later.
             const window = this.control.flag === 'green' ? 110 : 340;
-            if (d > pit.def.entryS - PIT_APPROACH && d < pit.def.entryS - PIT_APPROACH + window && this.pitTraffic() < PIT_CAPACITY) stint.beginApproach(c.sim);
+            if (d > pit.def.entryS - PIT_APPROACH && d < pit.def.entryS - PIT_APPROACH + window && (this.pitTraffic() < PIT_CAPACITY || lastChance)) stint.beginApproach(c.sim);
           }
           if (stint.guiding) {
             stint.guide(c.sim, c.cmd, ctx ??= this.pitContext(c));
@@ -378,6 +380,11 @@ export class Race {
     if (c.dist >= c.target) {
       c.finished = true;
       c.classDist = c.target;
+      // The compulsory stop is a race rule, not a stewards' decision: no licence points come with it.
+      if (c.stint && c.stint.stops === 0 && c.sim.track.pit) {
+        c.timePenalty += NO_STOP_PENALTY;
+        c.penalties.push(NO_STOP_REASON);
+      }
       const over = c.dist - c.target, v = Math.max(1, c.sim.vehicle.speed);
       c.finishTime = this.time - over / v - this.lightsOutTime;
       if (this.finishCount === 0) this.winnerTime = c.finishTime;

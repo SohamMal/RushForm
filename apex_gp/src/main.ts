@@ -9,7 +9,7 @@ import { StewardPopup } from './ui/stewardPopup';
 import { ClipLibrary, ClipPlayer } from './audio/engineerClips';
 import { EngineerVoice } from './audio/radioVoice';
 import { lines as engineerLines, resetLines, surname } from './ui/engineerLines';
-import type { Slick } from './sim/race/stint';
+import { NO_STOP_PENALTY, NO_STOP_REASON, type Slick } from './sim/race/stint';
 import { trackMapSvg } from './ui/trackMeta';
 
 import { ProximityRadar } from './ui/proximityRadar';
@@ -429,7 +429,7 @@ async function boot(): Promise<void> {
       { label: 'Main menu', key: 'Escape', fn: showMenu },
       { label: 'Restart race', key: 'KeyR', fn: () => { if (weekend && scoredRace !== r) startRace(weekend, lastOrder); } },
     ];
-    const report = () => drillResult(r) + raceTable(r.classification(), r.config.laps) + stewardReport(r);
+    const report = () => drillResult(r) + (r.player.penalties.includes(NO_STOP_REASON) ? `<p>No pit stop: ${NO_STOP_PENALTY} s added to your race time.</p>` : '') + raceTable(r.classification(), r.config.laps) + stewardReport(r);
     const display = () => {
       const finalActions = champRound && r.phase === 'complete' ? [actions[0],
         { label: 'Championship standings →', key: 'Enter', fn: () => finishChampionshipRound(r) }]
@@ -533,7 +533,7 @@ async function boot(): Promise<void> {
       else startRace(w, gridOrder(w.grid, weekendDrivers(w.opponents), w.difficulty, seed));
     };
     if (!sim.track.pit) { launch(); return; }
-    modal.show(`${trackName(trackId)} · Tyre choice`, '<p>Choose your opening tyre. Soft grips more and wears faster. You can pit during the race for fresh tyres.</p>', [
+    modal.show(`${trackName(trackId)} · Tyre choice`, '<p>Choose your opening tyre. Soft grips more and wears faster. You must pit at least once, or 30 s is added to your race time.</p>', [
       { label: 'Back', key: 'Escape', fn: () => { careerRound = false; careerUi.open(); } },
       { label: 'Start on Soft', fn: () => launch('soft') },
       { label: 'Start on Hard ⏎', key: 'Enter', fn: () => launch('hard') },
@@ -587,7 +587,7 @@ async function boot(): Promise<void> {
         if (w.grid === 'qualifying') startQualifying(w);
         else startRace(w, gridOrder(w.grid, weekendDrivers(w.opponents), w.difficulty, seed));
       };
-      modal.show(`${trackName(trackId)} · Race strategy`, '<p>Choose your opening slick. Soft tyres give more initial grip and wear faster. Choose Race control drill to practise a VSC and a safety-car restart. Finish the full distance without penalties to save a personal best. Rain arriving starts dry and develops into heavy rain. Green intermediates suit a damp track, blue wets suit standing water. On your box lap, brake early and steer through the opening on the right. Stop inside the marked crew box, then drive out on release.</p>', [
+      modal.show(`${trackName(trackId)} · Race strategy`, '<p>Choose your opening slick. Soft tyres give more initial grip and wear faster. You must pit at least once, or 30 s is added to your race time. Choose Race control drill to practise a VSC and a safety-car restart. Finish the full distance without penalties to save a personal best. Rain arriving starts dry and develops into heavy rain. Green intermediates suit a damp track, blue wets suit standing water. On your box lap, brake early and steer through the opening on the right. Stop inside the marked crew box, then drive out on release.</p>', [
         { label: 'Back', key: 'Escape', fn: showMenu },
         { label: 'Race control drill', fn: () => { controlDrill = true; seed = 7461; launch('hard'); } },
         { label: 'Rain arriving', fn: () => { showers = true; launch('soft'); } },
