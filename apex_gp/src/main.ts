@@ -21,6 +21,7 @@ import './ui/normal.css';
 import { InputController } from './input/input';
 import { CameraRig } from './render/cameras';
 import { CarView } from './render/carView';
+import { DEFAULT_LIVERY } from './render/car/materials';
 import { CarEffects } from './render/effects';
 import { ContactShadows } from './render/contactShadows';
 import { RacingLineView } from './render/racingLineView';
@@ -271,12 +272,14 @@ async function boot(): Promise<void> {
   });
   const blocked = () => mainMenu.visible || modal.visible;
   const aiView = (d: Driver): CarView => {
-    let v = aiViews.get(d.code);
+    // Keyed by team as well: between career seasons a driver can move and must be repainted.
+    const key = d.code + ':' + d.team;
+    let v = aiViews.get(key);
     if (!v) {
       v = new CarView(params, aniso, { template: car, livery: { team: TEAMS[d.team], number: d.number }, cockpit: false, liveryRes: 1024 });
       rig.scene.add(v.root);
       if (carLods) v.attachLods(carLods, car.shadowGeometry);
-      aiViews.set(d.code, v);
+      aiViews.set(key, v);
       shadowRoots.push(v.root);
     }
     return v;
@@ -326,7 +329,16 @@ async function boot(): Promise<void> {
   };
 
   /** The player's car: the team's car in a career F1 round, the standard car everywhere else. */
-  const applyPlayerCar = () => { sim.vehicle.carSpec = careerRound && careerUi.career ? careerPlayerSpec(careerUi.career) : NEUTRAL_SPEC; };
+  let paintedTeam: number | null = null;
+  const applyPlayerCar = () => {
+    const c = careerRound ? careerUi.career : null;
+    sim.vehicle.carSpec = c ? careerPlayerSpec(c) : NEUTRAL_SPEC;
+    // In a career F1 round the car wears the team's colours; everywhere else the standard paint.
+    const team = c && c.stage === 'f1' ? c.player.team : null;
+    if (team === paintedTeam) return;
+    paintedTeam = team;
+    car.setLivery(team === null ? DEFAULT_LIVERY : { team: TEAMS[team], number: PLAYER_DRIVER.number }, aniso);
+  };
   const showMenu = () => {
     careerRound = false; applyPlayerCar();
     sim.vehicle.slickGrip = 1;
@@ -460,7 +472,8 @@ async function boot(): Promise<void> {
   const endQualifying = () => {
     if (!weekend) return;
     const w = weekend;
-    quali = qualifying(weekendDrivers(w.opponents), w.difficulty, seed, qualiBest(), trackId, careerRound && careerUi.career ? careerLapFraction(careerUi.career) : undefined);
+    quali = qualifying(weekendDrivers(w.opponents), w.difficulty, seed, qualiBest(), trackId, careerRound && careerUi.career ? careerLapFraction(careerUi.career) : undefined,
+      careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined);
     const order = gridOrder('qualifying', weekendDrivers(w.opponents), w.difficulty, seed, quali);
     const me = quali.findIndex((q) => q.entry === 0) + 1;
     modal.show(`QUALIFYING RESULT · YOU ARE P${me}`, qualiTable(quali) + '<p>Your time is your best valid lap. AI times come from their measured lap pace at this difficulty.</p>', [
@@ -509,6 +522,7 @@ async function boot(): Promise<void> {
     careerUi.close();
     showers = false; controlDrill = false; slick = trackId === 'monza' ? 'hard' : undefined;
     champRound = false; careerRound = true;
+    applyPlayerCar();
     weekend = { ...roundSettings(c) };
     seed = (Date.now() % 100000) + 1;
     mainMenu.setVisible(false);

@@ -242,6 +242,21 @@ export class CarView {
     return mergeForShadow(meshes, frame);
   }
 
+  /**
+   * Repaint this car. The materials stay the same objects (cars cloned from this one and its detail levels keep
+   * pointing at them); only their maps and colours change.
+   */
+  setLivery(livery: Livery, anisotropy = 8, resolution = 2048): void {
+    const next = createLiveryMaterials(anisotropy, livery, resolution);
+    for (const key of ['body', 'pods', 'decalApex'] as const) {
+      const mat = this.mats[key] as THREE.MeshPhysicalMaterial, from = next[key] as THREE.MeshPhysicalMaterial;
+      mat.map?.dispose();
+      mat.map = from.map;
+    }
+    for (const key of ['paint', 'accent', 'helmet'] as const) (this.mats[key] as THREE.MeshPhysicalMaterial).color.copy((next[key] as THREE.MeshPhysicalMaterial).color);
+    for (const m of Object.values(next)) m.dispose();
+  }
+
   /** Give this car the template's simplified levels (shared geometry, this car's livery). */
   attachLods(lods: readonly LodLevel[], shadowGeometry: THREE.BufferGeometry | null = null): void {
     if (this.levels.length) return;

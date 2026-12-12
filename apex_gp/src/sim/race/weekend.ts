@@ -96,9 +96,9 @@ export interface QualiResult { entry: number; driver: Driver; time: number }
  * the grid). AI times are their measured solo lap at their pace plus a seeded spread that grows
  * as consistency drops (they do not run a simulated session; see docs/AI.md).
  */
-export function qualifying(drivers: readonly Driver[], difficulty: Difficulty, seed: number, playerTime: number, trackId = 'monza', lapFraction?: (team: number) => number): QualiResult[] {
+export function qualifying(drivers: readonly Driver[], difficulty: Difficulty, seed: number, playerTime: number, trackId = 'monza', lapFraction?: (team: number) => number, player: Driver = PLAYER_DRIVER): QualiResult[] {
   const rng = new Rng(seed * 7 + 3);
-  const res: QualiResult[] = [{ entry: 0, driver: PLAYER_DRIVER, time: playerTime }];
+  const res: QualiResult[] = [{ entry: 0, driver: player, time: playerTime }];
   drivers.forEach((d, i) => {
     const sk = skillFor(d, difficulty, seed);
     const spread = 0.15 + 0.9 * (1 - sk.consistency);
