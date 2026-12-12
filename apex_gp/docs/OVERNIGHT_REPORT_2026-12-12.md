@@ -144,3 +144,64 @@ Matched A/B in a 20-car race, 3 loads each, interleaved, same build (`perf-ab.sp
 Per load, old chain GPU 15.04 / 15.51 / 15.65 and 15.45 / 15.52 / 15.23; both changes 13.91 / 13.28 / 13.90. Every new load is faster than every old load. Gain: **about 1.6 ms of GPU time per frame (10 %)**, about 1 ms
 from each change. The p95 (33 to 35 ms) barely moves: the frames over the 16.7 ms budget are still over, so this alone does not remove the 16/33 ms alternation; it moves the median under the budget.
 The frame p50 gain (1.5 ms) is below the 2 ms noise floor stated in the brief; the GPU-timer number is what carries the claim.
+
+### 3.2 Tried and reverted (no gain inside the noise; code not committed, raw numbers kept in `perf/`)
+
+| Idea | Matched A/B (20-car race, 3 to 4 loads each) | Result |
+|---|---|---|
+| Split the 1500 trees into map cells so the camera and the shadow cascades can skip cells (identical picture), cell 120 / 250 / 500 m, `perf/ab-trees-cells.json` | legacy GPU 13.48 / frame p50 15.1; 120 m: 14.64 / 19.2 (worse, 750 draw calls); 250 m: 13.19 / 15.4; 500 m: 13.29 / 15.1 | No gain (0.2 to 0.3 ms GPU, inside the spread of 0.7). The trees' cost is not in the triangles that culling could skip. Reverted. |
+| Hang the unused car detail levels outside the scene graph (so their matrices are not recomputed; identical picture), `perf/ab-lod-detach2.json` | off: GPU 13.75 / render CPU 10.04 / p50 15.8; on: 13.95 / 10.10 / 15.5 | No gain. (First version doubled the draw calls because the parts of the detached levels still cast shadows: found by the A/B, fixed, but the fixed version is neutral.) Reverted. |
+| `SceneRig.warmUp()` (draw everything once at race creation to compile shader variants early) | see task 2, finding B | Programs 57 to 87-90, the race start then takes about 4 s to compile; hitches remained. Reverted. |
+
+The steady-state CPU profile of a race (`perf/profile-race-1.json`, 10 s, unminified build, `e2e/perf-profile.spec.ts`) says where the main thread goes (percent of all samples):
+`rig.render` 58 % (of which three.js `setProgram` + uniform upload 23 %, shadow-map render 8 %, `updateMatrixWorld` 11 %), the simulation 22.5 % (of which `TrackModel.project` + `sample` about 12 %), the rest is the HUD and glue.
+`TrackModel.project` (src/sim/track/trackModel.ts) is the single hottest function of the whole game. It is already optimised with a hint bound; a faster version has to return bit-identical results because the 500 Hz sim is deterministic, so I did not touch it overnight. Candidate for a day-time session with a golden replay test.
+
+### What would still help most (needs the owner's go-ahead, not done)
+
+1. **Chunk the track meshes** (road, wall, fence, kerb, gravel, tyre wall, fence posts, grass) by arc length in `trackView.ts` / `sweep.ts` so the camera and shadow cascades can skip what is behind them. It is the largest likely saving (3.0 M of the 3.8 M triangles per frame belong to the world, and none of them can be culled today). Blocked on the rule "do not touch `trackView.ts`" while there is other terrain work there.
+2. **Fewer shader programs** (54 at start; about 190 ms each to compile here). Reusing the same depth material for all shadow casters, and a single car material path without clear coat for AI cars, would cut start-up and remove the mid-race compile. It changes shaders, so it needs the screenshot check and the owner's eye.
+3. **Find the overlay that causes the three race-start hitches** (task 2, finding C).
+
+## Task 4: determinism audit (done)
+
+Result in one line: **the simulation is deterministic and does not depend on the frame rate; I found nothing that breaks that.** Proof is a new test file, `tests/determinism.test.ts` (7 tests, 13 s, exact comparisons, no tolerances):
+
+- the same scripted driver twice gives the identical vehicle state after 3 s (13 values, including wheel speeds);
+- the state after exactly N steps is identical when the steps are delivered by the fixed-step loop at 30, 60, 75, 144, 240 fps and with a random 4 to 40 ms jitter;
+- a frame over the cap (background tab) drops time but every step is still exactly 1/500 s;
+- a 6-car race (incidents high, penalties strict) from seed 7 run twice gives an identical fingerprint of every car's x, y, yaw, speed, distance, laps, penalties, order, flag and clock after 14 s;
+- seed 8 gives a different one (so the test can fail);
+- the same race driven through the loop at 30 fps, 144 fps and jittered frames gives the same fingerprint as stepping directly.
+
+What the audit looked at (searched all of `src` for `Math.random`, `Date.now`, `performance.now`, `setTimeout`, `requestAnimationFrame`):
+
+- `src/sim`: none of them (the lint rule `no-restricted-globals` / `Math.random` ban in `eslint.config.js` already enforces it). Maps and sets are used with insertion order, which is deterministic when the insertions are.
+- `Math.random` remains in audio only (`audioEngine.ts:201`, `radioVoice.ts:76,110`: random start offsets of noise buffers; cosmetic, and `radioVoice.ts` is a forbidden file) and **`src/render/rain.ts`: fixed** (rain streak layout now uses the seeded `Rng`, so rain looks the same each session and screenshots can be compared; test included).
+- `Date.now()` in `input/phone.ts` and `input/hostedPhone.ts` only checks how old the last phone packet is (300 ms), it does not enter the simulation timeline except through which input value is sampled; that is inherent to a live controller and cannot be replayed from wall time. Fine.
+- `performance.now()` in `render/scene.ts` (timing only), `render/track/crowd.ts:222` (crowd animation clock, picture only), `radioVoice.ts:153` (audio timing; forbidden file).
+- The replay/ghost path (`render/practiceGhost.ts`) records by simulated lap time, not wall time.
+
+Findings in files I may not edit (for the race-systems session):
+- `tests/incidents.test.ts` line 36 writes a debug file to a fixed path under `C:/Users/SOHAM/AppData/Local/Temp/inc.txt`. On any other machine or after that folder is cleaned the test throws `ENOENT`. It should be removed or written to `os.tmpdir()`. (It passed here because that folder exists.)
+
+Commit: "Determinism tests ... rain seeded".
+
+## Task 5: load time and bundle size
+
+**Plain version.** The 900 kB bundle warning is not what makes the game slow to start. Downloading and parsing the code is about 0.13 s of a 3.5 s start. Splitting the bundle would save at most about 0.1 s, so I did not split it (it also adds risk for little gain). What does take time is building the world at start-up: the track geometry (about 1.8 s) and the car level-of-detail models (about 0.4 s), then the first frame's shader compile (about 1.3 s). I made the car LOD build faster with a drop-in vertex welder that gives identical output. The game is ready 0.7 s sooner.
+
+**Measure.** `e2e/perf-load.spec.ts` (`PERF_LOAD=1 LABEL=x RUNS=5`), fresh browser context per run, headless Edge, Medium, dynres off. "ready" = `window.__apex` exists. The first run of each batch is a cold-start outlier (about 4.2 s) in both arms, so I report the median of 5.
+
+| | ready (ms), 5 runs | median |
+|---|---|---|
+| before (three's `mergeVertices`) | 4222, 3507, 3446, 3468, 3409 | 3468 |
+| after (`weldVertices`) | 3488, 2818, 2755, 2725, 2757 | 2757 |
+
+Every after-run is faster than every before-run. Raw: `perf/load-before-weld.json`, `perf/load-after-weld.json`.
+
+**Where start-up goes (marks in main.ts, temporary, not committed; 3 runs agree).** JS start at about 150 ms, simulation 36 ms, SceneRig 60 ms, **TrackView 1780 ms**, car 330 ms, the rest under 100 ms, then about 1.3 s of shader compile on the first frame. CPU profile of the load (`e2e/perf-loadprof.spec.ts`): three's `mergeVertices` in the car LOD build 500 ms self (unminified profile), `segDist2` called from `buildEmbankments` 245 ms and `buildTrees` 134 ms, `onFirstUse` (program uniforms) 279 ms.
+
+**Change.** `src/render/car/weld.ts` (`weldVertices`): same quantisation, same vertex order and index as three's `mergeVertices`, but numeric hashing instead of a string per vertex. `carLod.ts` uses it. `tests/weld.test.ts` checks index and every attribute are identical to three's on 6 cases (indexed and not, 3 tolerances). Falls back to three's version for interleaved, normalised or morph attributes. Picture: the LOD geometry is identical, so no screenshot change is expected (not separately screenshotted).
+
+**Not done, for the owner.** The biggest remaining start-up cost, TrackView (1.8 s: embankments and trees call the track projection per point), sits in `trackView.ts` / `terrain.ts`, which I was told not to touch because they are being edited elsewhere. A daytime session could cache or spatially index those queries.
