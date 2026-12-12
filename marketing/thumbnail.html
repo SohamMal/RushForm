@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RUSHFORM thumbnail template</title>
+<style>
+  :root { --navy:#0b1226; --navy2:#16224a; --lime:#c6f432; --white:#f4f7ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#05070f; color:var(--white); font-family:"Segoe UI", Arial, sans-serif;
+         display:flex; flex-direction:column; align-items:center; gap:14px; padding:16px; }
+  .toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:14px; }
+  button { background:var(--lime); color:#0b1226; border:0; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer; }
+  input { background:#101a38; color:var(--white); border:1px solid #2a3a6e; border-radius:6px; padding:8px 10px; font-size:14px; width:230px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12px; opacity:.9; }
+  #stage { width:calc(1280px * var(--s)); height:calc(720px * var(--s)); }
+  #card { width:1280px; height:720px; transform:scale(var(--s)); transform-origin:top left; position:relative; overflow:hidden;
+          background: radial-gradient(90% 120% at 70% 50%, var(--navy2) 0%, var(--navy) 60%, #060a18 100%); }
+  .streak { position:absolute; left:-200px; width:1900px; background:var(--lime); transform:rotate(-18deg); }
+  .s1 { top:520px; height:70px; }
+  .s2 { top:610px; height:16px; opacity:.5; }
+  .s3 { top:90px;  height:14px; opacity:.4; }
+  .s4 { top:130px; height:36px; opacity:.85; }
+  .h1, .h2 { position:absolute; left:60px; font-weight:900; font-style:italic; line-height:.95; transform:skewX(-6deg);
+             text-shadow:0 6px 0 rgba(0,0,0,.4); letter-spacing:-.01em; text-transform:uppercase; }
+  .h1 { top:205px; font-size:96px; color:var(--white); }
+  .h2 { top:305px; font-size:96px; color:var(--lime); }
+  .badge { position:absolute; left:64px; bottom:48px; background:var(--lime); color:#0b1226; font-weight:900; font-size:44px;
+           padding:12px 36px; border-radius:100px; z-index:2; }
+  .brand { position:absolute; left:64px; top:34px; font-size:34px; font-weight:900; font-style:italic; letter-spacing:.04em; }
+  .brand span { color:var(--lime); }
+  #avatar { position:absolute; right:-10px; bottom:-20px; width:560px; height:560px; filter:drop-shadow(0 20px 30px rgba(0,0,0,.55)); }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <label>Line 1 (white)<input id="t1" value="I BUILT THIS"></label>
+  <label>Line 2 (lime)<input id="t2" value="RACING GAME"></label>
+  <label>Badge<input id="tb" value="PLAY FREE"></label>
+  <button id="dl">Download PNG (1280×720)</button>
+</div>
+<div id="stage"><div id="card">
+  <div class="streak s3"></div><div class="streak s4"></div><div class="streak s1"></div><div class="streak s2"></div>
+  <div class="brand">RUSH<span>FORM</span></div>
+  <div class="h1" id="h1">I BUILT THIS</div>
+  <div class="h2" id="h2">RACING GAME</div>
+  <div class="badge" id="badge">PLAY FREE</div>
+  <img id="avatar" src="avatar-pointing.png" alt="">
+</div></div>
+
+<script>
+function fit() {
+  const s = Math.min((innerWidth - 32) / 1280, (innerHeight - 120) / 720);
+  document.documentElement.style.setProperty('--s', Math.max(s, 0.1));
+}
+addEventListener('resize', fit); fit();
+
+const $ = (id) => document.getElementById(id);
+const bind = (inp, out) => $(inp).addEventListener('input', () => { $(out).textContent = $(inp).value; });
+bind('t1', 'h1'); bind('t2', 'h2'); bind('tb', 'badge');
+
+$('dl').onclick = () => {
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+  const o = c.getContext('2d');
+  const g = o.createRadialGradient(896, 360, 0, 896, 360, 900);
+  g.addColorStop(0, '#16224a'); g.addColorStop(.6, '#0b1226'); g.addColorStop(1, '#060a18');
+  o.fillStyle = g; o.fillRect(0, 0, 1280, 720);
+  for (const [y, h, a] of [[90,14,.4],[130,36,.85],[520,70,1],[610,16,.5]]) {
+    o.save(); o.translate(-200, y); o.rotate(-18 * Math.PI / 180); o.globalAlpha = a; o.fillStyle = '#c6f432'; o.fillRect(0, 0, 1900, h); o.restore();
+  }
+  o.textBaseline = 'alphabetic';
+  o.font = 'italic 900 34px "Segoe UI", Arial'; o.fillStyle = '#f4f7ff'; o.fillText('RUSH', 64, 70);
+  const rw = o.measureText('RUSH').width; o.fillStyle = '#c6f432'; o.fillText('FORM', 64 + rw, 70);
+  const head = (txt, base, color) => {
+    o.save(); o.transform(1, 0, -0.105, 1, 0, 0); o.font = 'italic 900 96px "Segoe UI", Arial';
+    const x = 60 + 0.105 * base;
+    o.fillStyle = 'rgba(0,0,0,.4)'; o.fillText(txt.toUpperCase(), x, base + 6);
+    o.fillStyle = color; o.fillText(txt.toUpperCase(), x, base); o.restore();
+  };
+  head($('t1').value, 288, '#f4f7ff'); head($('t2').value, 388, '#c6f432');
+  const av = $('avatar');
+  o.save(); o.shadowColor = 'rgba(0,0,0,.55)'; o.shadowBlur = 30; o.shadowOffsetY = 20; o.drawImage(av, 1280 - 560 + 10, 720 - 560 + 20, 560, 560); o.restore();
+  o.font = '900 44px "Segoe UI", Arial';
+  const bw = o.measureText($('tb').value).width + 72, bh = 68, bx = 64, by = 720 - 48 - bh;
+  o.fillStyle = '#c6f432'; o.beginPath(); o.roundRect(bx, by, bw, bh, 34); o.fill();
+  o.fillStyle = '#0b1226'; o.fillText($('tb').value, bx + 36, by + 50);
+  const a = document.createElement('a'); a.download = 'rushform-thumbnail.png'; a.href = c.toDataURL('image/png'); a.click();
+};
+</script>
+</body>
+</html>

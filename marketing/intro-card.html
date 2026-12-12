@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RUSHFORM intro card</title>
+<style>
+  :root { --navy:#0b1226; --navy2:#16224a; --lime:#c6f432; --white:#f4f7ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#05070f; color:var(--white); font-family: "Segoe UI", Arial, sans-serif;
+         display:flex; flex-direction:column; align-items:center; gap:16px; padding:16px; min-height:100vh; }
+  .toolbar { display:flex; gap:12px; align-items:center; font-size:14px; }
+  button { background:var(--lime); color:#0b1226; border:0; border-radius:8px; padding:10px 16px; font-weight:700; cursor:pointer; }
+  /* The card is designed at 1080x1920 and scaled to fit the window. */
+  #stage { width:calc(1080px * var(--s)); height:calc(1920px * var(--s)); }
+  #card { width:1080px; height:1920px; transform:scale(var(--s)); transform-origin:top left; position:relative; overflow:hidden;
+          background: radial-gradient(120% 60% at 50% 38%, var(--navy2) 0%, var(--navy) 62%, #060a18 100%); }
+  .streak { position:absolute; left:-200px; width:1500px; height:34px; background:var(--lime); transform:rotate(-24deg); opacity:.9; }
+  .s1 { top:300px;  height:18px; opacity:.55; }
+  .s2 { top:380px;  height:46px; }
+  .s3 { top:470px;  height:10px; opacity:.45; }
+  .s4 { top:1380px; height:26px; opacity:.5; }
+  .s5 { top:1460px; height:60px; }
+  .s6 { top:1560px; height:12px; opacity:.4; }
+  .eyebrow { position:absolute; top:150px; width:100%; text-align:center; letter-spacing:.42em; font-size:34px; font-weight:700; color:var(--lime); }
+  .title { position:absolute; top:225px; width:100%; text-align:center; font-size:168px; line-height:1; font-weight:900; font-style:italic;
+           letter-spacing:-.02em; text-shadow: 0 8px 0 rgba(0,0,0,.35); transform:skewX(-6deg); }
+  .title span { color:var(--lime); }
+  .tag { position:absolute; top:470px; width:100%; text-align:center; font-size:76px; font-weight:800; }
+  #avatar { position:absolute; left:50%; top:700px; width:900px; height:900px; transform:translateX(-50%); filter: drop-shadow(0 30px 40px rgba(0,0,0,.55)); }
+  .cta { position:absolute; bottom:110px; width:100%; text-align:center; }
+  .pill { display:inline-block; background:var(--lime); color:#0b1226; font-weight:900; font-size:56px; padding:22px 56px; border-radius:100px; }
+  .sub { margin-top:26px; font-size:36px; opacity:.85; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button id="dl">Download PNG (1080×1920)</button>
+  <span>Replace <code>avatar-green.png</code> with a larger file of the same name for a sharper result.</span>
+</div>
+<div id="stage"><div id="card">
+  <div class="streak s1"></div><div class="streak s2"></div><div class="streak s3"></div>
+  <div class="streak s4"></div><div class="streak s5"></div><div class="streak s6"></div>
+  <div class="eyebrow">FORMULA-STYLE RACING</div>
+  <div class="title">RUSH<span>FORM</span></div>
+  <div class="tag">Your phone is the wheel.</div>
+  <canvas id="avatar" width="900" height="900"></canvas>
+  <div class="cta"><div class="pill">PLAY FREE</div><div class="sub">In your browser. No download.</div></div>
+</div></div>
+
+<script>
+// Fit the 1080x1920 card to the window.
+function fit() {
+  const s = Math.min((innerWidth - 32) / 1080, (innerHeight - 90) / 1920);
+  document.documentElement.style.setProperty('--s', Math.max(s, 0.1));
+}
+addEventListener('resize', fit); fit();
+
+// Key the green background out of the avatar image.
+const cv = document.getElementById('avatar'), cx = cv.getContext('2d');
+const img = new Image();
+img.onload = () => {
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const t = document.createElement('canvas'); t.width = w; t.height = h;
+  const tx = t.getContext('2d'); tx.drawImage(img, 0, 0);
+  const d = tx.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i], g = p[i+1], b = p[i+2];
+    const greenness = g - Math.max(r, b);          // how much greener than red/blue
+    if (g > 150 && greenness > 90 && b < 120) {     // pure green screen -> transparent
+      p[i+3] = 0;
+    } else if (greenness > 50 && g > 150 && b < 140) { // soft edge: fade + remove green spill
+      p[i+3] = Math.max(0, 255 - (greenness - 50) * 5);
+      p[i+1] = Math.min(g, Math.max(r, b) + 30);
+    }
+  }
+  tx.putImageData(d, 0, 0);
+  cx.imageSmoothingQuality = 'high';
+  cx.drawImage(t, 0, 0, cv.width, cv.height);
+};
+img.src = 'avatar-green.png';
+
+// Export the card at 1080x1920 as a PNG.
+document.getElementById('dl').onclick = async () => {
+  const out = document.createElement('canvas'); out.width = 1080; out.height = 1920;
+  const o = out.getContext('2d');
+  o.fillStyle = '#0b1226'; o.fillRect(0, 0, 1080, 1920);
+  const g = o.createRadialGradient(540, 730, 0, 540, 730, 1100);
+  g.addColorStop(0, '#16224a'); g.addColorStop(.62, '#0b1226'); g.addColorStop(1, '#060a18');
+  o.fillStyle = g; o.fillRect(0, 0, 1080, 1920);
+  const streaks = [[300,18,.55],[380,46,.9],[470,10,.45],[1380,26,.5],[1460,60,.9],[1560,12,.4]];
+  for (const [y,h,a] of streaks) { o.save(); o.translate(-200, y); o.rotate(-24*Math.PI/180); o.globalAlpha = a; o.fillStyle = '#c6f432'; o.fillRect(0, 0, 1500, h); o.restore(); }
+  o.textAlign = 'center';
+  o.fillStyle = '#c6f432'; o.font = '700 34px "Segoe UI", Arial'; o.letterSpacing = '14px'; o.fillText('FORMULA-STYLE RACING', 540, 190); o.letterSpacing = '0px';
+  o.save(); o.transform(1, 0, -0.105, 1, 0, 0);
+  o.font = 'italic 900 168px "Segoe UI", Arial';
+  const a = 'RUSH', b = 'FORM', wa = o.measureText(a).width, wb = o.measureText(b).width, x0 = 540 + 0.105*360 - (wa + wb)/2, y = 385;
+  o.textAlign = 'left'; o.fillStyle = 'rgba(0,0,0,.35)'; o.fillText(a + b, x0, y + 8);
+  o.fillStyle = '#f4f7ff'; o.fillText(a, x0, y); o.fillStyle = '#c6f432'; o.fillText(b, x0 + wa, y); o.restore();
+  o.textAlign = 'center'; o.fillStyle = '#f4f7ff'; o.font = '800 76px "Segoe UI", Arial'; o.fillText('Your phone is the wheel.', 540, 545);
+  o.save(); o.shadowColor = 'rgba(0,0,0,.55)'; o.shadowBlur = 40; o.shadowOffsetY = 30; o.drawImage(cv, 90, 700, 900, 900); o.restore();
+  const pw = 520, ph = 100, px = 540 - pw/2, py = 1690 - ph;
+  o.fillStyle = '#c6f432'; o.beginPath(); o.roundRect(px, py, pw, ph, 50); o.fill();
+  o.fillStyle = '#0b1226'; o.font = '900 56px "Segoe UI", Arial'; o.fillText('PLAY FREE', 540, py + 70);
+  o.fillStyle = 'rgba(244,247,255,.85)'; o.font = '400 36px "Segoe UI", Arial'; o.fillText('In your browser. No download.', 540, 1800);
+  const l = document.createElement('a'); l.download = 'rushform-intro-card.png'; l.href = out.toDataURL('image/png'); l.click();
+};
+</script>
+</body>
+</html>
