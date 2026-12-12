@@ -632,6 +632,7 @@ async function boot(): Promise<void> {
     if (a.pause && !blocked()) { if (menu.visible) toggleMenu(false); else setPaused(!paused); }
     if (a.help) help.classList.toggle('show');
     if (a.pitMenu && !blocked()) radio.toggle();
+    if (a.askTyre && !blocked()) radio.askTyre();
     if (a.reset && !blocked()) resetCar();
     if (a.camera) { cameras.cycle(); cameras.snap(); rig.resetMotion(); lastListenDist = -1; }
     if (a.telemetry) overlay.setVisible(!overlay.visible);

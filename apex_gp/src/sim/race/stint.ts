@@ -89,6 +89,13 @@ export class Stint {
   }
   get serviceFraction() { return this.phase === 'Changing tyres' ? Math.min(1, this.serviceClock / SERVICE_TIME) : 0; }
 
+  /** The penalty being served on this visit to the pit lane; secondsLeft is set while standing for a stop-go. */
+  get servingPenalty(): { kind: 'drivethrough' | 'stopgo'; secondsLeft: number | null } | null {
+    if (!this.active || this.mode === 'tyres') return null;
+    if (this.mode === 'stopgo' && (this.phase === 'Hold for traffic' || this.phase === 'Pit exit')) return null;
+    return { kind: this.mode, secondsLeft: this.phase === 'Serving penalty' ? Math.max(0, STOPGO_SECONDS - this.serviceClock) : null };
+  }
+
   /** Is the car stopped in its box, square enough for the crew to work? */
   private inBox(sim: Simulation, pit: PitLane): boolean {
     const d = pit.rel(sim.s), right = -sim.lateral, v = sim.vehicle;

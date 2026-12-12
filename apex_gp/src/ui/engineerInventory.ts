@@ -21,6 +21,7 @@ export function sampleLines(): string[] {
   }
   out.push(lines.lightsOut(), lines.windowClosed(), lines.handBack(), lines.stopGoHold(), lines.hold(), lines.lapped());
   for (const open of [true, false]) out.push(lines.pitLane(open));
+  for (const c of COMPOUNDS) for (const stay of [true, false]) out.push(lines.tyreAdvice(c, stay));
   for (const c of COMPOUNDS) {
     for (const n of COMPOUNDS) out.push(lines.start(c, 5, n), lines.boxConfirm(7, n));
     out.push(lines.start(c, Infinity, 'hard'), lines.nextTyre(c), lines.release(c));

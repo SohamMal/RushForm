@@ -83,10 +83,12 @@ export const lines = {
   windowClosed: () => 'Pit window is closed. Stay out to the flag.',
   nextTyre: (next: Compound) => `Confirmed. Next set is ${slot(tyres(next))}.`,
   pitEntry: (service: 'tyres' | 'drivethrough' | 'stopgo') =>
-    service === 'drivethrough' ? 'Drive-through. Limiter on. Do not stop.' :
+    service === 'drivethrough' ? 'Serving your penalty now. Drive-through. Limiter on. Do not stop.' :
     service === 'stopgo' ? 'Stop-go. Limiter on. We have the car, hands off.' : 'Pit lane. Limiter on. We have the car, hands off.',
   handBack: () => 'Your car. Go, go, go.',
-  stopGoHold: () => 'Stop-go. Hold for ten seconds. No tyres.',
+  stopGoHold: () => 'Serving your penalty now. Stop-go. Hold for ten seconds. No tyres.',
+  tyreAdvice: (best: Compound, canStay: boolean) =>
+    `Best tyre to the flag is ${slot(tyres(best))}.` + (canStay ? ' Your current set will make it.' : ''),
   hold: () => 'Hold position. Car coming down the lane.',
   release: (compound: Compound) => `${slot(tyres(compound))} fitted. Release, release.`,
   forecast: (rec: 'intermediate' | 'wet' | 'soft') =>

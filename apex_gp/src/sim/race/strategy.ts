@@ -1,5 +1,5 @@
 import { Rng } from '../math/rng';
-import { SERVICE_TIME, alternate, type Slick } from './stint';
+import { SERVICE_TIME, alternate, type Compound, type Slick } from './stint';
 import type { Race, RaceCar } from './race';
 
 /**
@@ -105,6 +105,26 @@ export function decide(s: Situation): { action: 'pit' | 'stay'; reason: Reason }
   // Overcut: due to stop, but in clean air on tyres with life left: stay out a lap.
   if (s.lap >= s.boxLap && s.extended < 2 && s.boxLap + 1 <= s.laps - 1 && s.wear < 0.55 && s.gapAhead > 3 && s.gapBehind > 1.5) return { action: 'stay', reason: 'overcut' };
   return null;
+}
+
+/** Wear above which a set is nearly gone (the engineer's "box this lap"). */
+const WORN_OUT = 0.82;
+
+export interface TyreAdvice { best: Compound; canStay: boolean }
+
+/**
+ * The engineer's answer to "which tyre from here?". `lapsLeft` is the laps a new set would run; `weather` is what
+ * race control recommends for the water on the track ('soft' means dry). canStay: the set on the car reaches the flag.
+ */
+export function tyreAdvice(current: Compound, wear: number, lapsLeft: number, raceLaps: number, weather: Compound): TyreAdvice {
+  const n = Math.max(1, lapsLeft);
+  if (weather === 'intermediate' || weather === 'wet') return { best: weather, canStay: current === weather };
+  // The faster slick of those that reach the flag (which is faster does not depend on the lap time, so any base lap
+  // will do). If neither does, the one that lasts longer: a fast tyre that is gone before the end is no answer.
+  const lasts = (c: Slick) => wearPerLap(c, raceLaps) * n <= WORN_OUT;
+  const best: Slick = !lasts('soft') ? 'hard' : !lasts('hard') || stintLoss('soft', 0, n, raceLaps, 90) <= stintLoss('hard', 0, n, raceLaps, 90) ? 'soft' : 'hard';
+  const slick = current === 'soft' || current === 'hard';
+  return { best, canStay: slick && wear + wearPerLap(current, raceLaps) * n <= WORN_OUT };
 }
 
 /** Live strategy decisions for the AI field. Run once per plan step. */

@@ -2,6 +2,7 @@ import { flagTitle } from '../sim/race/raceControl';
 import type { EngineerVoice, RadioPriority } from '../audio/radioVoice';
 import { lines, plain } from './engineerLines';
 import { StrategyCalls } from './engineerStrategy';
+import { tyreAdvice } from '../sim/race/strategy';
 import type { Race } from '../sim/race/race';
 import { alternate, type Compound } from '../sim/race/stint';
 
@@ -13,6 +14,17 @@ export class PitRadio {
   /** The engineer's last words, on screen for a few seconds. */
   private caption = document.createElement('div');
   private pitBtn = document.createElement('button');
+  /** Right-hand card: the tyre on the car, its wear, and the two radio buttons. */
+  private card = document.createElement('div');
+  private tyreName = document.createElement('strong');
+  private tyreWear = document.createElement('span');
+  private askBtn = document.createElement('button');
+  private tyreShown = '';
+  /** The penalty being served, with its countdown. */
+  private serving = document.createElement('div');
+  private servingTitle = document.createElement('span');
+  private servingTime = document.createElement('strong');
+  private servingShown = '';
   private open = false;
   private captionAt = -1e9;
   private lastStrip = '';
@@ -34,13 +46,30 @@ export class PitRadio {
     this.pitBtn.className = 'pit-btn';
     this.pitBtn.textContent = 'PIT · B';
     this.pitBtn.title = 'Open the pit and tyre options (B)';
-    this.pitBtn.hidden = true;
     this.pitBtn.onclick = () => this.toggle();
     const title = document.createElement('div');
     title.className = 'pit-title';
     title.textContent = 'Pit and tyres';
     this.panel.append(title, this.status, this.box, this.swap);
-    document.body.append(this.panel, this.strip, this.caption, this.pitBtn);
+    this.card.className = 'tyre-card';
+    this.card.hidden = true;
+    const icon = document.createElement('i');
+    icon.className = 'tyre-icon';
+    const text = document.createElement('div');
+    text.className = 'tyre-text';
+    text.append(this.tyreName, this.tyreWear);
+    this.askBtn.className = 'pit-btn';
+    this.askBtn.textContent = 'WHICH TYRE? · N';
+    this.askBtn.onclick = () => this.askTyre();
+    const buttons = document.createElement('div');
+    buttons.className = 'tyre-buttons';
+    buttons.append(this.pitBtn, this.askBtn);
+    this.card.append(icon, text, buttons);
+    this.serving.className = 'penalty-serving';
+    this.serving.hidden = true;
+    this.serving.setAttribute('role', 'status');
+    this.serving.append(this.servingTitle, this.servingTime);
+    document.body.append(this.panel, this.strip, this.caption, this.card, this.serving);
     this.box.textContent = 'Box this lap';
     this.swap.textContent = 'Change next tyre';
     this.box.onclick = () => {
@@ -59,6 +88,45 @@ export class PitRadio {
         stint.next = this.race?.config.showers ? choices[(choices.indexOf(stint.next)+1)%choices.length] : alternate(stint.next); this.say(lines.nextTyre(stint.next)); }
     };
   }
+  /** The player asks which tyre is best from here. */
+  askTyre(): void {
+    const r = this.race, s = r?.player.stint;
+    if (!r || !s || this.card.hidden) return;
+    const lapsLeft = r.config.laps - r.lapOf(r.player);
+    if (lapsLeft < 1) { this.say(lines.windowClosed(), 'urgent'); return; }
+    const a = tyreAdvice(s.compound, s.wear, lapsLeft, r.config.laps, r.config.showers ? r.recommendation : 'soft');
+    this.say(lines.tyreAdvice(a.best, a.canStay), 'urgent');
+  }
+  private drawTyre(r: Race | null, hidden: boolean): void {
+    const s = hidden ? undefined : r?.player.stint;
+    if (this.card.hidden !== !s) this.card.hidden = !s;
+    if (!s) return;
+    const worn = Math.round(s.wear * 100), key = s.compound + worn;
+    if (key === this.tyreShown) return;
+    this.tyreShown = key;
+    this.card.dataset.compound = s.compound;
+    this.card.classList.toggle('low', worn >= 82);
+    this.tyreName.textContent = s.compound.toUpperCase();
+    this.tyreWear.textContent = worn + '% worn';
+  }
+  private drawServing(r: Race | null, hidden: boolean): void {
+    const s = hidden ? undefined : r?.player.stint, p = s?.servingPenalty, pit = r?.player.sim.track.pit;
+    let title = '', time = '';
+    if (p && pit) {
+      title = p.kind === 'drivethrough' ? 'SERVING DRIVE-THROUGH' : 'SERVING STOP-GO';
+      if (p.kind === 'drivethrough') {
+        // Seconds left on the pit road at the limiter.
+        time = Math.ceil(Math.max(0, pit.limiterS1 - pit.rel(r!.player.sim.s)) / pit.speed) + 's';
+      } else time = p.secondsLeft === null ? 'STOP IN YOUR BOX' : p.secondsLeft.toFixed(1) + 's';
+    }
+    const key = title + time;
+    if (key === this.servingShown) return;
+    this.servingShown = key;
+    this.serving.hidden = !title;
+    this.servingTitle.textContent = title;
+    this.servingTime.textContent = time;
+  }
+
   /** Open or close the pit and tyre options. They stay out of the way until asked for. */
   toggle(): void { this.open = !this.open; }
 
@@ -77,7 +145,8 @@ export class PitRadio {
     if (hideAll) this.open = false;
     const showPanel = this.open && !hideAll;
     if (this.panel.hidden !== !showPanel) this.panel.hidden = !showPanel;
-    if (this.pitBtn.hidden !== hideAll) this.pitBtn.hidden = hideAll;
+    this.drawTyre(r, hidden);
+    this.drawServing(r, hidden);
     this.caption.classList.toggle('show', !hideAll && performance.now() - this.captionAt < 5500);
     if (this.race !== r) {
       this.race = r; this.forecast = ''; this.phase = ''; this.lastStatus = '';
