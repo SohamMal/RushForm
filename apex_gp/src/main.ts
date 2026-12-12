@@ -262,7 +262,9 @@ async function boot(): Promise<void> {
   if (new URLSearchParams(location.search).get('lod') !== '0') car.buildLods().then((l) => { carLods = l; for (const v of aiViews.values()) v.attachLods(l, car.shadowGeometry); })
     .catch((e: unknown) => console.warn('Car LODs unavailable, opponents use the full model:', e));
   /** Camera distance (m) beyond which an opponent drops to LOD1 / LOD2. */
-  const LOD_DIST = [22, 70];
+  // Distances (m) at which opponents drop to LOD1 and LOD2. ?lodd=a,b overrides them for performance experiments.
+  const lodOverride = new URLSearchParams(location.search).get('lodd')?.split(',').map(Number);
+  const LOD_DIST = lodOverride?.length === 2 && lodOverride.every(Number.isFinite) ? lodOverride : [22, 70];
   const hideAiViews = () => { for (const v of aiViews.values()) v.root.visible = false; };
 
   const setPaused = (requested: boolean) => {
