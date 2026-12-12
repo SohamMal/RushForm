@@ -1,9 +1,21 @@
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig({
+/** Page changes for the CrazyGames upload: their SDK, no development labels, no browser shortcuts in text. */
+const crazyGamesPage = (html: string): string => html
+  .replace('<title>RUSHFORM 3.0</title>', '<title>RUSHFORM</title>\n  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>')
+  .replace(/\s*<div class="interim">.*?<\/div>/, '')
+  .replace(' · v4 Formula preview', '')
+  .replace(/\s*<tr><td>X<\/td>.*?<\/tr>/, '')
+  .replace('<tr><td>P / Esc</td>', '<tr><td>P</td>')
+  .replace('Press P or Esc to resume', 'Press P to resume')
+  .replace('</style>', '  body { -webkit-user-select:none; user-select:none; }\n  </style>');
+
+export default defineConfig(({ mode }) => ({
   base: './',
+  plugins: mode === 'crazygames' ? [{ name: 'crazygames-page', transformIndexHtml: { order: 'pre' as const, handler: crazyGamesPage } }] : [],
   build: {
-    rollupOptions: { input: { game: 'index.html', pad: 'phone/pad.html' } },
+    outDir: mode === 'crazygames' ? 'dist-crazygames' : 'dist',
+    rollupOptions: { input: (mode === 'crazygames' ? { game: 'index.html' } : { game: 'index.html', pad: 'phone/pad.html' }) as Record<string, string> },
     target: 'es2022',
     // No source maps in the hosted build (the dev server still has them).
     sourcemap: false,
@@ -13,4 +25,4 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     environment: 'node',
   },
-});
+}));

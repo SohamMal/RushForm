@@ -161,6 +161,9 @@ export class GradePass extends Pass {
           gl_FragColor = vec4(clamp(c, 0.0, 1.0), src.a);
         }`,
       depthTest: false, depthWrite: false,
+      // When this is the last pass (High: no FXAA after it) three.js would add its own tone mapping
+      // functions for the screen, on top of the ones included above, and the shader would not compile.
+      toneMapped: false,
     });
     this.mat = mat;
     this.uniforms = mat.uniforms;

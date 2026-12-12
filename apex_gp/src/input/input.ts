@@ -1,3 +1,4 @@
+import { CRAZYGAMES } from '../platform/crazygames';
 import { MobileDrive } from './mobileDrive';
 import type { AssistLevel, DriverCommand } from '../sim/commands';
 import { KeyboardShaper, type DigitalKeys } from './keyboardShaper';
@@ -44,7 +45,7 @@ export class InputController {
   readonly mobile = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches
     ? new MobileDrive(action => this.pressed.add(action)) : null;
   source: 'keyboard' | 'gamepad' | 'phone' | 'touch' = 'keyboard';
-  private readonly readPhone = openPhoneController(action => this.pressed.add(action));
+  private readonly readPhone = CRAZYGAMES ? null : openPhoneController(action => this.pressed.add(action));
   private phone: PhoneState | null = null;
   private padShiftUp = false;
   private padShiftDown = false;
