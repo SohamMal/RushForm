@@ -100,6 +100,7 @@ export class Stewards {
     const r = this.race;
     for (const d of this.decisions) if (d.car === c && d.reason === reason) return;
     r.control.notices.push({ time: r.raceTime, text: c.driver.code + ' · ' + reason + ' · under investigation' });
+    r.onEvent?.({ type: 'investigation', car: c, reason });
     this.decisions.push({ at: r.time + INVESTIGATION, car: c, reason, kind, seconds });
   }
 
@@ -165,6 +166,7 @@ export class Stewards {
       else {
         const left = LIMITS_WARNINGS - (n % (LIMITS_WARNINGS + 1)) + 1;
         r.control.notices.push({ time: r.raceTime, text: c.driver.code + ' · track limits warning · ' + left + ' left' });
+        r.onEvent?.({ type: 'warning', car: c, reason: 'Track limits', left });
         r.onEvent?.({ type: 'control', text: 'Track limits. Keep it on the track. ' + left + (left === 1 ? ' warning' : ' warnings') + ' left.', car: c });
       }
     }
@@ -203,6 +205,7 @@ export class Stewards {
     }
     if (!guilty) {
       r.control.notices.push({ time: r.raceTime, text: a.driver.code + ' / ' + b.driver.code + ' · racing incident · no further action' });
+      r.onEvent?.({ type: 'noaction', cars: [a, b] });
       return;
     }
     if (speed >= 15) this.investigate(guilty, 'Causing a collision', 'drivethrough', 0);
