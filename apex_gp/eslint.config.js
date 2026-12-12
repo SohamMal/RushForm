@@ -3,7 +3,7 @@ import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'legacy/**', 'node_modules/**', 'test-results/**', 'playwright-report/**', 'telemetry/**', 'src/vendor/**'] },
+  { ignores: ['dist/**', 'dist-crazygames/**', 'legacy/**', 'node_modules/**', 'test-results/**', 'playwright-report/**', 'telemetry/**', 'src/vendor/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

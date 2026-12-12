@@ -155,7 +155,7 @@ export class EngineerVoice {
   /** The words on the air now, for the caption. */
   onLine: ((text: string) => void) | null = null;
 
-  constructor(private readonly audio: Pick<AudioEngine, 'settings' | 'context' | 'output'>, opts: VoiceOptions = {}) {
+  constructor(private readonly audio: Pick<AudioEngine, 'settings' | 'context' | 'output'> & { platformMuted?: boolean }, opts: VoiceOptions = {}) {
     this.synth = 'synth' in opts ? opts.synth : typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
     this.makeUtterance = opts.makeUtterance ?? ((t) => new SpeechSynthesisUtterance(t));
     this.fx = 'fx' in opts ? opts.fx : new RadioFx(audio);
@@ -175,7 +175,7 @@ export class EngineerVoice {
 
   /** Put a line on the radio. Returns false when it was dropped (muted, repeated, or no speech). */
   say(text: string, priority: RadioPriority = 'normal'): boolean {
-    if ((!this.synth && !this.clips) || this.audio.settings.muted) return false;
+    if ((!this.synth && !this.clips) || this.audio.settings.muted || this.audio.platformMuted) return false;
     const t = this.now();
     const last = this.recent.get(text);
     if (last !== undefined && t - last < REPEAT) return false;
@@ -207,7 +207,7 @@ export class EngineerVoice {
 
   /** Call every frame: follows the mute key. */
   update(): void {
-    if (this.audio.settings.muted && (this.current || this.queue.length)) this.cancel();
+    if ((this.audio.settings.muted || this.audio.platformMuted) && (this.current || this.queue.length)) this.cancel();
   }
 
   private interrupt(continueQueue = true): void {

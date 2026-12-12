@@ -64,6 +64,7 @@ import { aiLapEstimate, countsInQualifying, entrants, gridOrder, qualifying, typ
 import { CAREER_OPEN, FORMATION_OPEN, MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable } from './ui/raceUi';
 import { AUTO_FLAG_KEY, AutoQualityProbe, OLD_AUTO_FLAG_KEY, QUALITY_KEY, isIntegratedGpu, needsAutoQuality } from './ui/autoQuality';
 import type { VehicleSnapshot } from './sim/world';
+import { CRAZYGAMES, initPlatform, platformLoaded, setPlaying } from './platform/crazygames';
 
 type Mode = 'menu' | 'practice' | 'qualifying' | 'race';
 /** Timed laps allowed in qualifying. */
@@ -99,7 +100,7 @@ async function boot(): Promise<void> {
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   const sim = createDefaultSimulation(assists, { hz: 500, telemetryHz: 100, telemetrySeconds: 600 }, undefined, trackId);
   const sub = document.querySelector('.hud-top-left .sub');
-  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} · v4 Formula`;
+  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} ${CRAZYGAMES ? '' : ' · v4 Formula'}`;
   const timingPanel = document.querySelector<HTMLElement>('.lap-timing')!;
   const rearButton = document.querySelector<HTMLButtonElement>('#rear-view')!;
   let rearPointer: number | null = null;
@@ -214,6 +215,7 @@ async function boot(): Promise<void> {
   };
   window.addEventListener('keydown', startAudio);
   window.addEventListener('pointerdown', startAudio);
+  await initPlatform((muted) => audio.setPlatformMuted(muted));
   const carPos = new THREE.Vector3(), camLocal = new THREE.Vector3();
   let lastListenDist = -1, radialSpeed = 0; // -1: no previous frame (after a teleport or camera switch)
 
@@ -263,7 +265,7 @@ async function boot(): Promise<void> {
     const gamepad = Array.from(navigator.getGamepads?.() ?? []).some(Boolean);
     const bindings = input.mobile ? ['Gas', 'Brake', 'Arrows or calibrated tilt', 'Pause button']
       : gamepad ? ['Right trigger', 'Left trigger', 'Left stick', 'Start']
-      : ['W or ↑', 'S or ↓', 'A / D or ← / →', 'P or Esc'];
+      : ['W or ↑', 'S or ↓', 'A / D or ← / →', CRAZYGAMES ? 'P' : 'P or Esc'];
     const list = document.getElementById('guide-bindings')!;
     list.replaceChildren();
     ['Accelerate', 'Brake', 'Steer', 'Pause'].forEach((label, i) => {
@@ -381,7 +383,7 @@ async function boot(): Promise<void> {
     sim.resetToGrid();
     afterTeleport();
     setPaused(false);
-    if (!input.mobile) hud.showFlash('PRACTICE · R = RESET TO GRID · ESC = MENU', 2.5);
+    if (!input.mobile) hud.showFlash(`PRACTICE · R = RESET TO GRID · ${CRAZYGAMES ? 'P = PAUSE' : 'ESC = MENU'}`, 2.5);
   };
 
   const clipLibrary = new ClipLibrary();
@@ -814,7 +816,7 @@ async function boot(): Promise<void> {
     if (a.toggleAuto) { menu.setAutoShift(!assists.autoShift); hud.showFlash(`GEARBOX ${assists.autoShift ? 'AUTO' : 'MANUAL (Q/E)'}`); }
     if (a.toggleAssist) hud.showFlash(`STEERING ASSIST ${LEVEL_SHORT[menu.cycle('steering')]}`);
     if (a.toggleBraking) hud.showFlash(`BRAKING ASSIST ${LEVEL_SHORT[menu.cycle('braking')]}`);
-    if (a.exportCsv) exportCsv();
+    if (a.exportCsv && !CRAZYGAMES) exportCsv(); // portals do not allow file downloads
     if (a.racingLine) {
       racingLine.mode = LINE_MODES[(LINE_MODES.indexOf(racingLine.mode) + 1) % LINE_MODES.length];
       saveLineMode(racingLine.mode);
@@ -1000,6 +1002,7 @@ async function boot(): Promise<void> {
         pan: Math.atan2(camLocal.x, -camLocal.z) / (Math.PI / 2),
       }, v.gear, sim.wallHits);
     }
+    setPlaying(mode !== 'menu' && !paused && !blocked() && !guide.open);
     const qualityLabel = rig.dynamicScale < 1 ? `${quality} ${Math.round(rig.dynamicScale * 100)}%` : quality;
     radio.update(race, paused || modal.visible || mode !== 'race');
     stewardPopup.update(frameTime, paused || modal.visible || mode !== 'race' || !race);
@@ -1011,8 +1014,13 @@ async function boot(): Promise<void> {
   };
 
   document.getElementById('boot')?.remove();
+  platformLoaded();
+  let seenGuide = false;
+  try { seenGuide = localStorage.getItem('rushform.v4.guideSeen') === '1'; } catch { /* First visit. */ }
   const pendingStart = takePendingStart();
-  if (new URLSearchParams(location.search).get('mode') === 'practice' || pendingStart === 'practice') startPractice();
+  if (new URLSearchParams(location.search).get('mode') === 'practice' || pendingStart === 'practice'
+    // A portal visitor's first screen is the track: one click (the guide) from driving.
+    || (CRAZYGAMES && !seenGuide && !pendingStart)) startPractice();
   else if (pendingStart === 'grandprix') startWeekend(mainMenu.settings);
   else if (pendingStart === 'career' && CAREER_OPEN && careerUi.nextTrack() === trackId) {
     showMenu();
@@ -1021,8 +1029,6 @@ async function boot(): Promise<void> {
     showMenu();
     startWeekend(championship.settings, true);
   } else showMenu();
-  let seenGuide = false;
-  try { seenGuide = localStorage.getItem('rushform.v4.guideSeen') === '1'; } catch { /* First visit. */ }
   if (!seenGuide) {
     openGuide();
     await new Promise<void>(resolve => guide.addEventListener('close', () => resolve(), { once: true }));

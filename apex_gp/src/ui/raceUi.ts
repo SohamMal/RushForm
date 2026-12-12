@@ -1,4 +1,5 @@
 import { teamMark } from './nameTags';
+import { CRAZYGAMES } from '../platform/crazygames';
 import { constructorStandings } from '../sim/race/championship';
 import { practiceBest } from './practiceBest';
 import type { ClassifiedResult, Race, RaceCar } from '../sim/race/race';
@@ -525,9 +526,11 @@ export function standingsTable(c: Championship, nameOf: (code: string) => { name
 /** Credits screen body. The full texts ship next to index.html (public/), so they work on any host. */
 export function creditsHtml(): string {
   const names = RACE_TRACKS.map((id) => esc(trackName(id))).join(', ');
-  return `<div class="credits">
+  const html = `<div class="credits">
     <p><b>Track layouts.</b> ${names} are based on the <a href="https://github.com/TUMFTM/racetrack-database" target="_blank" rel="noopener">TUMFTM racetrack-database</a>, Technical University of Munich, licensed under the GNU LGPL-3.0 (<a href="./LICENSE-LGPL-3.0.txt" target="_blank">licence text</a>). Modified: smoothed, resampled, re-originated, constant width, flat. Circuit names in the game are original.</p>
     <p><b>Software.</b> <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, MIT licence (<a href="./LICENSE-three.txt" target="_blank">licence</a>).</p>
     <p><b>Everything else</b> (car, liveries, textures, circuit dressing, sounds, teams, drivers and code) is original work for this game. Team, driver and sponsor names are invented.</p>
     <p><a href="./CREDITS.txt" target="_blank">Full credits</a></p></div>`;
+  // Portals allow no outbound links: keep the wording, drop the anchors (the licence files ship in the build).
+  return CRAZYGAMES ? html.replace(/<\/?a\b[^>]*>/g, '') : html;
 }

@@ -44,6 +44,8 @@ export class AudioEngine {
   private looseGain!: GainNode;
   private noise!: AudioBuffer;
   private paused = false;
+  /** Muted by the hosting portal (not saved; wins over the player's own volume). */
+  platformMuted = false;
   private lastGear = 1;
   private lastWallHits = 0;
   private lastImpact = 0;
@@ -121,7 +123,7 @@ export class AudioEngine {
   }
 
   private masterLevel(): number {
-    return this.settings.muted || this.paused ? 0 : this.settings.volume * this.settings.volume; // perceptual curve
+    return this.settings.muted || this.platformMuted || this.paused ? 0 : this.settings.volume * this.settings.volume; // perceptual curve
   }
 
   private save(): void {
@@ -142,6 +144,8 @@ export class AudioEngine {
     this.save(); this.applyMaster();
     return this.settings.volume;
   }
+
+  setPlatformMuted(muted: boolean): void { this.platformMuted = muted; this.applyMaster(); }
 
   setPaused(p: boolean): void {
     if (p === this.paused) return;
