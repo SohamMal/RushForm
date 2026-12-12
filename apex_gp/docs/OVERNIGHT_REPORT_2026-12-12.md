@@ -205,3 +205,15 @@ Every after-run is faster than every before-run. Raw: `perf/load-before-weld.jso
 **Change.** `src/render/car/weld.ts` (`weldVertices`): same quantisation, same vertex order and index as three's `mergeVertices`, but numeric hashing instead of a string per vertex. `carLod.ts` uses it. `tests/weld.test.ts` checks index and every attribute are identical to three's on 6 cases (indexed and not, 3 tolerances). Falls back to three's version for interleaved, normalised or morph attributes. Picture: the LOD geometry is identical, so no screenshot change is expected (not separately screenshotted).
 
 **Not done, for the owner.** The biggest remaining start-up cost, TrackView (1.8 s: embankments and trees call the track projection per point), sits in `trackView.ts` / `terrain.ts`, which I was told not to touch because they are being edited elsewhere. A daytime session could cache or spatially index those queries.
+
+## Commits on `perf/overnight-2026-12-12` (cut from 105c4e8; nothing pushed or merged)
+
+- 53d0997 Perf tooling: render cost breakdown, hitch hunt, GPU-timed A/B, picture diff; hitch/shader findings; qualifying and career design docs
+- 8833b42 Post chain: no full-screen scene copy, tone mapping and colour grade in one pass (-1.6 ms GPU per frame, same picture)
+- b13f77e Perf: CPU profile spec, tree-cell and LOD-detach experiments (no gain, reverted), report
+- 62431fe Determinism tests (frame-rate independence, same seed twice, race from a seed); seeded rain layout
+- a0bfcfb Faster start-up: car LOD vertex welding (ready 3.47 s to 2.76 s median), load-time specs, report
+
+## Open-ended list: not started
+
+Mobile emulation with CPU throttle, 20-lap memory trend, input latency, audio CPU cost and more tests for untested modules were not reached. Each is still open; the tooling in `e2e/perf*.spec.ts` is ready for them.
