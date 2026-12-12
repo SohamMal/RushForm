@@ -76,6 +76,8 @@ export class CarView {
   private readonly swap = new Map<THREE.Material, THREE.Material>();
   /** Simplified levels built from this car (template only); see buildLods(). */
   lods: LodLevel[] | null = null;
+  /** Metres the car is raised on the pit jacks (render only; the simulation does not know). */
+  lift = 0;
   /** Per level (0 = full model): the objects to show for it. Filled by attachLods(). */
   private readonly levels: THREE.Object3D[][] = [];
   /** Current detail level, 0 = full. */
@@ -291,7 +293,7 @@ export class CarView {
   /** Apply an (interpolated) simulation snapshot. */
   update(s: VehicleSnapshot): void {
     applyBodyPose(this.root, s.x, s.y, 0, s.yaw, 0, 0);
-    this.bodyPivot.position.y = this.cg + s.heave;
+    this.bodyPivot.position.y = this.cg + s.heave + this.lift;
     this.bodyPivot.rotation.set(s.roll, 0, -s.pitch, 'YZX');
     for (let i = 0; i < 4; i++) {
       this.steerGroups[i].rotation.y = s.wheelSteer[i];

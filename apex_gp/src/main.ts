@@ -564,6 +564,7 @@ async function boot(): Promise<void> {
     setAutopilot(on: boolean) { autopilot = on ? new TestDriver(sim) : null; },
     get paused() { return paused; },
     get race() { return race; },
+    get crew() { return crew; },
     frameCpu,
     get dynamicScale() { return rig.dynamicScale; },
     get mode() { return mode; },
@@ -687,6 +688,7 @@ async function boot(): Promise<void> {
         const v = aiView(c.driver);
         interpolateSnapshot(c.sim.prev, c.sim.curr, alpha, aiSnap);
         v.setCompound(c.stint?.compound ?? 'soft');
+        v.lift = crew?.lift(c.index) ?? 0;
         v.update(aiSnap);
         const dx = aiSnap.x - rig.camera.position.x, dz = -aiSnap.y - rig.camera.position.z;
         const d2 = dx * dx + dz * dz;
@@ -717,6 +719,7 @@ async function boot(): Promise<void> {
     } else lockTime = 0;
     interpolateSnapshot(sim.prev, sim.curr, alpha, view);
     car.setCompound(race?.player.stint?.compound ?? 'soft');
+    car.lift = crew?.lift(race?.player.index ?? -1) ?? 0;
     car.update(view);
     contactShadows.update(shadowRoots);
     racingLine.update(sim.s, sim.vehicle.speed);
