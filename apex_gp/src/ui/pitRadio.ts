@@ -103,14 +103,14 @@ export class PitRadio {
     const s = hidden ? undefined : r?.player.stint;
     if (this.card.hidden !== !s) this.card.hidden = !s;
     if (!s) return;
-    const worn = Math.round(s.wear * 100), owed = s.stops === 0, key = s.compound + worn + owed;
+    const worn = Math.round(s.wear * 100), required = r!.stopRequired, owed = required && s.stops === 0, key = s.compound + worn + owed;
     if (key === this.tyreShown) return;
     this.tyreShown = key;
     this.card.dataset.compound = s.compound;
     this.card.classList.toggle('low', worn >= 82);
     this.tyreName.textContent = s.compound.toUpperCase();
     this.tyreWear.textContent = worn + '% worn';
-    this.tyreRule.textContent = owed ? 'STOP REQUIRED' : 'STOP DONE';
+    this.tyreRule.textContent = !required ? '' : owed ? 'STOP REQUIRED' : 'STOP DONE';
     this.card.classList.toggle('owes-stop', owed);
   }
   private drawServing(r: Race | null, hidden: boolean): void {
@@ -199,7 +199,7 @@ export class PitRadio {
     else if (!s.active && r!.lapOf(r!.player) >= s.boxLap && offset < pit.def.entryS && offset > pit.def.entryS - 420)
       guide = ' · Brake early · pit entry on right';
     // The last chance to stop is the lap before the final one: several garages lie beyond the line.
-    if (!s.active && s.stops === 0 && !r!.player.finished && r!.phase !== 'grid') {
+    if (r!.stopRequired && !s.active && s.stops === 0 && !r!.player.finished && r!.phase !== 'grid') {
       const left = r!.config.laps - r!.lapOf(r!.player);
       if (left === 1) guide += ` · Pit stop required: box this lap or +${NO_STOP_PENALTY}s`;
       else if (left === 0) guide += ` · No pit stop: +${NO_STOP_PENALTY}s at the flag`;

@@ -1,5 +1,5 @@
 import { Rng } from '../math/rng';
-import { SERVICE_TIME, alternate, type Compound, type Slick } from './stint';
+import { SERVICE_TIME, alternate, stopRequired, tyreLife, wearLoss, type Compound, type Slick } from './stint';
 import type { Race, RaceCar } from './race';
 
 /**
@@ -8,14 +8,14 @@ import type { Race, RaceCar } from './race';
  * a seed: the only randomness is a seeded Rng, and cars are visited in a fixed order.
  *
  * The tyre model is the one in Stint: soft is 7 % grip up at first and gone after about half a race,
- * hard lasts nearly the distance, grip falls with the square of wear.
+ * hard lasts the distance, grip falls with the square of wear and then off a cliff near the end of a set.
  */
 
 /** Share of a lap time lost per unit of grip lost (0.55: one percent of grip costs about half a percent of lap time). */
 const LAP_PER_GRIP = 0.55;
-const wearPerLap = (c: Slick, laps: number) => 1 / (laps * (c === 'soft' ? 0.49 : 0.88));
+const wearPerLap = (c: Slick, laps: number) => 1 / tyreLife(c, laps);
 const fresh = (c: Slick) => c === 'soft' ? 1.07 : 1;
-const gripAt = (c: Slick, wear: number) => fresh(c) - 0.19 * Math.min(1, wear) ** 2;
+const gripAt = (c: Slick, wear: number) => fresh(c) - wearLoss(wear);
 
 /** Seconds a stop costs: the lane at the limiter instead of racing speed, the stand-still and braking in and out. */
 export function pitLoss(laneLength: number, limitKph: number, lapLength: number, baseLap: number): number {
@@ -43,6 +43,11 @@ export function bestStop(start: Slick, laps: number, baseLap: number, loss: numb
   return best;
 }
 
+/** Is running the whole race on one set of hards, where the rules allow it, quicker than the best stop? */
+function noStopWins(oneStop: number, laps: number, baseLap: number, required: boolean): boolean {
+  return !required && stintLoss('hard', 0, laps, laps, baseLap) <= oneStop;
+}
+
 /** How wide a spread of strategies the field uses (laps either side of the best stop). */
 const SPREAD = 1;
 
@@ -51,9 +56,14 @@ const SPREAD = 1;
  * so the field splits between softs and hards without anyone doing something silly, and the stop lap
  * is the best one moved by up to one lap in either direction.
  */
-export function planCar(rng: Rng, laps: number, baseLap: number, loss: number): Plan {
+export function planCar(rng: Rng, laps: number, baseLap: number, loss: number, required = stopRequired(laps)): Plan {
   const plans = (['soft', 'hard'] as Slick[]).map((s) => bestStop(s, laps, baseLap, loss));
   plans.sort((a, b) => a.cost - b.cost);
+  if (noStopWins(plans[0].cost, laps, baseLap, required)) {
+    // Most run to the flag; a few still take the softs and stop, more of them the less it costs.
+    const cost = stintLoss('hard', 0, laps, laps, baseLap), behind = plans[0].cost - cost;
+    if (rng.next() >= Math.min(0.5, 0.15 + 0.4 / (1 + behind / 4))) return { start: 'hard', boxLap: Infinity, next: 'soft', cost };
+  }
   const gap = plans[1].cost - plans[0].cost;
   // The worse compound is still chosen sometimes; the closer the two are, the more often.
   const pick = rng.next() < Math.min(0.5, 0.15 + 0.4 / (1 + gap / 4)) ? plans[1] : plans[0];
@@ -63,8 +73,9 @@ export function planCar(rng: Rng, laps: number, baseLap: number, loss: number): 
 }
 
 /** The suggested box lap for the player's own start compound. */
-export function suggestBoxLap(start: Slick, laps: number, baseLap: number, loss: number): number {
-  return bestStop(start, laps, baseLap, loss).boxLap;
+export function suggestBoxLap(start: Slick, laps: number, baseLap: number, loss: number, required = stopRequired(laps)): number {
+  const plan = bestStop(start, laps, baseLap, loss);
+  return start === 'hard' && noStopWins(plan.cost, laps, baseLap, required) ? Infinity : plan.boxLap;
 }
 
 export type Reason = 'cheap stop' | 'undercut' | 'cover' | 'overcut';
@@ -150,6 +161,7 @@ export class StrategyDirector {
     for (const c of r.cars) {
       const s = c.stint;
       if (!c.ai || !s || s.guiding || s.active || c.retired || c.finished || s.service !== 'tyres') continue;
+      if (!Number.isFinite(s.boxLap)) continue; // running to the flag on this set
       const lap = r.lapOf(c);
       if (this.lastDecisionLap[c.index] === lap && !caution) continue;
       this.lastDecisionLap[c.index] = lap;

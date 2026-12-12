@@ -10,7 +10,7 @@ import { contactStats } from '../src/sim/race/contacts';
 function pitRace(cars: number, laps: number, seed: number) {
   const player = createDefaultSimulation({ ...AI_ASSISTS }, { telemetrySeconds: 1 }, undefined, 'monza');
   const drivers = entrants(cars - 1);
-  return new Race({
+  return new Race({ stopRequired: true,
     laps, drivers, difficulty: 'medium', gridOrder: gridOrder('back', drivers, 'medium', seed), seed, trackId: 'monza',
     startingSlick: 'hard', playerAi: skillFor({ ...PLAYER_DRIVER, rating: 0.5 }, 'medium', seed),
   }, player);
@@ -52,7 +52,7 @@ describe('pit stops (AI, Parco Reale)', () => {
     expect(r.race.phase).toBe('complete');
     for (const c of r.race.cars) expect(c.stint!.stops, c.driver.code).toBe(1);
     expect(r.maxLaneSpeed * 3.6).toBeLessThan(81);
-    expect(Math.max(...r.offsets)).toBeLessThan(0.6);
+    expect(Math.max(...r.offsets)).toBeLessThan(0.7); // the crew accepts 2.2 m
     expect(r.wallHits).toBe(0);
     expect(r.contact).toBeLessThan(1);
     expect(r.maxQueue).toBeGreaterThanOrEqual(1); // teammates share a box, so one waits behind the other

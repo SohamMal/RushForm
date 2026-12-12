@@ -16,7 +16,7 @@ describe('pit stops on fitted circuits', () => {
   it.each(TRACKS)('%s', (id) => {
     const player = createDefaultSimulation({ ...AI_ASSISTS }, { telemetrySeconds: 1 }, undefined, id);
     const drivers = entrants(5);
-    const race = new Race({
+    const race = new Race({ stopRequired: true,
       laps: 3, drivers, difficulty: 'medium', gridOrder: gridOrder('back', drivers, 'medium', 5), seed: 5, trackId: id,
       startingSlick: 'hard', playerAi: skillFor({ ...PLAYER_DRIVER, rating: 0.5 }, 'medium', 5),
     }, player);

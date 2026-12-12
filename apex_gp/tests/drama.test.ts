@@ -10,7 +10,7 @@ import type { DramaKind } from '../src/sim/race/incidents';
 function dramaRace(cars: number, laps: number, seed: number, drama?: readonly DramaKind[], frequency: 'normal' | 'high' = 'high') {
   const player = createDefaultSimulation({ ...AI_ASSISTS }, { telemetrySeconds: 1 }, undefined, 'monza');
   const drivers = entrants(cars - 1);
-  return new Race({
+  return new Race({ stopRequired: true,
     laps, drivers, difficulty: 'medium', gridOrder: gridOrder('back', drivers, 'medium', seed), seed, trackId: 'monza',
     startingSlick: 'hard', incidents: frequency, drama, playerAi: skillFor({ ...PLAYER_DRIVER, rating: 0.5 }, 'medium', seed),
   }, player);

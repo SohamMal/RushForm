@@ -11,7 +11,7 @@ import type { DramaKind } from '../src/sim/race/incidents';
 function incidentRace(cars: number, laps: number, seed: number, incidents: 'off' | 'high', hook?: (race: Race) => void, drama?: readonly DramaKind[]) {
   const player = createDefaultSimulation({ ...AI_ASSISTS }, { telemetrySeconds: 1 }, undefined, 'monza');
   const drivers = entrants(cars - 1);
-  const race = new Race({
+  const race = new Race({ stopRequired: true,
     laps, drivers, difficulty: 'medium', gridOrder: gridOrder('back', drivers, 'medium', seed), seed, trackId: 'monza',
     startingSlick: 'hard', incidents, drama, playerAi: skillFor({ ...PLAYER_DRIVER, rating: 0.5 }, 'medium', seed),
   }, player);
@@ -33,6 +33,7 @@ describe('race incidents (Parco Reale)', () => {
     let lappedCar = -1;
     // Seed 3: one staged crash and one safety car with a lapped car in the queue. The scenario depends on the seed.
     const r = incidentRace(10, 4, 3, 'high', (race) => {
+      for (const c of race.cars) if (c.stint) { c.stint.wear = 0; c.stint.boxLap = Infinity; } // about race control: no wear or stops to spread the field
       // Put one car a lap down (as if the leader had lapped it) once the race is under way.
       if (lappedCar < 0 && race.raceTime > 15) {
         const last = race.order[race.order.length - 1];
@@ -63,7 +64,7 @@ describe('race incidents (Parco Reale)', () => {
   it('a crash by the player brings marshals and a truck but never takes the car away', () => {
     const player = createDefaultSimulation({ ...AI_ASSISTS }, { telemetrySeconds: 1 }, undefined, 'monza');
     const drivers = entrants(5);
-    const race = new Race({ laps: 3, drivers, difficulty: 'medium', gridOrder: gridOrder('pole', drivers, 'medium', 3), seed: 3, trackId: 'monza', startingSlick: 'hard', incidents: 'normal' }, player);
+    const race = new Race({ stopRequired: true, laps: 3, drivers, difficulty: 'medium', gridOrder: gridOrder('pole', drivers, 'medium', 3), seed: 3, trackId: 'monza', startingSlick: 'hard', incidents: 'normal' }, player);
     const cmd = createCommand();
     for (let i = 0; i < 500 * 14; i++) race.step(cmd);
     race.player.sim.placeAt(1500, 1.5, false);

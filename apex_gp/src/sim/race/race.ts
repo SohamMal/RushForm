@@ -39,7 +39,7 @@ export const GRID_HOLD_BRAKE = 0.25;
 /** Most cars the AI lets into the pit lane (and its approach) at once; the rest wait for the next opportunity. */
 const PIT_CAPACITY = 10;
 
-import { NO_STOP_PENALTY, NO_STOP_REASON, NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type PitService, type Slick, type Compound } from './stint';
+import { NO_STOP_PENALTY, NO_STOP_REASON, stopRequired, NO_TRAFFIC, PIT_APPROACH, Stint, type PitContext, type PitService, type Slick, type Compound } from './stint';
 
 export interface RaceConfig {
   controlDrill?: boolean;
@@ -64,6 +64,8 @@ export interface RaceConfig {
    * and the player gets the controls back at the exit line. Default true.
    */
   autoPit?: boolean;
+  /** Force the compulsory stop on or off; by default races over STOP_REQUIRED_OVER laps require it. */
+  stopRequired?: boolean;
   /** How often the race director stages a crash. Default 'off' (tests); the game passes 'normal'. */
   incidents?: IncidentFrequency;
   /** Tests: force exactly these incident kinds instead of drawing them from the seed. */
@@ -198,12 +200,12 @@ export class Race {
         const loss = this.stopLoss(c);
         const baseLap = this.length / 65;
         let slick: Slick, boxLap: number, planned: Compound | undefined;
-        if (c.isPlayer) { slick = config.startingSlick; boxLap = suggestBoxLap(slick, config.laps, baseLap, loss); }
+        if (c.isPlayer) { slick = config.startingSlick; boxLap = suggestBoxLap(slick, config.laps, baseLap, loss, this.stopRequired); }
         else {
-          const plan = planCar(new Rng(config.seed * 131 + c.index * 17 + 5), config.laps, baseLap, loss);
+          const plan = planCar(new Rng(config.seed * 131 + c.index * 17 + 5), config.laps, baseLap, loss, this.stopRequired);
           slick = plan.start; boxLap = plan.boxLap; planned = plan.next;
         }
-        c.stint = new Stint(slick, Math.max(1, Math.min(config.laps - 1, boxLap)), config.laps);
+        c.stint = new Stint(slick, Number.isFinite(boxLap) ? Math.max(1, Math.min(config.laps - 1, boxLap)) : Infinity, config.laps);
         if (planned) c.stint.next = planned;
         if (config.showers) {
           c.stint.next = 'intermediate';
@@ -291,7 +293,7 @@ export class Race {
           const pit = c.sim.track.pit;
           if (pit && !c.finished && this.started && !stint.guiding && !c.retired && this.control.pitOpen && (this.lapOf(c) >= stint.boxLap || stint.service !== 'tyres')) {
             // A car that still owes its compulsory stop goes in on the lap before the last, full lane or not.
-            const lastChance = this.config.laps > 2 && stint.stops === 0 && this.lapOf(c) >= this.config.laps - 1;
+            const lastChance = this.stopRequired && stint.stops === 0 && this.lapOf(c) >= this.config.laps - 1;
             const d = pit.rel(prevS);
             // Under green the field arrives at racing speed, so the window to start the approach is short;
             // behind the safety car or under VSC there is time to turn in much later.
@@ -381,7 +383,7 @@ export class Race {
       c.finished = true;
       c.classDist = c.target;
       // The compulsory stop is a race rule, not a stewards' decision: no licence points come with it.
-      if (c.stint && c.stint.stops === 0 && c.sim.track.pit) {
+      if (c.stint && c.stint.stops === 0 && c.sim.track.pit && this.stopRequired) {
         c.timePenalty += NO_STOP_PENALTY;
         c.penalties.push(NO_STOP_REASON);
       }
@@ -534,6 +536,9 @@ export class Race {
 
   /** Current race lap of a car (1-based, clamped to the race length). */
   /** The player's car is being driven by the pit guidance (on the pit road, auto pit on). */
+  /** Is a tyre change compulsory in this race? By its length, unless the config says otherwise. */
+  get stopRequired(): boolean { return this.config.stopRequired ?? stopRequired(this.config.laps); }
+
   autoPiloted(c: RaceCar): boolean {
     return c.isPlayer && !c.ai && this.config.autoPit !== false && !!c.stint?.active && !c.retired;
   }

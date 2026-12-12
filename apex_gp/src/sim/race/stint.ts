@@ -1,7 +1,26 @@
 export type Slick = 'soft' | 'hard';
 export type Compound = Slick | 'intermediate' | 'wet';
 
-/** Every car must change tyres at least once. Finishing without a stop adds this to its race time (s). */
+/** Races longer than this many laps require a tyre change. */
+export const STOP_REQUIRED_OVER = 10;
+export const stopRequired = (laps: number): boolean => laps > STOP_REQUIRED_OVER;
+
+/**
+ * Laps a set lasts, as a multiple of the race. A soft is gone by half distance. A hard reaches the flag: with room to
+ * spare in a long race, and only just in a short one, where stopping is optional.
+ */
+export const tyreLife = (c: Slick, laps: number): number => laps * (c === 'soft' ? 0.49 : stopRequired(laps) ? 0.88 : 1.25);
+
+/** Wear beyond which grip falls away sharply, and how much is lost by the time the set is finished. */
+export const CLIFF_WEAR = 0.75;
+const CLIFF_LOSS = 0.18;
+/** Grip lost to wear: gently with its square, then off a cliff. */
+export function wearLoss(wear: number): number {
+  const w = Math.min(1, wear);
+  return 0.19 * w * w + CLIFF_LOSS * Math.max(0, (w - CLIFF_WEAR) / (1 - CLIFF_WEAR));
+}
+
+/** When a stop is required, finishing without a tyre change adds this to the race time (s). */
 export const NO_STOP_PENALTY = 30;
 export const NO_STOP_REASON = 'No pit stop';
 export const alternate = (slick: Compound): Slick => slick === 'soft' ? 'hard' : 'soft';
@@ -84,11 +103,11 @@ export class Stint {
   }
   drive(sim: Simulation, distance: number) {
     this.wear = Math.min(1, this.wear + Math.abs(distance) / sim.track.length /
-      (this.laps * (this.compound === 'soft' ? 0.49 : 0.88)));
+      tyreLife(this.compound === 'soft' ? 'soft' : 'hard', this.laps));
     const fresh = this.compound === 'intermediate' ? 0.96 - 0.19 * this.water :
       this.compound === 'wet' ? 0.83 - 0.025 * this.water :
       (this.compound === 'soft' ? 1.07 : 1) - 0.55 * this.water;
-    sim.vehicle.slickGrip = fresh - 0.19 * this.wear ** 2;
+    sim.vehicle.slickGrip = fresh - wearLoss(this.wear);
     for (const wheel of sim.vehicle.wheels) wheel.wear = this.wear;
   }
   get serviceFraction() { return this.phase === 'Changing tyres' ? Math.min(1, this.serviceClock / SERVICE_TIME) : 0; }
@@ -110,9 +129,9 @@ export class Stint {
   }
 
   /** Speed (m/s) the car may have at distance d on a pit road: the limit, and braking down to it before the line. */
-  static roadCap(pit: PitLane, d: number): number {
+  static roadCap(pit: PitLane, d: number, grip = 1): number {
     const over = pit.limiterS0 - d;
-    return over > 0 ? Math.sqrt(pit.speed * pit.speed + 2 * 30 * over) : pit.speed;
+    return over > 0 ? Math.sqrt(pit.speed * pit.speed + 2 * 30 * grip * over) : pit.speed;
   }
 
   /**
@@ -217,7 +236,8 @@ export class Stint {
 
     // How fast to go.
     const stopFor = (remaining: number) => Math.sqrt(2 * 5 * Math.max(0, remaining));
-    let speed = Stint.roadCap(pit, d);
+    // Worn tyres brake less well, so the approach has to start slowing earlier.
+    let speed = Stint.roadCap(pit, d, Math.min(1, v.slickGrip) ** 1.5);
     // Until the car is in the lane it goes no faster than its driver would here: the approach can begin
     // inside a corner, and at full throttle the car runs off the outside of it.
     if (!this.active) speed = Math.min(speed, ctx.lineSpeed);
