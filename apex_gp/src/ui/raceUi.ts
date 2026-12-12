@@ -63,6 +63,7 @@ export class MainMenu {
   onNewChampionship: (w: WeekendSettings) => void = () => {};
   onContinueChampionship: () => void = () => {};
   onAbandonChampionship: () => void = () => {};
+  onCareer: () => void = () => {};
   onCredits: () => void = () => {};
   /** Set when phone pairing is available (hosted build): shows the Phone controller button. */
   onPhone: (() => void) | null = null;
@@ -153,6 +154,11 @@ export class MainMenu {
           <strong>Championship</strong>
           <small>World tour across Italy, Mexico, Great Britain &amp; Bahrain.</small>
         </button>
+        <button class="mm-mode-card" data-act="career">
+          <span class="mm-mode-tag">NEW</span>
+          <strong>Career</strong>
+          <small>Academy, junior series, team offers and seasons, saved in your browser.</small>
+        </button>
         <button class="mm-mode-card" data-mode="practice">
           <span class="mm-mode-tag">FREE DRIVE</span>
           <strong>Practice</strong>
@@ -170,6 +176,7 @@ export class MainMenu {
     }));
     this.el.querySelector('[data-act="credits"]')?.addEventListener('click', () => this.onCredits());
     this.el.querySelector('[data-act="phone"]')?.addEventListener('click', () => this.onPhone?.());
+    this.el.querySelector('[data-act="career"]')?.addEventListener('click', () => this.onCareer());
     this.el.querySelector('[data-act="champ-continue"]')?.addEventListener('click', () => this.onContinueChampionship());
     this.el.querySelector('[data-act="champ-abandon"]')?.addEventListener('click', () => {
       if (confirm('Abandon the championship in progress?')) this.onAbandonChampionship();

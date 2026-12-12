@@ -33,6 +33,9 @@ import { createCommand } from './sim/commands';
 import { createDefaultSimulation, RACE_TRACKS, trackName } from './sim/factory';
 import { currentTrack, isComplete, newChampionship, recordRound, type Championship } from './sim/race/championship';
 import { loadChampionship, readTrack, saveChampionship, switchTrack, takePendingStart } from './ui/trackChoice';
+import { CareerUi } from './ui/careerUi';
+import { roundSettings } from './sim/career/career';
+import { careerOpponents, careerPlayer } from './sim/career/entrants';
 import { showPhonePanel } from './input/hostedPhone';
 import { FixedStepLoop } from './sim/loop';
 import { TestDriver } from './sim/testDriver';
@@ -46,7 +49,7 @@ import { AudioEngine } from './audio/audioEngine';
 import type { ListenerMode } from './audio/soundModel';
 import { Race } from './sim/race/race';
 import { AI_DRIVERS, PLAYER_DRIVER, TEAMS, type Driver } from './sim/race/roster';
-import { entrants, gridOrder, qualifying, type QualiResult, type WeekendSettings } from './sim/race/weekend';
+import { aiLapEstimate, entrants, gridOrder, qualifying, type QualiResult, type WeekendSettings } from './sim/race/weekend';
 import { MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable } from './ui/raceUi';
 import { AUTO_FLAG_KEY, AutoQualityProbe, QUALITY_KEY, needsAutoQuality } from './ui/autoQuality';
 import type { VehicleSnapshot } from './sim/world';
@@ -213,8 +216,11 @@ async function boot(): Promise<void> {
   /** True while the current weekend is a championship round (its result counts). */
   let champRound = false;
   let scoredRace: Race | null = null;
-  const weekendDrivers = (opponents:number) => champRound && championship?.pairedTeams
-    ? AI_DRIVERS.slice(0,opponents) : entrants(opponents);
+  /** Career mode: the round being raced counts for the saved career (see ui/careerUi.ts, sim/career). */
+  let careerRound = false;
+  const careerUi = new CareerUi((() => { try { return localStorage; } catch { return null; } })());
+  const weekendDrivers = (opponents:number) => careerRound && careerUi.career ? careerOpponents(careerUi.career, opponents)
+    : champRound && championship?.pairedTeams ? AI_DRIVERS.slice(0,opponents) : entrants(opponents);
   mainMenu.championship = championship; mainMenu.refresh(); // the constructor drew it without one
   const modal = new Modal();
   const raceHud = new RaceHud();
@@ -340,7 +346,7 @@ async function boot(): Promise<void> {
     const drivers = weekendDrivers(w.opponents);
     lastOrder = order;
     resetLines();
-    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties }, sim);
+    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, player: careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
@@ -353,6 +359,7 @@ async function boot(): Promise<void> {
       else if (e.type === 'lightsOut') { hud.showFlash('LIGHTS OUT · GO!', 1.5); radio.say(engineerLines.lightsOut(), 'chatter'); }
       else if (e.type === 'chequered') hud.showFlash(e.car.isPlayer ? 'CHEQUERED FLAG · FIRST ACROSS THE LINE' : `CHEQUERED FLAG · ${e.car.driver.name.toUpperCase()} TAKES THE FLAG`, 3);
       else if (e.type === 'complete' && champRound) scoreChampionshipRound(race);
+      else if (e.type === 'complete' && careerRound) scoreCareerRound(race);
       else if (e.type === 'finish' && e.car.isPlayer) showRaceResults();
       else if (e.type === 'rejoin' && e.car.isPlayer) hud.showFlash('REJOINED', 1.2);
     };
@@ -371,7 +378,8 @@ async function boot(): Promise<void> {
     const report = () => drillResult(r) + raceTable(r.classification(), r.config.laps) + stewardReport(r);
     const display = () => {
       const finalActions = champRound && r.phase === 'complete' ? [actions[0],
-        { label: 'Championship standings →', key: 'Enter', fn: () => finishChampionshipRound(r) }] : actions;
+        { label: 'Championship standings →', key: 'Enter', fn: () => finishChampionshipRound(r) }]
+        : careerRound && r.phase === 'complete' ? [actions[0], { label: 'Career →', key: 'Enter', fn: () => finishCareerRound(r) }] : actions;
       modal.show(title(),report(),finalActions);
     };
     display();
@@ -429,6 +437,45 @@ async function boot(): Promise<void> {
     mainMenu.championship = championship; mainMenu.refresh();
   };
 
+  /** Career: record the finished round (once) with the player's steward penalties and lap pace. */
+  const scoreCareerRound = (r: Race) => {
+    const c = careerUi.career;
+    if (!c || !careerRound || r.phase !== 'complete' || scoredRace === r || careerUi.nextTrack() !== r.config.trackId) return;
+    scoredRace = r;
+    const rows = r.classification();
+    const best = rows.find((row) => row.car.isPlayer)?.bestLap ?? Number.NaN;
+    try {
+      careerUi.recordRace(rows.map((row) => ({ code: row.car.driver.code, points: row.points })), {
+        penalties: r.stewards.forCar(r.player).map((p) => ({ kind: p.kind, seconds: p.seconds })),
+        bestLapRatio: Number.isFinite(best) ? best / aiLapEstimate(trackId, 0.94) : undefined,
+      });
+    } catch (e) { console.warn('Career result not recorded:', e); }
+  };
+  const finishCareerRound = (r: Race) => {
+    scoreCareerRound(r);
+    careerRound = false;
+    modal.hide();
+    mainMenu.setVisible(false);
+    careerUi.open();
+  };
+  /** Race the career's next round: here if it is this circuit, otherwise reload on it. */
+  const startCareerRound = () => {
+    const c = careerUi.career, next = careerUi.nextTrack();
+    if (!c || !next) return;
+    if (next !== trackId) { switchTrack(next, 'career'); return; }
+    careerUi.close();
+    showers = false; controlDrill = false; slick = trackId === 'monza' ? 'hard' : undefined;
+    champRound = false; careerRound = true;
+    weekend = { ...roundSettings(c) };
+    seed = (Date.now() % 100000) + 1;
+    mainMenu.setVisible(false);
+    if (weekend.grid === 'qualifying') startQualifying(weekend);
+    else startRace(weekend, gridOrder(weekend.grid, weekendDrivers(weekend.opponents), weekend.difficulty, seed));
+  };
+  careerUi.onRace = startCareerRound;
+  careerUi.onClose = showMenu;
+  mainMenu.onCareer = () => { mainMenu.setVisible(false); careerUi.open(); };
+
   const finishChampionshipRound = (r: Race) => {
     scoreChampionshipRound(r);
     champRound = false;
@@ -459,6 +506,7 @@ async function boot(): Promise<void> {
   };
 
   const startWeekend = (w: WeekendSettings, inChampionship = false) => {
+    careerRound = false;
     showers = false;
     controlDrill = false;
     slick = undefined;
@@ -788,7 +836,10 @@ async function boot(): Promise<void> {
   const pendingStart = takePendingStart();
   if (new URLSearchParams(location.search).get('mode') === 'practice' || pendingStart === 'practice') startPractice();
   else if (pendingStart === 'grandprix') startWeekend(mainMenu.settings);
-  else if (pendingStart === 'championship' && championship && currentTrack(championship) === trackId) {
+  else if (pendingStart === 'career' && careerUi.nextTrack() === trackId) {
+    showMenu();
+    startCareerRound();
+  } else if (pendingStart === 'championship' && championship && currentTrack(championship) === trackId) {
     showMenu();
     startWeekend(championship.settings, true);
   } else showMenu();

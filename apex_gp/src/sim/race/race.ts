@@ -47,6 +47,8 @@ export interface RaceConfig {
   laps: number;
   /** AI drivers in the race (the player is added). */
   drivers: readonly Driver[];
+  /** The player's entry; defaults to PLAYER_DRIVER (career mode puts the player in their own team). */
+  player?: Driver;
   difficulty: Difficulty;
   /** Starting order as indices into the entry list (0 = player, 1.. = drivers[i-1]). */
   gridOrder: readonly number[];
@@ -170,7 +172,7 @@ export class Race {
     this.stewards = new Stewards(this, config.penalties ?? 'standard');
     this.strategy = new StrategyDirector(this);
     this.incidents = new IncidentDirector(this, config.startingSlick ? config.incidents ?? 'off' : 'off', config.seed);
-    const entries: Driver[] = [PLAYER_DRIVER, ...config.drivers];
+    const entries: Driver[] = [config.player ?? PLAYER_DRIVER, ...config.drivers];
     const slotOf = new Map<number, number>();
     config.gridOrder.forEach((e, slot) => slotOf.set(e, slot));
     this.cars = entries.map((d, i) => {
