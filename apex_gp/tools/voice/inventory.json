@@ -24,6 +24,14 @@
   "text": "and do not stop in the box."
  },
  {
+  "key": "and enjoy this one",
+  "text": "and enjoy this one."
+ },
+ {
+  "key": "and we go again",
+  "text": "and we go again."
+ },
+ {
   "key": "arran",
   "text": "arran"
  },
@@ -52,6 +60,18 @@
   "text": "brandt"
  },
  {
+  "key": "brilliant work",
+  "text": "Brilliant work"
+ },
+ {
+  "key": "bring it home",
+  "text": "Bring it home."
+ },
+ {
+  "key": "bring the car home",
+  "text": "Bring the car home"
+ },
+ {
   "key": "car coming down the lane",
   "text": "Car coming down the lane."
  },
@@ -64,6 +84,10 @@
   "text": "causing a collision"
  },
  {
+  "key": "chequered flag",
+  "text": "Chequered flag."
+ },
+ {
   "key": "come in to serve it",
   "text": "Come in to serve it."
  },
@@ -74,6 +98,10 @@
  {
   "key": "consider boxing",
   "text": "Consider boxing."
+ },
+ {
+  "key": "cool it down on the way in",
+  "text": "Cool it down on the way in."
  },
  {
   "key": "copy",
@@ -118,6 +146,10 @@
  {
   "key": "entered the closed pit lane",
   "text": "entered the closed pit lane"
+ },
+ {
+  "key": "everyone here is on their feet",
+  "text": "everyone here is on their feet."
  },
  {
   "key": "feld",
@@ -174,6 +206,10 @@
  {
   "key": "go",
   "text": "go."
+ },
+ {
+  "key": "good points for us",
+  "text": "Good points for us"
  },
  {
   "key": "green",
@@ -322,6 +358,10 @@
  {
   "key": "or press enter to skip the lap",
   "text": "or press enter to skip the lap."
+ },
+ {
+  "key": "outstanding drive",
+  "text": "Outstanding drive."
  },
  {
   "key": "passing the safety car",
@@ -500,6 +540,14 @@
   "text": "That is a penalty."
  },
  {
+  "key": "that is a podium",
+  "text": "That is a podium."
+ },
+ {
+  "key": "that was a tough one",
+  "text": "That was a tough one."
+ },
+ {
   "key": "the restart is coming",
   "text": "the restart is coming."
  },
@@ -628,6 +676,10 @@
   "text": "We recommend intermediates."
  },
  {
+  "key": "well driven",
+  "text": "well driven."
+ },
+ {
   "key": "wets",
   "text": "wets"
  },
@@ -638,6 +690,10 @@
  {
   "key": "yellow flag",
   "text": "Yellow flag."
+ },
+ {
+  "key": "you have won the grand prix",
+  "text": "You have won the Grand Prix."
  },
  {
   "key": "your car",

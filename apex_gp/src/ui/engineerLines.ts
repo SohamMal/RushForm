@@ -38,6 +38,10 @@ export const resetLines = (): void => counters.clear();
 
 export const lines = {
   lightsOut: () => 'Lights out, and away we go.',
+  finishWin: () => 'You have won the Grand Prix! Outstanding drive. Bring it home, and enjoy this one.',
+  finishPodium: () => 'That is a podium! Brilliant work, everyone here is on their feet. Bring it home.',
+  finishPoints: () => 'Chequered flag. Good points for us, well driven. Cool it down on the way in.',
+  finishOther: () => 'Chequered flag. That was a tough one. Bring the car home, and we go again.',
   formationStart: () => 'This is the formation lap. One slow lap before the race, then we line up for the start. Follow the car ahead, and do not overtake. Press enter to skip it.',
   formationWaiting: () => 'Off you go. Follow the car ahead, or press enter to skip the lap.',
   formationParking: () => 'Nearly round. Hands off, I will park us in our grid slot.',

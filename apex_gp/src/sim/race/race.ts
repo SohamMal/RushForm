@@ -36,6 +36,8 @@ export const GRID_LATERAL = 2.6;
  * select reverse" threshold, otherwise every held car would engage reverse before the lights go out.
  */
 export const GRID_HOLD_BRAKE = 0.25;
+/** Speed (m/s) of the cool-down drive after the flag. */
+const COOLDOWN_SPEED = 30;
 /** How far (m) a car may creep before lights out without being called for a jump start. */
 const JUMP_DISTANCE = 0.3;
 /** Most cars the AI lets into the pit lane (and its approach) at once; the rest wait for the next opportunity. */
@@ -153,6 +155,8 @@ export class Race {
   lightsLit = 0;
   readonly lightsOutTime: number;
   private formation: Formation | null = null;
+  private coolDownDriver: AiDriver | null = null;
+  private coolDownMake: (() => AiDriver) | null = null;
   private jumpReleased = false;
   private jumpPenalised = false;
   /** Time at which the race started (lights out), for race time. */
@@ -217,6 +221,7 @@ export class Race {
       }
     }
     for (const c of this.cars) this.placeOnGrid(c);
+    this.coolDownMake = () => new AiDriver(playerSim, line, skillFor(PLAYER_DRIVER, config.difficulty, config.seed), config.seed);
     if (config.formationLap) {
       const driver = new AiDriver(playerSim, line, skillFor(PLAYER_DRIVER, config.difficulty, config.seed), config.seed);
       this.formation = new Formation(this, driver);
@@ -235,6 +240,13 @@ export class Race {
 
   /** The game is parking the player's car at the end of the formation lap. */
   get formationParking(): boolean { return this.phase === 'formation' && !!this.formation?.parking; }
+
+  /** After the flag: the game drives the player's car round gently while the finish is shown. */
+  coolDown(): void {
+    if (!this.player.finished || this.coolDownDriver || this.player.ai) return;
+    this.coolDownDriver = this.coolDownMake!();
+    this.coolDownDriver.speedLimit = COOLDOWN_SPEED;
+  }
 
   /** End the formation lap now: everyone is put on the grid and the start procedure begins. */
   skipFormation(): void { if (this.phase === 'formation') this.endFormation(); }
@@ -314,6 +326,9 @@ export class Race {
     for (const c of this.cars) {
       if (c.ai) {
         if (plan) c.ai.drive(c.cmd, c.neighbours, hold, c.nCount, this.dt * 5);
+      }
+      else if (this.coolDownDriver) {
+        if (plan) this.coolDownDriver.drive(c.cmd, c.neighbours, false, c.nCount, this.dt * 5);
       }
       else {
         c.cmd.steer = playerCmd.steer; c.cmd.shiftUp = playerCmd.shiftUp; c.cmd.shiftDown = playerCmd.shiftDown;
