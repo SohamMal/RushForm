@@ -144,3 +144,21 @@ Matched A/B in a 20-car race, 3 loads each, interleaved, same build (`perf-ab.sp
 Per load, old chain GPU 15.04 / 15.51 / 15.65 and 15.45 / 15.52 / 15.23; both changes 13.91 / 13.28 / 13.90. Every new load is faster than every old load. Gain: **about 1.6 ms of GPU time per frame (10 %)**, about 1 ms
 from each change. The p95 (33 to 35 ms) barely moves: the frames over the 16.7 ms budget are still over, so this alone does not remove the 16/33 ms alternation; it moves the median under the budget.
 The frame p50 gain (1.5 ms) is below the 2 ms noise floor stated in the brief; the GPU-timer number is what carries the claim.
+
+### 3.2 Tried and reverted (no gain inside the noise; code not committed, raw numbers kept in `perf/`)
+
+| Idea | Matched A/B (20-car race, 3 to 4 loads each) | Result |
+|---|---|---|
+| Split the 1500 trees into map cells so the camera and the shadow cascades can skip cells (identical picture), cell 120 / 250 / 500 m, `perf/ab-trees-cells.json` | legacy GPU 13.48 / frame p50 15.1; 120 m: 14.64 / 19.2 (worse, 750 draw calls); 250 m: 13.19 / 15.4; 500 m: 13.29 / 15.1 | No gain (0.2 to 0.3 ms GPU, inside the spread of 0.7). The trees' cost is not in the triangles that culling could skip. Reverted. |
+| Hang the unused car detail levels outside the scene graph (so their matrices are not recomputed; identical picture), `perf/ab-lod-detach2.json` | off: GPU 13.75 / render CPU 10.04 / p50 15.8; on: 13.95 / 10.10 / 15.5 | No gain. (First version doubled the draw calls because the parts of the detached levels still cast shadows: found by the A/B, fixed, but the fixed version is neutral.) Reverted. |
+| `SceneRig.warmUp()` (draw everything once at race creation to compile shader variants early) | see task 2, finding B | Programs 57 to 87-90, the race start then takes about 4 s to compile; hitches remained. Reverted. |
+
+The steady-state CPU profile of a race (`perf/profile-race-1.json`, 10 s, unminified build, `e2e/perf-profile.spec.ts`) says where the main thread goes (percent of all samples):
+`rig.render` 58 % (of which three.js `setProgram` + uniform upload 23 %, shadow-map render 8 %, `updateMatrixWorld` 11 %), the simulation 22.5 % (of which `TrackModel.project` + `sample` about 12 %), the rest is the HUD and glue.
+`TrackModel.project` (src/sim/track/trackModel.ts) is the single hottest function of the whole game. It is already optimised with a hint bound; a faster version has to return bit-identical results because the 500 Hz sim is deterministic, so I did not touch it overnight. Candidate for a day-time session with a golden replay test.
+
+### What would still help most (needs the owner's go-ahead, not done)
+
+1. **Chunk the track meshes** (road, wall, fence, kerb, gravel, tyre wall, fence posts, grass) by arc length in `trackView.ts` / `sweep.ts` so the camera and shadow cascades can skip what is behind them. It is the largest likely saving (3.0 M of the 3.8 M triangles per frame belong to the world, and none of them can be culled today). Blocked on the rule "do not touch `trackView.ts`" while there is other terrain work there.
+2. **Fewer shader programs** (54 at start; about 190 ms each to compile here). Reusing the same depth material for all shadow casters, and a single car material path without clear coat for AI cars, would cut start-up and remove the mid-race compile. It changes shaders, so it needs the screenshot check and the owner's eye.
+3. **Find the overlay that causes the three race-start hitches** (task 2, finding C).
