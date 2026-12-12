@@ -1,0 +1,120 @@
+/* Race screen, broadcast layout. Loaded after hud.css and normal.css. */
+:root { --hz:1; --hud-font:'Titillium Web','Segoe UI',system-ui,sans-serif; }
+@media (max-width:1450px), (max-height:820px) { :root { --hz:.8; } }
+@media (max-width:1000px), (max-height:600px) { :root { --hz:.62; } }
+
+/* The old practice furniture gives way during a race. */
+body.race-hud:not(.mobile-drive) :is(.hud-top-left, .hud-top-right, .rf-circuit-map, .race-head.show) { display:none; }
+body.race-hud:not(.mobile-drive) .lap-timing.panel { top:calc(190px * var(--hz)); right:calc(30px * var(--hz)); width:auto; min-width:0; padding:0; background:none; border:0; box-shadow:none; backdrop-filter:none; }
+body.race-hud:not(.mobile-drive) .lap-timing > :not(#rear-view) { display:none; }
+
+/* Speed and gear, bottom left. */
+.hud-bottom-left.panel { left:20px; bottom:18px; zoom:calc(var(--hz) * 1.15); background:radial-gradient(ellipse at 40% 85%, #000b, #0000 70%); }
+.mobile-drive .hud-bottom-left.panel { zoom:1; left:50%; bottom:4px; }
+
+/* Position list */
+.tower { top:28px; left:30px; width:300px; zoom:var(--hz); overflow:hidden; border-radius:14px 14px 4px 4px; border-top:3px solid #ffffffb0; background:#141821f2; box-shadow:0 6px 22px #0007; color:#fff; font-family:var(--hud-font); }
+.tower .th { display:flex; align-items:center; gap:12px; padding:12px 16px 8px; font:italic 900 22px var(--hud-font); color:#c5cad3; }
+.tower .th .logo { font-size:24px; color:#fff; letter-spacing:-1px; } .tower .th .logo b { color:#d7ff3f; }
+.tower .lapc { text-align:center; padding:2px 0 8px; font:600 17px var(--hud-font); border-bottom:1px solid #fff2; } .tower .lapc b { font:900 24px var(--hud-font); }
+.tower .tr { display:grid; grid-template-columns:28px 4px 22px 1fr 20px 82px; gap:8px; align-items:center; height:36px; margin:0; padding:0 10px; border:0; border-bottom:1px solid #ffffff10; border-radius:0; background:none; font:600 15px var(--hud-font); letter-spacing:.6px; font-variant-numeric:tabular-nums; }
+.tower .tr .p { width:auto; text-align:center; font-weight:700; color:inherit; }
+.tower .tr .bar { width:4px; height:20px; border-radius:2px; }
+.tower .tr .badge { width:22px; height:22px; border-radius:5px; display:flex; align-items:center; justify-content:center; font:900 12px var(--hud-font); color:#10131a; }
+.tower .tr .c { overflow:hidden; white-space:nowrap; text-transform:uppercase; }
+.tower .tr .ty { width:20px; height:20px; border-radius:50%; border:3px solid var(--tyre); color:var(--tyre); background:#0c0d10; display:flex; align-items:center; justify-content:center; font:900 9px var(--hud-font); }
+.tower .tr .g { margin:0; text-align:right; white-space:nowrap; font-weight:500; }
+.tower .tr .pen { margin:0 6px 0 0; }
+.tower .tr.fl { background:#a526c9; }
+.tower .tr.me { background:#f4f6f8; color:#10131a; }
+.tower .tr.me .ty { color:#fff; }
+.tower .tr.me .pen { color:#a3120a; }
+
+/* Safety car card: takes the list's place for a few seconds. */
+.sc-card { position:fixed; left:30px; top:28px; width:340px; zoom:var(--hz); pointer-events:none; font-family:var(--hud-font); box-shadow:0 6px 22px #0007; z-index:7; }
+.sc-card[hidden] { display:none; }
+.sc-card .h { background:#10131a; color:#fff; text-align:center; font:900 24px var(--hud-font); padding:8px; letter-spacing:1px; }
+.sc-card .y { background:#ffe21f; color:#111; padding:10px 18px; }
+.sc-card .y span { display:flex; justify-content:space-between; font-size:24px; }
+.sc-card .y b { display:block; font:900 40px var(--hud-font); line-height:1.1; }
+
+/* Position, lap time, sectors */
+.timing2 { position:fixed; right:30px; top:28px; width:380px; zoom:var(--hz); display:none; pointer-events:none; color:#fff; font-family:var(--hud-font); filter:drop-shadow(0 6px 14px #0008); z-index:6; }
+.timing2.show { display:block; }
+.t2top { display:flex; height:84px; }
+.t2pos { width:118px; background:#d7ff3f; color:#0b2238; display:flex; align-items:center; justify-content:center; font:italic 900 46px var(--hud-font); clip-path:polygon(0 0,100% 0,82% 100%,0 100%); padding-right:14px; }
+.t2pos small { font:italic 800 17px var(--hud-font); align-self:flex-end; padding:0 0 17px 3px; }
+.t2time { flex:1; margin-left:-12px; background:#0b2238f2; clip-path:polygon(15px 0,100% 0,100% 100%,0 100%); display:flex; flex-direction:column; align-items:flex-end; justify-content:center; padding-right:18px; }
+.t2time span { font:700 11px var(--hud-font); letter-spacing:3px; color:#d7ff3f; }
+.t2time b { font:italic 800 36px var(--hud-font); font-variant-numeric:tabular-nums; line-height:1.15; }
+.t2time.invalid span, .t2time.invalid b { color:#ff6a5f; }
+.t2sec { display:flex; gap:5px; margin:6px 0 0 8px; }
+.t2sec i { flex:1; height:22px; transform:skewX(-11deg); background:#0b2238d9; display:flex; align-items:center; justify-content:center; font:800 12px var(--hud-font); font-style:normal; color:#9fb0c4; }
+.t2sec i.p { background:#a526c9; color:#fff; } .t2sec i.g { background:#2fd06a; color:#06251a; } .t2sec i.done { background:#46566d; color:#fff; } .t2sec i.yellow { background:#ffe21f; color:#111; }
+.t2best { margin:6px 0 0 auto; width:max-content; padding:4px 16px 5px 22px; background:#0b2238e6; clip-path:polygon(10px 0,100% 0,100% 100%,0 100%); font:600 15px var(--hud-font); color:#dfe3ea; font-variant-numeric:tabular-nums; }
+.t2best b { color:#d7ff3f; font:800 11px var(--hud-font); letter-spacing:2px; margin-right:10px; }
+
+/* Start lights */
+.start-lights { top:230px; zoom:var(--hz); gap:18px; padding:0; background:none; box-shadow:none; }
+.start-lights i { width:84px; height:84px; border:5px solid #2b2d33; background:#1c0d0e; }
+.start-lights i.on { background:radial-gradient(circle, #ff6a5a 0 45%, #e10f10 70%, #7d0405); box-shadow:0 0 34px #ff2a2a99; }
+
+/* Banners across the top: fastest lap, race control; steward notices sit under them. */
+.lap-banner { position:fixed; left:50%; top:34px; transform:translateX(-50%); zoom:var(--hz); display:flex; align-items:stretch; height:80px; min-width:430px; background:#141821f2; color:#fff; box-shadow:0 6px 22px #0007; pointer-events:none; white-space:nowrap; z-index:7; font:500 21px var(--hud-font); }
+.lap-banner[hidden] { display:none; }
+.lap-banner i { width:80px; display:flex; align-items:center; justify-content:center; background:#a526c9; font:normal 400 44px var(--hud-font); }
+.lap-banner span { padding:12px 22px; }
+.lap-banner b { display:block; font:900 27px var(--hud-font); letter-spacing:.5px; }
+body:has(.rc-strip:not([hidden])) .lap-banner { display:none; }
+.rc-strip { top:34px; zoom:var(--hz); display:flex; align-items:stretch; height:74px; padding:0; border-radius:0; background:#1b1f29f2; color:#fff; box-shadow:0 6px 22px #0007; font:800 22px var(--hud-font); letter-spacing:.5px; text-transform:uppercase; }
+.rc-strip b { width:84px; display:flex; align-items:center; justify-content:center; font:italic 900 20px var(--hud-font); background:#10131a; color:#d7ff3f; }
+.rc-strip span { display:flex; align-items:center; padding:0 26px; background:#eef0f3; color:#12151c; font-size:25px; }
+.rc-strip em { display:flex; align-items:center; padding:0 26px; font-style:normal; }
+.steward-popup { top:122px; zoom:var(--hz); min-width:470px; max-width:min(620px,92vw); border-radius:0; transform:translate(-50%,-12px); font-family:var(--hud-font); }
+.steward-popup .sp-tag { min-width:84px; font:900 24px var(--hud-font); }
+.steward-popup.penalty .sp-tag { background:#c41b2b !important; }
+.steward-popup .sp-head { font:italic 900 25px/1.15 var(--hud-font); }
+.steward-popup.me { box-shadow:0 0 0 2px #d7ff3f, 0 8px 28px #000a; }
+.penalty-serving { top:250px; }
+body.race-hud .flash { top:31%; }
+
+/* Tyres, bottom right */
+.tyre-card { right:30px; top:auto; bottom:28px; width:300px; zoom:var(--hz); display:grid; grid-template-columns:96px 1fr; gap:8px 14px; padding:12px 16px; border:0; border-radius:6px; background:#141821f2; color:#fff; font-family:var(--hud-font); box-shadow:0 6px 22px #0007; }
+.tyre-wear { display:grid; grid-template-columns:34px 34px; grid-template-rows:42px 42px; gap:10px 14px; justify-content:center; }
+.tyre-wear u { display:flex; align-items:center; justify-content:center; border-radius:8px; border:2px solid var(--wear,#2fd06a); background:color-mix(in srgb, var(--wear,#2fd06a) 22%, transparent); font:800 12px var(--hud-font); text-decoration:none; }
+.tyre-card .tyre-text { min-width:0; font-family:var(--hud-font); }
+.tyre-card .tyre-text strong { font:900 24px var(--hud-font); color:var(--tyre,#ff4b40); }
+.tyre-card .tyre-text span { font-size:14px; color:#b8c0cc; }
+.tyre-card .tyre-buttons .pit-btn { padding:5px 8px; font:700 11px var(--hud-font); }
+.pit-radio { top:auto; bottom:calc(190px * var(--hz)); right:calc(30px * var(--hz)); }
+
+/* Engineer, bottom centre */
+.radio-toast { left:50%; bottom:28px; transform:translate(-50%,8px); zoom:var(--hz); display:flex; align-items:stretch; width:max-content; max-width:min(560px, 44vw); padding:0; border:0; background:#141821f2; font:500 16px var(--hud-font); }
+.radio-toast.show { transform:translate(-50%,0); }
+.radio-toast i { width:62px; flex:none; display:flex; align-items:center; justify-content:center; background:#d7ff3f; color:#10131a; font:normal 900 24px var(--hud-font); }
+.radio-toast span { padding:10px 18px; }
+.radio-toast b { display:block; font:800 13px var(--hud-font); letter-spacing:2px; color:#d7ff3f; }
+/* In the cockpit the bottom centre is the wheel. */
+body.cockpit-cam .radio-toast { left:auto; right:30px; bottom:calc(200px * var(--hz)); transform:translateY(8px); }
+body.cockpit-cam .radio-toast.show { transform:none; }
+
+/* Road strip and nearby-car radar */
+.road-strip { position:fixed; left:34px; bottom:170px; width:110px; height:300px; zoom:var(--hz); pointer-events:none; z-index:4; }
+.road-strip[hidden] { display:none; }
+.proximity-radar { left:calc(160px * var(--hz)); bottom:calc(170px * var(--hz)); transform:none; }
+@media (max-height:640px) { .road-strip { display:none; } }
+.mobile-drive :is(.road-strip, .timing2, .sc-card) { display:none; }
+
+/* Names over cars */
+.name-tag { position:fixed; left:0; top:0; z-index:4; display:flex; align-items:center; gap:7px; height:26px; padding:0 9px; pointer-events:none; white-space:nowrap; background:#10131aeb; color:#fff; font:700 13px var(--hud-font); letter-spacing:.5px; text-transform:uppercase; }
+.name-tag[hidden] { display:none; }
+.name-tag i { width:4px; height:16px; }
+
+body:has(#paused.show, #assists-menu.show, .results.show) :is(.tower, .timing2, .sc-card, .lap-banner, .name-tag, .road-strip, .tyre-card, .radio-toast) { visibility:hidden; }
+
+/* Fit: two-figure positions, and a race control banner that clears the timing box. */
+.t2pos { font-size:40px; }
+.rc-strip b { width:64px; }
+.rc-strip span { padding:0 18px; font-size:20px; }
+.rc-strip em { max-width:340px; padding:0 18px; font-size:18px; line-height:1.2; white-space:normal; }
+.tyre-card .tyre-text span:nth-of-type(1) { display:none; }

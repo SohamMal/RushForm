@@ -1,3 +1,4 @@
+import { teamMark } from './nameTags';
 import { constructorStandings } from '../sim/race/championship';
 import { practiceBest } from './practiceBest';
 import type { ClassifiedResult, Race, RaceCar } from '../sim/race/race';
@@ -313,9 +314,18 @@ export function raceTable(rows: ClassifiedResult[], laps: number): string {
   }).join('')}</table>`;
 }
 
+const surname = (name: string) => name.split(' ').slice(-1)[0];
+
+const TYRE_COLOUR = { soft: '#ff4b40', medium: '#f5c518', hard: '#f2f2f2', intermediate: '#39c46a', wet: '#3f8ff0' } as const;
+
 /** In-race HUD: timing tower, lap/position header and start lights. */
 export class RaceHud {
   private readonly tower = h('div', 'tower');
+  private readonly timing = h('div', 'timing2');
+  private readonly safety = h('div', 'sc-card');
+  private safetyLeft = 0;
+  private flagSeen = 'green';
+  private timingMarkup = '';
   private readonly header = h('div', 'race-head');
   private readonly lights = h('div', 'start-lights', '<i></i><i></i><i></i><i></i><i></i>');
   private readonly qpanel = h('div', 'quali-panel');
@@ -323,13 +333,20 @@ export class RaceHud {
   private headerKey = '';
   private towerMarkup = '';
   private lit = -1;
+  private readonly banner = h('div', 'lap-banner');
+  private bestShown = Infinity;
+  private bannerLeft = 0;
+  private bannerRace: Race | null = null;
 
   constructor() {
-    document.body.append(this.tower, this.header, this.lights, this.qpanel);
+    this.banner.hidden = true;
+    this.safety.hidden = true;
+    document.body.append(this.tower, this.header, this.lights, this.qpanel, this.banner, this.timing, this.safety);
   }
 
   hideAll(): void {
-    for (const e of [this.tower, this.header, this.lights, this.qpanel]) e.classList.remove('show');
+    for (const e of [this.tower, this.header, this.lights, this.qpanel, this.timing]) e.classList.remove('show');
+    this.banner.hidden = this.safety.hidden = true;
   }
 
   /** Qualifying panel (session state). */
@@ -356,6 +373,19 @@ export class RaceHud {
       this.lit = race.lightsLit;
       this.lights.querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i < this.lit));
     }
+    this.drawTiming(race);
+    this.drawSafety(race, dt);
+    // A banner for each new fastest lap of this race.
+    if (this.bannerRace !== race) { this.bannerRace = race; this.bestShown = Infinity; this.bannerLeft = 0; }
+    const best = race.fastestLap();
+    if (best && best.time < this.bestShown) {
+      this.bestShown = best.time;
+      this.bannerLeft = 4.5;
+      this.lastTower = 0;
+      this.banner.innerHTML = `<i>◷</i><span><b>FASTEST LAP</b>${esc(best.car.driver.name)} · ${formatLap(best.time)}</span>`;
+    }
+    this.bannerLeft = Math.max(0, this.bannerLeft - dt);
+    this.banner.hidden = this.bannerLeft === 0;
     // Tower at ~8 Hz is plenty.
     this.lastTower -= dt;
     if (this.lastTower > 0) return;
@@ -375,15 +405,52 @@ export class RaceHud {
       }
       const owed = race.stewards.pending(c);
       const pen = (c.timePenalty ? `<b class="pen">+${c.timePenalty}s</b>` : '') + (owed ? `<b class="pen">${owed.kind === 'drivethrough' ? 'DT' : 'SG'}</b>` : '');
-      const flag = (c.inPit ? '<b>PIT</b>' : c.finished ? '<b class="chq">▚</b>' : '') + pen;
-      const fast = fl?.car === c ? '<b class="flp">◷</b>' : '';
-      return `<div class="tr ${c.isPlayer ? 'me' : ''}"><span class="p">${i + 1}</span><i style="background:${teamColour(c)};border-color:${teamAccent(c)}"></i><span class="c">${c.driver.code}</span>${flag}${fast}<span class="g">${gap}</span></div>`;
+      const flag = c.inPit ? 'PIT' : c.finished ? '▚ ' + gap : i === 0 && race.started ? 'Leader' : gap;
+      const compound = c.stint?.compound ?? 'soft';
+      const team = TEAMS[c.driver.team];
+      const mark = teamMark(c.driver.team);
+      return `<div class="tr${c.isPlayer ? ' me' : ''}${fl?.car === c ? ' fl' : ''}"><span class="p">${i + 1}</span><i class="bar" style="background:${mark}"></i><i class="badge" style="background:${mark}">${team.name[0]}</i><span class="c">${esc(surname(c.driver.name))}</span><b class="ty" style="--tyre:${TYRE_COLOUR[compound]}" title="${compound}">${compound[0].toUpperCase()}</b><span class="g">${pen}${flag}</span></div>`;
     });
-    const markup = rows.join('');
+    // A six-car window that keeps the player in view.
+    const first = Math.max(0, Math.min(race.order.indexOf(p) - 3, rows.length - 6));
+    const markup = `<div class="th"><span class="logo">RUSH<b>FORM</b></span>RACE</div><div class="lapc">LAP <b>${lap}</b> / ${race.config.laps}</div>` + rows.slice(first, first + 6).join('');
     if (markup !== this.towerMarkup) {
       this.tower.innerHTML = markup;
       this.towerMarkup = markup;
     }
+  }
+
+  /** Position, running lap time, sector chips and best lap. */
+  private drawTiming(race: Race): void {
+    this.timing.classList.add('show');
+    const p = race.player, tm = p.sim.timing;
+    const invalid = tm.timing && tm.invalid;
+    const sectors = [0, 1, 2].map((i) => {
+      const t = tm.currentSectors[i];
+      let cls = '';
+      if (race.control.yellow[i]) cls = 'yellow';
+      else if (Number.isFinite(t)) cls = race.cars.every((c) => !(c.sim.timing.bestSectors[i] < t)) ? 'p' : t <= tm.bestSectors[i] ? 'g' : 'done';
+      return `<i class="${cls}">SECTOR ${i + 1}</i>`;
+    }).join('');
+    const time = tm.timing ? formatLap(tm.currentLapTime) : '-:--.---';
+    const markup = `<div class="t2top"><div class="t2pos">P${p.position}<small>/${race.cars.length}</small></div><div class="t2time${invalid ? ' invalid' : ''}"><span>${invalid ? 'LAP INVALID' : 'LAP TIME'}</span><b>${time}</b></div></div><div class="t2sec">${sectors}</div><div class="t2best"><b>BEST</b>${formatLap(tm.bestLap)}</div>`;
+    if (markup !== this.timingMarkup) {
+      this.timing.innerHTML = markup;
+      this.timingMarkup = markup;
+    }
+  }
+
+  /** The yellow card over the position list when the safety car or virtual safety car is called. */
+  private drawSafety(race: Race, dt: number): void {
+    const flag = race.control.flag;
+    if (this.flagSeen !== flag) {
+      this.flagSeen = flag;
+      this.safetyLeft = flag === 'safety' || flag === 'vsc' ? 8 : 0;
+      if (this.safetyLeft) this.safety.innerHTML = `<div class="h">${flag === 'vsc' ? 'VIRTUAL SAFETY CAR' : 'SAFETY CAR'}</div><div class="y"><span><i>⚑⚑</i>RUSHFORM</span><b>INCIDENT</b></div>`;
+    }
+    this.safetyLeft = Math.max(0, this.safetyLeft - dt);
+    this.safety.hidden = this.safetyLeft === 0;
+    this.tower.classList.toggle('show', this.safety.hidden);
   }
 }
 

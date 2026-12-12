@@ -5,6 +5,8 @@ import { IncidentView } from './render/incidentView';
 import { Rain } from './render/rain';
 import { PitCrew } from './render/pitCrew';
 import { PitRadio } from './ui/pitRadio';
+import { NameTags } from './ui/nameTags';
+import { RoadStrip } from './ui/roadStrip';
 import { tyreCardsHtml } from './ui/tyreCards';
 import { StewardPopup } from './ui/stewardPopup';
 import { ClipLibrary, ClipPlayer } from './audio/engineerClips';
@@ -19,6 +21,7 @@ import { recordPracticeLap } from './ui/practiceBest';
 import * as THREE from 'three';
 import './ui/hud.css';
 import './ui/normal.css';
+import './ui/broadcast.css';
 import { InputController } from './input/input';
 import { CameraRig } from './render/cameras';
 import { CarView } from './render/carView';
@@ -180,6 +183,8 @@ async function boot(): Promise<void> {
   const mapLength = outline.getTotalLength();
   let nextMapTime = 0;
   const radar = new ProximityRadar();
+  const nameTags = new NameTags();
+  const roadStrip = new RoadStrip();
   const view = createSnapshot();
   const help = document.getElementById('help') as HTMLElement;
   const pausedEl = document.getElementById('paused') as HTMLElement;
@@ -734,6 +739,7 @@ async function boot(): Promise<void> {
     trackView.setWater(race?.water ?? 0);
     trackView.update(rig.camera.position.x, rig.camera.position.z);
     radar.update(frozen || modal.visible ? null : race, now);
+    roadStrip.update(mode !== 'race' || modal.visible || mainMenu.visible ? null : race, now);
     frameCpu.steps = frozen ? 0 : loop.stepsLastFrame;
     if (race) {
       for (const c of race.cars) {
@@ -773,6 +779,9 @@ async function boot(): Promise<void> {
     interpolateSnapshot(sim.prev, sim.curr, alpha, view);
     car.setCompound(race?.player.stint?.compound ?? 'soft');
     car.lift = crew?.lift(race?.player.index ?? -1) ?? 0;
+    car.setDriverHead(mode === 'menu' || cameras.mode !== 'tvpod' || !!debugView);
+    document.body.classList.toggle('race-hud', mode === 'race');
+    document.body.classList.toggle('cockpit-cam', mode !== 'menu' && cameras.mode === 'cockpit');
     car.update(view);
     contactShadows.update(shadowRoots);
     racingLine.update(sim.s, sim.vehicle.speed);
@@ -816,6 +825,9 @@ async function boot(): Promise<void> {
       }
     }
     rig.render(paused ? 0 : frameTime, car.root);
+    const screen = rig.renderer.domElement;
+    nameTags.update(modal.visible || mainMenu.visible || mode !== 'race' ? null : race, rig.camera,
+      screen.clientWidth, screen.clientHeight, (c) => aiView(c.driver).root.position);
     if (!paused) {
       const v = sim.vehicle;
       carPos.set(view.x, 0.6, -view.y);

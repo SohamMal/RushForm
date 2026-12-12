@@ -18,6 +18,8 @@ export class PitRadio {
   private card = document.createElement('div');
   private tyreName = document.createElement('strong');
   private tyreWear = document.createElement('span');
+  private tyrePlan = document.createElement('span');
+  private readonly corners = document.createElement('div');
   private askBtn = document.createElement('button');
   private tyreShown = '';
   /** The penalty being served, with its countdown. */
@@ -53,18 +55,18 @@ export class PitRadio {
     this.panel.append(title, this.status, this.box, this.swap);
     this.card.className = 'tyre-card';
     this.card.hidden = true;
-    const icon = document.createElement('i');
-    icon.className = 'tyre-icon';
+    this.corners.className = 'tyre-wear';
+    this.corners.innerHTML = '<u></u><u></u><u></u><u></u>';
     const text = document.createElement('div');
     text.className = 'tyre-text';
-    text.append(this.tyreName, this.tyreWear);
+    text.append(this.tyreName, this.tyreWear, this.tyrePlan);
     this.askBtn.className = 'pit-btn';
     this.askBtn.textContent = 'WHICH TYRE? · N';
     this.askBtn.onclick = () => this.askTyre();
     const buttons = document.createElement('div');
     buttons.className = 'tyre-buttons';
     buttons.append(this.pitBtn, this.askBtn);
-    this.card.append(icon, text, buttons);
+    this.card.append(this.corners, text, buttons);
     this.serving.className = 'penalty-serving';
     this.serving.hidden = true;
     this.serving.setAttribute('role', 'status');
@@ -101,13 +103,19 @@ export class PitRadio {
     const s = hidden ? undefined : r?.player.stint;
     if (this.card.hidden !== !s) this.card.hidden = !s;
     if (!s) return;
-    const worn = Math.round(s.wear * 100), key = s.compound + worn;
+    const worn = Math.round(s.wear * 100);
+    const plan = Number.isFinite(s.boxLap) && r!.lapOf(r!.player) <= s.boxLap ? `Box lap ${s.boxLap} · then ${s.next[0].toUpperCase()}${s.next.slice(1)}` : `Stops ${s.stops} · next ${s.next[0].toUpperCase()}${s.next.slice(1)}`;
+    const key = s.compound + worn + plan;
     if (key === this.tyreShown) return;
     this.tyreShown = key;
     this.card.dataset.compound = s.compound;
     this.card.classList.toggle('low', worn >= 82);
     this.tyreName.textContent = s.compound.toUpperCase();
     this.tyreWear.textContent = worn + '% worn';
+    this.tyrePlan.textContent = plan;
+    // The game models one wear figure for the whole set.
+    this.corners.style.setProperty('--wear', worn >= 82 ? '#ff5a4f' : worn >= 60 ? '#f5c518' : '#2fd06a');
+    for (const u of this.corners.children) u.textContent = worn + '%';
   }
   private drawServing(r: Race | null, hidden: boolean): void {
     const s = hidden ? undefined : r?.player.stint, p = s?.servingPenalty, pit = r?.player.sim.track.pit;
@@ -132,7 +140,13 @@ export class PitRadio {
 
   /** Show the line and put it on the radio. Urgent calls cut in; the rest wait their turn. */
   say(line: string, priority: RadioPriority = 'normal') {
-    this.caption.textContent = 'Engineer · ' + plain(line);
+    const text = document.createElement('span');
+    const who = document.createElement('b');
+    who.textContent = 'RACE ENGINEER';
+    text.append(who, plain(line));
+    const mark = document.createElement('i');
+    mark.textContent = '◉';
+    this.caption.replaceChildren(mark, text);
     this.captionAt = performance.now();
     this.voice?.say(line, priority);
   }
@@ -199,7 +213,15 @@ export class PitRadio {
       guide = s.phase === 'Pit exit' ? ' · Auto pit · you take over at the exit line' : s.phase === 'Changing tyres' || s.phase === 'Serving penalty' ? ' · Auto pit · stopped in your box' : ' · Auto pit · hands off';
     const weather = r!.config.showers ? 'Water ' + Math.round(r!.water * 100) + '% · ' : '';
     const stripText = (flag + guide).replace(/^ · /, '');
-    if (stripText !== this.lastStrip) { this.lastStrip = stripText; this.strip.textContent = stripText; this.strip.hidden = !stripText; }
+    if (stripText !== this.lastStrip) {
+      this.lastStrip = stripText;
+      const logo = document.createElement('b'), head = document.createElement('span'), message = document.createElement('em');
+      logo.textContent = 'RF';
+      head.textContent = flag ? 'Race control' : 'Pit';
+      message.textContent = stripText;
+      this.strip.replaceChildren(logo, head, message);
+      this.strip.hidden = !stripText;
+    }
     const status = weather + s.compound.toUpperCase() + ' · ' + Math.round(s.wear * 100) + '% worn · ' +
       (Number.isFinite(s.boxLap) ? 'Box L' + s.boxLap + ' / ' + s.next : s.stops + ' stops · next ' + s.next);
     if (status !== this.lastStatus) { this.status.textContent = status; this.lastStatus = status; }

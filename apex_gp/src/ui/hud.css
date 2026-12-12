@@ -325,3 +325,4 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .tyre-meter i.on { background:var(--tyre); }
 .tyre-pick small { color:#9aa4b2; text-align:center; }
 @media (max-width:560px) { .tyre-picks { gap:6px; } .tyre-pick { padding:10px 4px; } .tyre-pick small { display:none; } }
+

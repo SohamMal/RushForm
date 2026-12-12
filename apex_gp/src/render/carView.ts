@@ -87,6 +87,10 @@ export class CarView {
   private readonly wallMaterials: THREE.MeshStandardMaterial[];
   private readonly maps: Record<import('../sim/race/stint').Compound, THREE.Texture>;
   private compound = 'soft';
+  setDriverHead(visible: boolean): void {
+    const head = this.body.getObjectByName('driver_head');
+    if (head) head.visible = visible;
+  }
   setCompound(compound: import('../sim/race/stint').Compound) {
     if (this.compound === compound) return;
     this.compound = compound;
@@ -122,7 +126,15 @@ export class CarView {
     } else {
       this.mats = createCarMaterials(anisotropy, opts.livery);
       const model = buildAgp26(p, this.mats);
+      // The driver's head stays out of the merge so it can be hidden from the camera behind it.
+      const head = new THREE.Group();
+      head.name = 'driver_head';
+      for (const name of ['helmet', 'visor']) {
+        const part = model.body.getObjectByName(name);
+        if (part) head.add(part);
+      }
       this.body = mergeByMaterial(model.body);
+      this.body.add(head);
       this.body.position.y = -this.cg;
       wheels = model.wheels;
       this.triangles = model.triangles;
