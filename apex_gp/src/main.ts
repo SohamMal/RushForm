@@ -6,8 +6,9 @@ import { Rain } from './render/rain';
 import { PitCrew } from './render/pitCrew';
 import { PitRadio } from './ui/pitRadio';
 import { StewardPopup } from './ui/stewardPopup';
+import { ClipLibrary, ClipPlayer } from './audio/engineerClips';
 import { EngineerVoice } from './audio/radioVoice';
-import { lines as engineerLines, resetLines } from './ui/engineerLines';
+import { lines as engineerLines, resetLines, surname } from './ui/engineerLines';
 import type { Slick } from './sim/race/stint';
 import { trackMapSvg } from './ui/trackMeta';
 
@@ -183,7 +184,10 @@ async function boot(): Promise<void> {
 
   // Sound: browsers allow audio only after a user gesture, so start (or resume) on one.
   const audio = new AudioEngine();
-  const startAudio = () => { audio.start().catch((e: unknown) => console.warn('Audio unavailable:', e)); };
+  const startAudio = () => {
+    audio.start().then(() => clipsLoaded.then((ok) => { if (ok && audio.context) void clipLibrary.preload(audio.context); }))
+      .catch((e: unknown) => console.warn('Audio unavailable:', e));
+  };
   window.addEventListener('keydown', startAudio);
   window.addEventListener('pointerdown', startAudio);
   const carPos = new THREE.Vector3(), camLocal = new THREE.Vector3();
@@ -330,7 +334,10 @@ async function boot(): Promise<void> {
     if (!input.mobile) hud.showFlash('PRACTICE · R = RESET TO GRID · ESC = MENU', 2.5);
   };
 
-  const radio = new PitRadio(new EngineerVoice(audio));
+  const clipLibrary = new ClipLibrary();
+  const radio = new PitRadio(new EngineerVoice(audio, { clips: new ClipPlayer(audio, clipLibrary) }));
+  // The recorded engineer: loads in the background; until it is there (or if it is missing) the browser's voice is used.
+  const clipsLoaded = clipLibrary.load();
   const stewardPopup = new StewardPopup();
   let controlDrill = false;
   let showers = false;
@@ -350,6 +357,10 @@ async function boot(): Promise<void> {
     race.onEvent = (e) => {
       if (!race) return;
       if (e.type === 'control') { if (!e.car || e.car.isPlayer) radio.say(e.text, e.priority ?? 'urgent'); }
+      else if (e.type === 'callout') {
+        if (e.call === 'trackLimits') { if (e.car.isPlayer) radio.say(engineerLines.trackLimits(e.left ?? 0), 'urgent'); }
+        else radio.say(engineerLines.incident(e.call, e.sector ?? 0, surname(e.car.driver.name)), 'normal');
+      }
       else if (e.type === 'flag') radio.say(engineerLines.flag(e.flag, e.flag === 'yellow' ? Math.max(0, race.control.yellow.indexOf(true)) : undefined), 'urgent');
       else if (e.type === 'penalty') {
         const head = e.kind === 'time' ? `+${e.seconds} SECOND TIME PENALTY` : e.kind === 'drivethrough' ? 'DRIVE-THROUGH PENALTY' : `${e.seconds} SECOND STOP-GO PENALTY`;

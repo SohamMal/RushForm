@@ -142,12 +142,7 @@ export class RaceControl {
       this.severe ||= major;
       this.localOnly &&= local;
     }
-    const name = c.driver.name.split(' ').slice(-1)[0], sector = inc.sector + 1;
-    const say = inc.cause === 'engine' ? `${name} has lost power and is stopping in sector ${sector}.`
-      : inc.cause === 'puncture' ? `${name} has a puncture. Debris in sector ${sector}.`
-      : inc.cause === 'debris' ? `There is debris on the track in sector ${sector}.`
-      : inc.player ? '' : `${name} has crashed in sector ${sector}.`;
-    if (say) r.onEvent?.({ type: 'control', text: say, priority: 'normal' });
+    if (inc.cause !== 'crash' || !inc.player) r.onEvent?.({ type: 'callout', call: inc.cause, car: c, sector: inc.sector });
   }
 
   /** The recovery crew has finished with an incident. */

@@ -581,6 +581,7 @@ export interface ClassifiedResult {
 export type RaceEvent =
   | { type: 'flag'; flag:Flag }
   | { type: 'penalty'; car:RaceCar; reason:string; kind:PenaltyKind; seconds:number }
+  | { type: 'callout'; call: 'trackLimits' | 'engine' | 'puncture' | 'debris' | 'crash'; car: RaceCar; sector?: number; left?: number }
   | { type: 'investigation'; car:RaceCar; reason:string }
   | { type: 'warning'; car:RaceCar; reason:string; left:number }
   | { type: 'noaction'; cars:[RaceCar, RaceCar] }

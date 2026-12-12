@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EngineerVoice, pickVoice, scoreVoice, spoken } from '../src/audio/radioVoice';
-import { lines, resetLines } from '../src/ui/engineerLines';
+import { lines, plain, resetLines } from '../src/ui/engineerLines';
 
 const v = (name: string, lang = 'en-GB', localService = true) => ({ name, lang, localService });
 
@@ -170,9 +170,11 @@ describe('engineer lines', () => {
   });
 
   it('says the sector for a local yellow and the right tyre names', () => {
-    expect(lines.flag('yellow', 2)).toMatch(/sector three/i);
-    expect(lines.start('soft', 6, 'hard')).toMatch(/softs.*lap 6.*hards/);
-    expect(lines.release('intermediate')).toMatch(/^Intermediates fitted/);
+    expect(plain(lines.flag('yellow', 2))).toMatch(/sector three/i);
+    expect(plain(lines.start('soft', 6, 'hard'))).toMatch(/softs.*lap six.*hards/);
+    expect(plain(lines.release('intermediate'))).toMatch(/^intermediates fitted/i);
+    // The parts that change are marked for the recorded voice.
+    expect(lines.start('soft', 6, 'hard')).toBe('Radio check. Starting on {softs}. Plan is to box on lap {six} for {hards}.');
   });
 
   it('tells the player what a drive-through and a stop-go mean', () => {

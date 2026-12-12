@@ -1,6 +1,6 @@
 import { flagTitle } from '../sim/race/raceControl';
 import type { EngineerVoice, RadioPriority } from '../audio/radioVoice';
-import { lines } from './engineerLines';
+import { lines, plain } from './engineerLines';
 import { StrategyCalls } from './engineerStrategy';
 import type { Race } from '../sim/race/race';
 import { alternate, type Compound } from '../sim/race/stint';
@@ -64,7 +64,7 @@ export class PitRadio {
 
   /** Show the line and put it on the radio. Urgent calls cut in; the rest wait their turn. */
   say(line: string, priority: RadioPriority = 'normal') {
-    this.caption.textContent = 'Engineer · ' + line;
+    this.caption.textContent = 'Engineer · ' + plain(line);
     this.captionAt = performance.now();
     this.voice?.say(line, priority);
   }
