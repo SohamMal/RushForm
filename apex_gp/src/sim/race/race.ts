@@ -14,6 +14,7 @@ import { resolveCarContacts } from './contacts';
 import { NEUTRAL_SPEC, type CarSpec } from '../vehicle/carSpec';
 import { Formation, type FormationStage } from './formation';
 import { PLAYER_DRIVER, skillFor, type Difficulty, type Driver } from './roster';
+import { aiLapEstimate } from './weekend';
 
 /**
  * A race: N cars, each its own Simulation (same car model and physics; the AI only produces
@@ -544,6 +545,40 @@ export class Race {
     this.checkComplete();
   }
 
+  /** The player gives up the race: classified DNF (last, no points); the others carry on. */
+  retirePlayer(): void {
+    const c = this.player;
+    if (c.finished || c.retired) return;
+    this.retire(c);
+    if (c.retired) return;
+    c.retired = true; // no pit lane: retire() only put the car back on the edge
+    this.onEvent?.({ type: 'retire', car: c });
+    this.checkComplete();
+  }
+
+  /**
+   * Settle the result at once after the player has retired: each car still running takes the flag at
+   * the time its pace needs for the distance it has left (no further stops or incidents).
+   */
+  estimateResult(): void {
+    if (this.phase === 'complete' || !this.player.retired) return;
+    const raceTime = this.raceTime, full = this.length * this.config.laps;
+    for (const c of this.cars) {
+      if (c.finished || c.retired) continue;
+      const pace = skillFor(c.driver, this.config.difficulty, this.config.seed).pace;
+      const target = Number.isFinite(c.target) ? c.target : full;
+      const left = Math.max(0, target - c.classDist);
+      c.finishTime = raceTime + left / this.length * aiLapEstimate(this.config.trackId ?? 'monza', pace);
+      c.classDist = target;
+      c.finished = true;
+      this.finishCount++;
+    }
+    this.winnerTime = Math.min(...this.cars.filter((c) => c.finished).map((c) => c.finishTime));
+    this.stewards.update(); // unserved drive-throughs and stop-gos become time
+    this.phase = 'complete';
+    this.onEvent?.({ type: 'complete' });
+  }
+
   private buildNeighbours(): void {
     const cars = this.cars, L = this.length;
     for (const c of cars) c.beginNeighbours();
@@ -630,7 +665,7 @@ export class Race {
   classification(): ClassifiedResult[] {
     const fl = this.fastestLap();
     const corrected = (c: RaceCar) => c.finishTime + c.timePenalty;
-    const ordered = this.order.slice().sort((a,b) => b.lapsDone-a.lapsDone ||
+    const ordered = this.order.slice().sort((a,b) => Number(a.retired)-Number(b.retired) || b.lapsDone-a.lapsDone ||
       (a.finished && b.finished ? corrected(a)-corrected(b) : Number(b.finished)-Number(a.finished) || b.classDist-a.classDist));
     return ordered.map((c, i) => ({
       position: i + 1,
@@ -642,7 +677,7 @@ export class Race {
       lapsBehind: this.lapsBehind(c),
       bestLap: c.sim.timing.bestLap,
       fastest: fl?.car === c,
-      points: i < POINTS.length ? POINTS[i] : 0,
+      points: !c.retired && i < POINTS.length ? POINTS[i] : 0,
     }));
   }
 }

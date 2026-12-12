@@ -327,7 +327,8 @@ export function raceTable(rows: ClassifiedResult[], laps: number): string {
   return `<table class="res"><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>TIME / GAP</th><th>BEST LAP</th>${rows[0]?.car.stint ? '<th>STOPS</th><th>PEN</th>' : ''}<th>PTS</th></tr>${rows.map((r) => {
     const c = r.car;
     let t: string;
-    if (!r.finished) t = r.lapsBehind > 0 ? `+${r.lapsBehind} LAP${r.lapsBehind > 1 ? 'S' : ''} · running` : 'running';
+    if (c.retired) t = 'DNF';
+    else if (!r.finished) t = r.lapsBehind > 0 ? `+${r.lapsBehind} LAP${r.lapsBehind > 1 ? 'S' : ''} · running` : 'running';
     else if (r.position === 1) t = formatLap(r.time);
     else if (r.laps < laps) t = `+${laps - r.laps} LAP${laps - r.laps > 1 ? 'S' : ''}`;
     else t = formatGap(r.gap);

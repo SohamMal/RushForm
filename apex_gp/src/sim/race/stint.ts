@@ -1,5 +1,8 @@
-export type Slick = 'soft' | 'hard';
+export type Slick = 'soft' | 'medium' | 'hard';
 export type Compound = Slick | 'intermediate' | 'wet';
+export const SLICKS: readonly Slick[] = ['soft', 'medium', 'hard'];
+/** Grip of a new set. */
+export const SLICK_GRIP: Record<Slick, number> = { soft: 1.07, medium: 1.035, hard: 1 };
 
 /** Races longer than this many laps require a tyre change. */
 export const STOP_REQUIRED_OVER = 10;
@@ -9,7 +12,8 @@ export const stopRequired = (laps: number): boolean => laps > STOP_REQUIRED_OVER
  * Laps a set lasts, as a multiple of the race. A soft is gone by half distance. A hard reaches the flag: with room to
  * spare in a long race, and only just in a short one, where stopping is optional.
  */
-export const tyreLife = (c: Slick, laps: number): number => laps * (c === 'soft' ? 0.49 : stopRequired(laps) ? 0.88 : 1.25);
+export const tyreLife = (c: Slick, laps: number): number =>
+  laps * (c === 'soft' ? 0.49 : c === 'medium' ? (stopRequired(laps) ? 0.68 : 0.95) : stopRequired(laps) ? 0.88 : 1.25);
 
 /** Wear beyond which grip falls away sharply, and how much is lost by the time the set is finished. */
 export const CLIFF_WEAR = 0.75;
@@ -103,10 +107,10 @@ export class Stint {
   }
   drive(sim: Simulation, distance: number) {
     this.wear = Math.min(1, this.wear + Math.abs(distance) / sim.track.length /
-      tyreLife(this.compound === 'soft' ? 'soft' : 'hard', this.laps));
+      tyreLife(this.compound === 'soft' || this.compound === 'medium' ? this.compound : 'hard', this.laps));
     const fresh = this.compound === 'intermediate' ? 0.96 - 0.19 * this.water :
       this.compound === 'wet' ? 0.83 - 0.025 * this.water :
-      (this.compound === 'soft' ? 1.07 : 1) - 0.55 * this.water;
+      SLICK_GRIP[this.compound] - 0.55 * this.water;
     sim.vehicle.slickGrip = fresh - wearLoss(this.wear);
     for (const wheel of sim.vehicle.wheels) wheel.wear = this.wear;
   }

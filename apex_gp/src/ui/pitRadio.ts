@@ -4,7 +4,7 @@ import { lines, plain } from './engineerLines';
 import { StrategyCalls } from './engineerStrategy';
 import { tyreAdvice } from '../sim/race/strategy';
 import type { Race } from '../sim/race/race';
-import { alternate, NO_STOP_PENALTY, type Compound } from '../sim/race/stint';
+import { NO_STOP_PENALTY, type Compound } from '../sim/race/stint';
 
 export class PitRadio {
   readonly panel = document.createElement('aside');
@@ -86,8 +86,8 @@ export class PitRadio {
     this.swap.onclick = () => {
       const stint = this.race?.player.stint;
       if (stint) {
-        const choices: Compound[] = ['soft','hard','intermediate','wet'];
-        stint.next = this.race?.config.showers ? choices[(choices.indexOf(stint.next)+1)%choices.length] : alternate(stint.next); this.say(lines.nextTyre(stint.next)); }
+        const choices: Compound[] = this.race?.config.showers ? ['soft','medium','hard','intermediate','wet'] : ['soft','medium','hard'];
+        stint.next = choices[(choices.indexOf(stint.next)+1)%choices.length]; this.say(lines.nextTyre(stint.next)); }
     };
   }
   /** The player asks which tyre is best from here. */

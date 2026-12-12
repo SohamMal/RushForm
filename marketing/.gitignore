@@ -1,0 +1,6 @@
+# Recordings, rendered videos and working files stay on disk (large, and personal voice/phone footage)
+raw/
+work/
+*.mp4
+*.m4a
+*.wav

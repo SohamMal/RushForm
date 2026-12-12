@@ -127,7 +127,7 @@ export class CarView {
       wheels = model.wheels;
       this.triangles = model.triangles;
     }
-    this.maps = tpl?.maps ?? { soft: this.mats.sidewallF.map!, hard: sidewallTexture(anisotropy, '#f5f4ed'), intermediate: sidewallTexture(anisotropy, '#30ca67'), wet: sidewallTexture(anisotropy, '#3489ed') };
+    this.maps = tpl?.maps ?? { soft: this.mats.sidewallF.map!, medium: sidewallTexture(anisotropy, '#f5c518'), hard: sidewallTexture(anisotropy, '#f5f4ed'), intermediate: sidewallTexture(anisotropy, '#30ca67'), wet: sidewallTexture(anisotropy, '#3489ed') };
     if (tpl) {
       for (const key of ['sidewallF','sidewallR'] as const) {
         const source = tpl.mats[key], own = source.clone();
@@ -145,9 +145,10 @@ export class CarView {
     this.rearLight = this.mats.rainLight;
     this.bodyPivot.add(this.body);
     if (opts.cockpit ?? true) {
-      // Kept out of the merged body: it moves. 0.42 m ahead of the helmet, centred above the cockpit lid (top 0.678 m), face raked up towards the eye (column rises towards the driver).
+      // Kept out of the merged body: it moves. 0.43 m ahead of the helmet, over the open cockpit, face raked up towards the eye (column rises towards the driver).
       const hc = helmetCentre(p);
-      this.steeringWheel = new SteeringWheel(hc.x + 0.42, 0.7 - this.cg, -0.45, this.mats.carbon, this.mats.rubber);
+      this.steeringWheel = new SteeringWheel(hc.x + 0.43, 0.7 - this.cg, -0.3, this.mats.carbon, this.mats.rubber);
+      this.steeringWheel.addHands(hc.x + 0.1, 0.6 - this.cg, this.mats.paint.color, this.mats.accent.color);
       this.bodyPivot.add(this.steeringWheel.root);
     } else this.steeringWheel = null;
 
