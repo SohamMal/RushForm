@@ -47,6 +47,9 @@ export const shortTrackName = (id: TrackId): string => trackName(id).replace(/\s
 export type MenuScreen = 'launch' | 'mode' | 'track';
 
 /** Main menu: 3-step launch screen -> mode selection -> track & weekend setup. */
+/** Career ships in the next version: its card stays on the menu, marked and not clickable, until this is true. */
+export const CAREER_OPEN: boolean = false;
+
 export class MainMenu {
   readonly el = h('div', 'overlay menu mainmenu');
   settings: WeekendSettings;
@@ -154,8 +157,8 @@ export class MainMenu {
           <strong>Championship</strong>
           <small>World tour across Italy, Mexico, Great Britain &amp; Bahrain.</small>
         </button>
-        <button class="mm-mode-card" data-act="career">
-          <span class="mm-mode-tag">NEW</span>
+        <button class="mm-mode-card" data-act="career" ${CAREER_OPEN ? '' : 'disabled'}>
+          <span class="mm-mode-tag">${CAREER_OPEN ? 'NEW' : 'COMING SOON'}</span>
           <strong>Career</strong>
           <small>Academy, junior series, team offers and seasons, saved in your browser.</small>
         </button>
@@ -189,8 +192,11 @@ export class MainMenu {
     const modeTitle = this.pendingMode === 'practice' ? 'PRACTICE' : this.pendingMode === 'championship' ? 'CHAMPIONSHIP' : 'GRAND PRIX';
     const startLabel = this.pendingMode === 'practice' ? 'Start Practice ⏎' : this.pendingMode === 'championship' ? `Start Championship (${CLASSIC_TRACKS.length} rounds) ⏎` : 'Start Grand Prix ⏎';
     const seg = <T extends string | number>(key: keyof WeekendSettings, opts: readonly T[], label: (v: T) => string) =>
-      `<div class="seg" data-key="${key}">${opts.map((o) => `<button data-v="${o}" class="${w[key] === o ? 'on' : ''}">${label(o)}</button>`).join('')}</div>`;
+      `<div class="seg" data-key="${key}">${opts.map((o) => `<button data-v="${o}" class="${String(w[key]) === String(o) ? 'on' : ''}">${label(o)}</button>`).join('')}</div>`;
     const bars = [1, 2, 3].map((i) => `<i class="${i <= meta.diffLevel ? 'on' : ''}"></i>`).join('');
+
+    // Every choice redraws the screen: keep the circuit list where the player scrolled it.
+    const listTop = this.el.querySelector('.mm-track-list')?.scrollTop;
 
     this.el.innerHTML = `
       <div class="mm-head">
@@ -229,11 +235,22 @@ export class MainMenu {
         <div class="menu-row"><div class="menu-label">AI difficulty<small>Pace and consistency only; never their car.</small></div>${seg('difficulty', DIFFICULTIES, (v) => DIFF_LABEL[v])}</div>
         <div class="menu-row"><div class="menu-label">Starting grid</div>${seg('grid', GRID_MODES, (v) => GRID_LABEL[v])}</div>
         <div class="menu-row"><div class="menu-label">Penalties<small>${PENALTY_MODE_NOTE[w.penalties]}</small></div>${seg('penalties', PENALTY_MODES, (v) => PENALTY_LABEL[v])}</div>
+        <div class="menu-row"><div class="menu-label">Formation lap<small>One slow lap before the start. Press Enter during it to skip.</small></div>${seg('formation', ['true', 'false'], (v) => (v === 'true' ? 'On' : 'Off'))}</div>
       </div>`}
       <div class="menu-foot">
         ${this.onPhone ? '<button data-act="phone">Phone controller</button> ' : ''}
         <button data-act="start" class="primary">${startLabel}</button>
       </div>`;
+
+    const list = this.el.querySelector<HTMLElement>('.mm-track-list');
+    if (list) {
+      if (listTop !== undefined) list.scrollTop = listTop;
+      else {
+        // First time on this screen: bring the chosen circuit into view.
+        const on = list.querySelector<HTMLElement>('.mm-track-card.on');
+        if (on) list.scrollTop = on.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - on.offsetHeight) / 2;
+      }
+    }
 
     this.el.querySelector('[data-act="back"]')?.addEventListener('click', () => this.go('mode'));
     this.el.querySelectorAll<HTMLButtonElement>('[data-track] button').forEach((b) => b.addEventListener('click', () => {
@@ -244,7 +261,7 @@ export class MainMenu {
       const key = sg.dataset.key as keyof WeekendSettings;
       sg.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => {
         const raw = b.dataset.v as string;
-        const val = typeof w[key] === 'number' ? Number(raw) : raw;
+        const val = typeof w[key] === 'number' ? Number(raw) : key === 'formation' ? raw === 'true' : raw;
         (this.settings as unknown as Record<string, unknown>)[key] = val;
         this.settings = sanitizeWeekend(this.settings);
         saveWeekend(this.settings);
@@ -369,7 +386,7 @@ export class RaceHud {
     const fl = race.fastestLap();
     const rows = race.order.map((c, i) => {
       let gap: string;
-      if (i === 0) gap = race.started ? `LAP ${race.lapOf(c)}` : 'GRID';
+      if (i === 0) gap = race.started ? `LAP ${race.lapOf(c)}` : race.phase === 'formation' ? 'FORMATION' : 'GRID';
       else if (!race.started) gap = '';
       else {
         const lb = race.lapsBehind(c);

@@ -53,8 +53,11 @@ import { AudioEngine } from './audio/audioEngine';
 import type { ListenerMode } from './audio/soundModel';
 import { Race } from './sim/race/race';
 import { AI_DRIVERS, PLAYER_DRIVER, TEAMS, type Driver } from './sim/race/roster';
-import { aiLapEstimate, entrants, gridOrder, qualifying, type QualiResult, type WeekendSettings } from './sim/race/weekend';
-import { MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable } from './ui/raceUi';
+import { Podium } from './render/podium';
+import { TRACK_META } from './ui/trackMeta';
+import { FinishShow, playFanfare } from './ui/finishShow';
+import { aiLapEstimate, countsInQualifying, entrants, gridOrder, qualifying, type QualiResult, type WeekendSettings } from './sim/race/weekend';
+import { CAREER_OPEN, MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable } from './ui/raceUi';
 import { AUTO_FLAG_KEY, AutoQualityProbe, OLD_AUTO_FLAG_KEY, QUALITY_KEY, isIntegratedGpu, needsAutoQuality } from './ui/autoQuality';
 import type { VehicleSnapshot } from './sim/world';
 
@@ -228,6 +231,8 @@ async function boot(): Promise<void> {
   let weekend: WeekendSettings | null = null;
   let seed = 1;
   let qualiFrom = 0;
+  let raceStartedAt = 0;
+  let lapDeletedShown = false;
   let quali: QualiResult[] | null = null;
   let lastOrder: number[] = [];
   let lastPos = 0, posFlashAt = -Infinity;
@@ -379,14 +384,16 @@ async function boot(): Promise<void> {
   let showers = false;
   let slick: Slick | undefined;
   const startRace = (w: WeekendSettings, order: number[]) => {
+    cancelFinishShow();
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
     hideAiViews();
     stewardPopup.clear();
     const drivers = weekendDrivers(w.opponents);
     lastOrder = order;
+    raceStartedAt = performance.now();
     resetLines();
-    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, player: careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined, teamSpecs: careerRound && careerUi.career ? careerTeamSpecs(careerUi.career) : undefined, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties }, sim);
+    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, player: careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined, teamSpecs: careerRound && careerUi.career ? careerTeamSpecs(careerUi.career) : undefined, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties, formationLap: !controlDrill && w.formation === true }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
@@ -410,15 +417,62 @@ async function boot(): Promise<void> {
         stewardPopup.show('served', e.car, e.kind === 'drivethrough' ? 'DRIVE-THROUGH SERVED' : 'STOP-GO SERVED');
         if (e.car.isPlayer) radio.say(engineerLines.served(e.kind), 'urgent');
       }
+      else if (e.type === 'formation') {
+        if (e.stage === 'start') { hud.showFlash('FORMATION LAP · ENTER TO SKIP', 4); radio.say(engineerLines.formationStart(), 'urgent'); }
+        else if (e.stage === 'waiting') radio.say(engineerLines.formationWaiting(), 'normal');
+        else if (e.stage === 'parking') { hud.showFlash('PARKING IN YOUR GRID SLOT', 2.5); radio.say(engineerLines.formationParking(), 'urgent'); }
+        else {
+          afterTeleport();
+          radio.say(engineerLines.formationDone(), 'urgent');
+          if (w.penalties !== 'off') hud.showFlash('WAIT FOR LIGHTS OUT · MOVING EARLY IS A PENALTY', 3.5);
+        }
+      }
       else if (e.type === 'lightsOut') { hud.showFlash('LIGHTS OUT · GO!', 1.5); radio.say(engineerLines.lightsOut(), 'chatter'); }
       else if (e.type === 'chequered') hud.showFlash(e.car.isPlayer ? 'CHEQUERED FLAG · FIRST ACROSS THE LINE' : `CHEQUERED FLAG · ${e.car.driver.name.toUpperCase()} TAKES THE FLAG`, 3);
       else if (e.type === 'complete' && champRound) scoreChampionshipRound(race);
       else if (e.type === 'complete' && careerRound) scoreCareerRound(race);
-      else if (e.type === 'finish' && e.car.isPlayer) showRaceResults();
+      else if (e.type === 'finish' && e.car.isPlayer) startFinishShow();
       else if (e.type === 'rejoin' && e.car.isPlayer) hud.showFlash('REJOINED', 1.2);
     };
     afterTeleport();
     setPaused(false);
+    if (w.penalties !== 'off' && race.phase !== 'formation') hud.showFlash('WAIT FOR LIGHTS OUT · MOVING EARLY IS A PENALTY', 3.5);
+  };
+
+  const podium = new Podium(sim.track);
+  rig.scene.add(podium.root);
+  const finishEl = document.createElement('div');
+  finishEl.className = 'finish-show';
+  document.body.append(finishEl);
+  const finishShow = new FinishShow(finishEl);
+  /** Scene objects put away for the ceremony, to be brought back after it. */
+  let hiddenForPodium: THREE.Object3D[] = [];
+  const endPodium = () => {
+    podium.hide();
+    for (const o of hiddenForPodium) o.visible = true;
+    hiddenForPodium = [];
+    document.body.classList.remove('podium-mode');
+    cameras.snap();
+    rig.resetMotion();
+  };
+  const cancelFinishShow = () => { finishShow.cancel(); endPodium(); };
+  const startFinishShow = () => {
+    const r = race;
+    if (!r) return;
+    const position = r.classification().find((c) => c.car.isPlayer)!.position;
+    r.coolDown();
+    radio.say(position === 1 ? engineerLines.finishWin() : position <= 3 ? engineerLines.finishPodium() : position <= 10 ? engineerLines.finishPoints() : engineerLines.finishOther(), 'urgent');
+    finishShow.start(position, {
+      podium: () => {
+        const top = r.classification().slice(0, 3);
+        podium.show(top.map((c) => ({ name: c.car.driver.name, team: c.car.driver.team, me: c.car.isPlayer })), `${TRACK_META[trackId].circuit} Grand Prix`.toUpperCase());
+        finishShow.cards(top.map((c) => ({ position: c.position, name: c.car.driver.name, team: TEAMS[c.car.driver.team].name, colour: TEAMS[c.car.driver.team].accent, me: c.car.isPlayer })));
+        hiddenForPodium = [car.root, ...[...aiViews.values()].map((v) => v.root), safetyCar.root, incidentView.root, contactShadows.mesh, racingLine.mesh, effects.group].filter((o) => o.visible);
+        document.body.classList.add('podium-mode');
+        playFanfare(audio.context, audio.output);
+      },
+      results: () => { endPodium(); showRaceResults(); },
+    });
   };
 
   const showRaceResults = () => {
@@ -448,6 +502,7 @@ async function boot(): Promise<void> {
 
   const startQualifying = (w: WeekendSettings) => {
     applyPlayerCar();
+    cancelFinishShow();
     sim.vehicle.slickGrip = 1;
     race = null; mode = 'qualifying';
     setLobbyVisible(false);
@@ -457,6 +512,7 @@ async function boot(): Promise<void> {
     // Out lap: start 600 m before the grid so the first timed lap begins at speed.
     sim.placeAt(-sim.track.def.gridOffset - 600, 0, true);
     qualiFrom = sim.timing.completedLaps.length;
+    lapDeletedShown = false;
     afterTeleport();
     setPaused(false);
     weekend = w;
@@ -465,7 +521,7 @@ async function boot(): Promise<void> {
 
   const qualiBest = () => {
     let b = Number.NaN;
-    for (const l of sim.timing.completedLaps.slice(qualiFrom)) if (l.valid && !(l.time >= b)) b = l.time;
+    for (const l of sim.timing.completedLaps.slice(qualiFrom)) if (countsInQualifying(l, weekend?.penalties) && !(l.time >= b)) b = l.time;
     return b;
   };
 
@@ -634,6 +690,9 @@ async function boot(): Promise<void> {
   mainMenu.onPractice = startPractice;
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Enter' && mode === 'qualifying' && !blocked()) { e.preventDefault(); endQualifying(); }
+    if (e.code === 'Enter' && !e.repeat && finishShow.active && finishShow.time > 0.6 && !blocked() && !paused) { e.preventDefault(); finishShow.next(); }
+    // Not on the key press that started the race: only once the lap has been running for a moment.
+    if (e.code === 'Enter' && !e.repeat && race?.phase === 'formation' && !blocked() && performance.now() - raceStartedAt > 1500) { e.preventDefault(); race.skipFormation(); }
   });
   pausedEl.querySelectorAll<HTMLButtonElement>('button[data-pause]').forEach((b) => b.addEventListener('click', () => {
     const act = b.dataset.pause;
@@ -757,7 +816,7 @@ async function boot(): Promise<void> {
     const sim0 = performance.now();
     if (!frozen) {
       alpha = loop.advance(frameTime, (dt) => {
-        if (autopilot) autopilot.drive(cmd); else input.sample(dt, sim.vehicle.vx, cmd);
+        if (autopilot) { autopilot.drive(cmd); if (race && !race.started) cmd.throttle = 0; } else input.sample(dt, sim.vehicle.vx, cmd);
         sim.driverInput.device = autopilot ? 2 : (input.source === 'phone' || input.source === 'touch') ? 3 : input.source === 'gamepad' ? 1 : 0;
         sim.driverInput.keys = !autopilot && input.source === 'keyboard' ? input.keyMask : 0;
         const wasTiming = sim.timing.timing;
@@ -828,6 +887,9 @@ async function boot(): Promise<void> {
     } else if (mode === 'qualifying') {
       const done = sim.timing.completedLaps.length - qualiFrom;
       raceHud.quali(done + 1, QUALI_LAPS, qualiBest(), sim.timing.timing);
+      // The timing already throws such a lap away; say so at the moment it happens.
+      if (!sim.timing.timing || !sim.timing.invalid) lapDeletedShown = false;
+      else if (!lapDeletedShown && sim.offTrack && weekend?.penalties === 'strict') { lapDeletedShown = true; hud.showFlash('LAP TIME DELETED · TRACK LIMITS', 2.5); }
       if (done >= QUALI_LAPS && !blocked()) endQualifying();
     }
     if (!paused && !autopilot && input.source === 'keyboard' && assists.abs === 'off') {
@@ -870,6 +932,17 @@ async function boot(): Promise<void> {
     if (lobby.group.visible && !debugView) lobby.update(frameTime, rig.camera);
     else cameras.update(view, frameTime, lookingBack);
     if (debugView) { rig.camera.position.set(...debugView.pos); rig.camera.lookAt(...debugView.target); }
+    if (finishShow.active) {
+      if (mode !== 'race') cancelFinishShow();
+      else if (!frozen) finishShow.update(frameTime);
+    }
+    if (finishShow.stage === 'podium') {
+      for (const o of hiddenForPodium) o.visible = false;
+      podium.update(paused ? 0 : frameTime);
+      const shot = podium.view(finishShow.time, rig.camera.aspect);
+      rig.camera.fov = 45; rig.camera.updateProjectionMatrix();
+      rig.camera.position.set(...shot.pos); rig.camera.lookAt(...shot.target);
+    }
     if (!paused) {
       const v = sim.vehicle;
       car.setRearLight(v.speed > 28 && (v.brake > 0.05 || v.throttle < 0.02), frameTime);
@@ -904,7 +977,8 @@ async function boot(): Promise<void> {
     const qualityLabel = rig.dynamicScale < 1 ? `${quality} ${Math.round(rig.dynamicScale * 100)}%` : quality;
     radio.update(race, paused || modal.visible || mode !== 'race');
     stewardPopup.update(frameTime, paused || modal.visible || mode !== 'race' || !race);
-    hud.update(sim, assists, { camera: lookingBack ? "rear view" : CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
+    hud.forgiveTrackLimits = mode === 'qualifying' && weekend?.penalties !== 'strict';
+      hud.update(sim, assists, { camera: lookingBack ? "rear view" : CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
     overlay.draw(sim);
     frameCpu.renderMs = rig.frameStats.cpuMs;
     frameCpu.totalMs = performance.now() - cpu0;
@@ -914,7 +988,7 @@ async function boot(): Promise<void> {
   const pendingStart = takePendingStart();
   if (new URLSearchParams(location.search).get('mode') === 'practice' || pendingStart === 'practice') startPractice();
   else if (pendingStart === 'grandprix') startWeekend(mainMenu.settings);
-  else if (pendingStart === 'career' && careerUi.nextTrack() === trackId) {
+  else if (pendingStart === 'career' && CAREER_OPEN && careerUi.nextTrack() === trackId) {
     showMenu();
     startCareerRound();
   } else if (pendingStart === 'championship' && championship && currentTrack(championship) === trackId) {

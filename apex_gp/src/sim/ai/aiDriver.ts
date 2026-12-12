@@ -63,6 +63,9 @@ export class AiDriver {
   private planClock = 0;
   /** Time since lights out (s); negative while held. */
   private launchClock = -1;
+  /** Formation lap: never go faster than this (m/s), and steer to this offset from the centreline if set. */
+  speedLimit = Infinity;
+  holdLateral: number | null = null;
   /** For debugging/telemetry: the last planned target speed and mode. */
   targetSpeed = 0;
   mode: 'grid' | 'race' | 'follow' | 'pass' | 'recover' = 'grid';
@@ -216,7 +219,7 @@ export class AiDriver {
     // ---------------------------------------------------------------- steering
     const look = recovering ? 6 + 0.2 * speed : 6 + 0.32 * speed;
     const tgtLat = recovering ? clamp(sim.lateral * 0.3, -halfW + 2, halfW - 2)
-      : this.engineDead ? Math.sign(sim.lateral || 1) * (halfW - 1.4) : line.offsetAt(s + look) + this.dev;
+      : this.engineDead ? Math.sign(sim.lateral || 1) * (halfW - 1.4) : this.holdLateral ?? line.offsetAt(s + look) + this.dev;
     const target = track.poseAt(s + look, clamp(tgtLat, -halfW + 0.8, halfW - 0.8));
     const dx = target.x - v.x, dy = target.y - v.y;
     const c = Math.cos(v.yaw), sn = Math.sin(v.yaw);
@@ -224,7 +227,7 @@ export class AiDriver {
     const alpha = Math.atan2(ly, lx);
     const ld = Math.max(1, Math.hypot(lx, ly));
     const delta = Math.atan((2 * v.p.wheelbase * Math.sin(alpha)) / ld);
-    const crossErr = sim.lateral - (lineHere + this.dev);
+    const crossErr = sim.lateral - (this.holdLateral ?? lineHere + this.dev);
     let steerDemand = delta - 0.02 * v.r * v.p.steering.maxRoadWheelAngle - (recovering ? 0 : 0.004 * crossErr);
     // A driver does not steer past the front tyres' peak: limit road-wheel angle to what the car can
     // use at this speed (path curvature at the grip limit) plus the tyres' peak slip angle.
@@ -245,7 +248,10 @@ export class AiDriver {
     // ---------------------------------------------------------------- pedals
     if (recovering) vt = Math.min(vt, 14);
     vt *= Math.sqrt(Math.min(1, v.slickGrip)) * this.limp * specCornerFactor(v.carSpec);
+    vt = Math.min(vt, this.speedLimit);
     this.targetSpeed = vt;
+    // Held at (or all but at) a standstill: a light brake, below the gearbox's reverse threshold.
+    if (this.speedLimit < 0.5 && speed < 1) { out.throttle = 0; out.brake = 0.25; this.throttle = 0; return out; }
     if (launching) { out.throttle = 0; out.brake = 0; this.throttle = 0; return out; }
     const err = vt - speed;
     let thr = err > 0 ? clamp(0.35 + err * 0.5, 0, 1) : 0;

@@ -12,6 +12,7 @@ import { SurfaceId } from '../track/surface';
 import type { Simulation } from '../world';
 import { resolveCarContacts } from './contacts';
 import { NEUTRAL_SPEC, type CarSpec } from '../vehicle/carSpec';
+import { Formation, type FormationStage } from './formation';
 import { PLAYER_DRIVER, skillFor, type Difficulty, type Driver } from './roster';
 
 /**
@@ -20,7 +21,7 @@ import { PLAYER_DRIVER, skillFor, type Difficulty, type Driver } from './roster'
  * classification. Rules live here, never in the vehicle model (TECHNICAL_ARCHITECTURE.md).
  * Deterministic for a seed and a player command sequence.
  */
-export type RacePhase = 'grid' | 'lights' | 'racing' | 'chequered' | 'complete';
+export type RacePhase = 'formation' | 'grid' | 'lights' | 'racing' | 'chequered' | 'complete';
 
 /** AI driver aids: the same assists a player can choose (they act on inputs/torque, not physics). */
 export const AI_ASSISTS: Assists = { autoShift: true, braking: 'off', abs: 'medium', tractionControl: 'medium', steering: 'off' };
@@ -36,6 +37,10 @@ export const GRID_LATERAL = 2.6;
  * select reverse" threshold, otherwise every held car would engage reverse before the lights go out.
  */
 export const GRID_HOLD_BRAKE = 0.25;
+/** Speed (m/s) of the cool-down drive after the flag. */
+const COOLDOWN_SPEED = 30;
+/** How far (m) a car may creep before lights out without being called for a jump start. */
+const JUMP_DISTANCE = 0.3;
 /** Most cars the AI lets into the pit lane (and its approach) at once; the rest wait for the next opportunity. */
 const PIT_CAPACITY = 10;
 
@@ -66,6 +71,8 @@ export interface RaceConfig {
   autoPit?: boolean;
   /** Force the compulsory stop on or off; by default races over STOP_REQUIRED_OVER laps require it. */
   stopRequired?: boolean;
+  /** Drive a formation lap before the start. Default off (tests); the game passes the weekend setting. */
+  formationLap?: boolean;
   /** How often the race director stages a crash. Default 'off' (tests); the game passes 'normal'. */
   incidents?: IncidentFrequency;
   /** Tests: force exactly these incident kinds instead of drawing them from the seed. */
@@ -154,6 +161,11 @@ export class Race {
   /** Number of red lights lit (0..5). */
   lightsLit = 0;
   readonly lightsOutTime: number;
+  private formation: Formation | null = null;
+  private coolDownDriver: AiDriver | null = null;
+  private coolDownMake: (() => AiDriver) | null = null;
+  private jumpReleased = false;
+  private jumpPenalised = false;
   /** Time at which the race started (lights out), for race time. */
   flagTime = Number.NaN;
   winnerTime = Number.NaN;
@@ -217,6 +229,12 @@ export class Race {
       }
     }
     for (const c of this.cars) this.placeOnGrid(c);
+    this.coolDownMake = () => new AiDriver(playerSim, line, skillFor(PLAYER_DRIVER, config.difficulty, config.seed), config.seed);
+    if (config.formationLap) {
+      const driver = new AiDriver(playerSim, line, skillFor(PLAYER_DRIVER, config.difficulty, config.seed), config.seed);
+      this.formation = new Formation(this, driver);
+      this.phase = 'formation';
+    }
     this.order = this.cars.slice().sort((a, b) => a.gridSlot - b.gridSlot);
     this.order.forEach((c, i) => { c.position = i + 1; });
     const bins = Math.ceil(((config.laps + 1) * this.length) / 5) + 2;
@@ -226,7 +244,28 @@ export class Race {
   get totalDistance(): number { return this.config.laps * this.length; }
   /** Race time since lights out (s), or 0 before. */
   get raceTime(): number { return Math.max(0, this.time - this.lightsOutTime); }
-  get started(): boolean { return this.phase !== 'grid' && this.phase !== 'lights'; }
+  get started(): boolean { return this.phase !== 'formation' && this.phase !== 'grid' && this.phase !== 'lights'; }
+
+  /** The game is parking the player's car at the end of the formation lap. */
+  get formationParking(): boolean { return this.phase === 'formation' && !!this.formation?.parking; }
+
+  /** After the flag: the game drives the player's car round gently while the finish is shown. */
+  coolDown(): void {
+    if (!this.player.finished || this.coolDownDriver || this.player.ai) return;
+    this.coolDownDriver = this.coolDownMake!();
+    this.coolDownDriver.speedLimit = COOLDOWN_SPEED;
+  }
+
+  /** End the formation lap now: everyone is put on the grid and the start procedure begins. */
+  skipFormation(): void { if (this.phase === 'formation') this.endFormation(); }
+
+  private endFormation(): void {
+    this.formation?.release();
+    this.formation = null;
+    for (const c of this.cars) this.placeOnGrid(c);
+    this.phase = 'grid';
+    this.onEvent?.({ type: 'formation', stage: 'done' });
+  }
 
   private placeOnGrid(c: RaceCar): void {
     const track = c.sim.track;
@@ -235,6 +274,23 @@ export class Race {
     c.dist = track.deltaS(0, c.sim.s);
     c.classDist = c.dist;
     c.ai?.resetState();
+  }
+
+  /**
+   * Jump start. The car is held on the grid until lights out, unless the player opens the throttle while the
+   * red lights are on: that lets it go, and rolling off the grid slot costs a time penalty. With penalties off
+   * the car simply stays held.
+   */
+  private jumping(c: RaceCar, cmd: DriverCommand): boolean {
+    if (this.phase !== 'lights' || !this.stewards.active) return false;
+    if (cmd.throttle > 0.5) this.jumpReleased = true;
+    if (!this.jumpReleased) return false;
+    const slot = -c.sim.track.def.gridOffset - c.gridSlot * GRID_SPACING;
+    if (!this.jumpPenalised && c.sim.track.deltaS(slot, c.sim.s) > JUMP_DISTANCE) {
+      this.jumpPenalised = true;
+      this.stewards.issue(c, 'Jump start', 'time', 5);
+    }
+    return true;
   }
 
   /** Grid / lights / race clock. */
@@ -256,6 +312,10 @@ export class Race {
    * brakes, until the lights go out).
    */
   step(playerCmd: DriverCommand): void {
+    if (this.phase === 'formation') {
+      if (this.formation!.step(playerCmd)) this.endFormation();
+      return;
+    }
     this.time += this.dt;
     this.updatePhase();
     const hold = !this.started;
@@ -275,10 +335,14 @@ export class Race {
       if (c.ai) {
         if (plan) c.ai.drive(c.cmd, c.neighbours, hold, c.nCount, this.dt * 5);
       }
+      else if (this.coolDownDriver) {
+        if (plan) this.coolDownDriver.drive(c.cmd, c.neighbours, false, c.nCount, this.dt * 5);
+      }
       else {
         c.cmd.steer = playerCmd.steer; c.cmd.shiftUp = playerCmd.shiftUp; c.cmd.shiftDown = playerCmd.shiftDown;
-        c.cmd.throttle = hold ? 0 : playerCmd.throttle;
-        c.cmd.brake = hold ? GRID_HOLD_BRAKE : playerCmd.brake;
+        const held = hold && !this.jumping(c, playerCmd);
+        c.cmd.throttle = held ? 0 : playerCmd.throttle;
+        c.cmd.brake = held ? GRID_HOLD_BRAKE : playerCmd.brake;
       }
       if (c.retired || this.incidents.holds(c)) { c.cmd.throttle = 0; c.cmd.brake = c.sim.vehicle.speed < 3 ? GRID_HOLD_BRAKE : 0.6; c.cmd.steer = 0; }
       const prevS = c.sim.s;
@@ -604,6 +668,7 @@ export type RaceEvent =
   | { type: 'warning'; car:RaceCar; reason:string; left:number }
   | { type: 'noaction'; cars:[RaceCar, RaceCar] }
   | { type: 'served'; car:RaceCar; kind:'drivethrough'|'stopgo' }
+  | { type: 'formation'; stage: FormationStage }
   | { type: 'lightsOut' }
   | { type: 'chequered'; car: RaceCar }
   | { type: 'finish'; car: RaceCar }

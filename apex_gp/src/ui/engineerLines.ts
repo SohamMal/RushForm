@@ -22,7 +22,7 @@ export const tyres = (c: Compound): string => c === 'soft' ? 'softs' : c === 'ha
 export const slot = (spoken: string): string => `{${spoken}}`;
 export const plain = (line: string): string => line.replace(/[{}]/g, '');
 /** Every penalty reason a steward or race control can give (spoken as one recorded phrase). */
-export const PENALTY_REASONS = ['Causing a collision', 'Leaving the track', 'Unsafe release', 'Passing under caution', 'Entered the closed pit lane',
+export const PENALTY_REASONS = ['Causing a collision', 'Jump start', 'Leaving the track', 'Unsafe release', 'Passing under caution', 'Entered the closed pit lane',
   'Passing the safety car', 'Pit lane speeding', 'Ahead of VSC delta', 'VSC speeding', 'Track limits'] as const;
 /** A driver's surname, spoken. */
 export const surname = (fullName: string): string => fullName.split(' ').slice(-1)[0];
@@ -38,6 +38,14 @@ export const resetLines = (): void => counters.clear();
 
 export const lines = {
   lightsOut: () => 'Lights out, and away we go.',
+  finishWin: () => 'You have won the Grand Prix! Outstanding drive. Bring it home, and enjoy this one.',
+  finishPodium: () => 'That is a podium! Brilliant work, everyone here is on their feet. Bring it home.',
+  finishPoints: () => 'Chequered flag. Good points for us, well driven. Cool it down on the way in.',
+  finishOther: () => 'Chequered flag. That was a tough one. Bring the car home, and we go again.',
+  formationStart: () => 'This is the formation lap. One slow lap before the race, then we line up for the start. Follow the car ahead, and do not overtake. Press enter to skip it.',
+  formationWaiting: () => 'Off you go. Follow the car ahead, or press enter to skip the lap.',
+  formationParking: () => 'Nearly round. Hands off, I will park us in our grid slot.',
+  formationDone: () => 'We are on the grid. Wait for lights out before you touch the throttle.',
 
   start: (compound: Compound, boxLap: number, next: Compound) =>
     Number.isFinite(boxLap)

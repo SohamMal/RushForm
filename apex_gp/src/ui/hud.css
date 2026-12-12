@@ -255,6 +255,8 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .mm-track-detail,.mm-track-card,.mm-map-box { border-radius:0; background:#12111ee8; }
 .mm-track-card.on { border-left:4px solid #d4ed00; background:#242423; }
 .mainmenu .menu-foot .primary { padding:12px 24px; border:0; border-radius:0; background:#d4ed00; color:#090813; font:italic 900 15px system-ui,sans-serif; text-transform:uppercase; clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%); }
+.mm-mode-card:disabled,.mm-mode-card:disabled:hover { --stripe:#6b6878; background:#151423eb; border-color:var(--stripe); cursor:default; color:#8f8b9a; }
+.mm-mode-card:disabled small { color:#8f8b9a; }
 @media(max-width:700px) { .mm-modes { grid-template-columns:1fr; } .mm-mode-card { min-height:90px; } .mm-track-layout { grid-template-columns:1fr; } }
 #practice-ghost { grid-column:5; grid-row:2; pointer-events:auto; color:#cef9ff; background:#12252d; border:1px solid #5e828c; border-radius:4px; padding:5px 8px; cursor:pointer; }
 .lap-timing:has(#practice-ghost:not([hidden])) .sectors { grid-column:2/5; }
@@ -326,3 +328,18 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .penalty-serving { position:fixed; z-index:11; left:50%; top:108px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 22px 10px; background:#101821f2; border-top:3px solid #ff6a5f; border-radius:4px; font:800 13px/1.2 Consolas,monospace; letter-spacing:2px; color:#fff; pointer-events:none; white-space:nowrap; }
 .penalty-serving strong { font-size:30px; color:#ffb0a9; font-variant-numeric:tabular-nums; }
 .penalty-serving[hidden] { display:none; }
+
+/* After the flag: cool-down banner and podium cards. */
+.finish-show { position: fixed; inset: 0; z-index: 40; display: none; flex-direction: column; justify-content: space-between; align-items: center; padding: 14vh 16px 5vh; pointer-events: none; color: #f4f6f2; font-family: system-ui, sans-serif; }
+.finish-show.show { display: flex; }
+.finish-show button { pointer-events: auto; background: #c8f53a; color: #0b2238; border: 0; padding: 10px 22px; font: 800 14px system-ui, sans-serif; text-transform: uppercase; cursor: pointer; }
+.fs-flag { font: italic 900 clamp(22px, 4vw, 40px) system-ui, sans-serif; background: rgba(7, 23, 40, .82); padding: 10px 26px; border-bottom: 4px solid #c8f53a; }
+.fs-flag + button { margin-top: auto; }
+.fs-podium { margin-top: auto; margin-bottom: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.fs-card { display: flex; align-items: center; gap: 12px; background: rgba(7, 23, 40, .85); border-left: 6px solid; padding: 8px 18px; }
+.fs-card b { font: italic 900 30px system-ui, sans-serif; color: #c8f53a; }
+.fs-card span { font-weight: 800; text-transform: uppercase; }
+.fs-card small { display: block; font-weight: 500; opacity: .75; }
+.fs-card.p1 { order: 2; } .fs-card.p2 { order: 1; } .fs-card.p3 { order: 3; }
+.fs-card.me { outline: 2px solid #c8f53a; }
+body.podium-mode > :not(#game):not(.finish-show) { visibility: hidden !important; }
