@@ -4,6 +4,20 @@ import monzaJson from '../content/tracks/monza.json';
 import mexicoJson from '../content/tracks/mexico.json';
 import silverstoneJson from '../content/tracks/silverstone.json';
 import sakhirJson from '../content/tracks/sakhir.json';
+import melbourneJson from '../content/tracks/melbourne.json';
+import montrealJson from '../content/tracks/montreal.json';
+import yasmarinaJson from '../content/tracks/yasmarina.json';
+import shanghaiJson from '../content/tracks/shanghai.json';
+import sepangJson from '../content/tracks/sepang.json';
+import hockenheimJson from '../content/tracks/hockenheim.json';
+import sochiJson from '../content/tracks/sochi.json';
+import budapestJson from '../content/tracks/budapest.json';
+import catalunyaJson from '../content/tracks/catalunya.json';
+import zandvoortJson from '../content/tracks/zandvoort.json';
+import austinJson from '../content/tracks/austin.json';
+import saopauloJson from '../content/tracks/saopaulo.json';
+import spielbergJson from '../content/tracks/spielberg.json';
+import spaJson from '../content/tracks/spa.json';
 import { defaultAssists, type Assists } from './commands';
 import { TrackModel } from './track/trackModel';
 import { validateTrackDefinition } from './track/trackDefinition';
@@ -22,6 +36,20 @@ const TRACKS = {
   mexico: mexicoJson,
   silverstone: silverstoneJson,
   sakhir: sakhirJson,
+  melbourne: melbourneJson,
+  montreal: montrealJson,
+  yasmarina: yasmarinaJson,
+  shanghai: shanghaiJson,
+  sepang: sepangJson,
+  hockenheim: hockenheimJson,
+  sochi: sochiJson,
+  budapest: budapestJson,
+  catalunya: catalunyaJson,
+  zandvoort: zandvoortJson,
+  austin: austinJson,
+  saopaulo: saopauloJson,
+  spielberg: spielbergJson,
+  spa: spaJson,
   /** Original fictional test circuit. Automated tests are calibrated against it. */
   'kestrel-park': kestrelJson,
 } as const;
@@ -30,7 +58,9 @@ export const DEFAULT_TRACK_ID: TrackId = 'monza';
 export const TEST_TRACK_ID: TrackId = 'kestrel-park';
 
 /** Circuits a player can race on, in calendar order (the test circuit is not one of them). */
-export const RACE_TRACKS: readonly TrackId[] = ['monza', 'mexico', 'silverstone', 'sakhir'];
+export const RACE_TRACKS: readonly TrackId[] = ['monza', 'mexico', 'silverstone', 'sakhir', 'melbourne', 'montreal', 'yasmarina', 'shanghai', 'sepang', 'hockenheim', 'sochi', 'budapest', 'catalunya', 'zandvoort', 'austin', 'saopaulo', 'spielberg', 'spa'];
+/** The original four-round world tour of the Championship mode (career mode uses the whole list). */
+export const CLASSIC_TRACKS: readonly TrackId[] = ['monza', 'mexico', 'silverstone', 'sakhir'];
 export const isTrackId = (v: unknown): v is TrackId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(TRACKS, v);
 /** Display name of a track (from its definition). */
 export const trackName = (id: TrackId): string => (TRACKS[id] as { name: string }).name;

@@ -5,7 +5,7 @@ import { PENALTY_MODES, PENALTY_MODE_LABEL, PENALTY_MODE_NOTE } from '../sim/rac
 import { DIFFICULTIES, TEAMS, type Difficulty } from '../sim/race/roster';
 import { GRID_MODES, LAP_CHOICES, OPPONENT_CHOICES, sanitizeWeekend, type GridMode, type QualiResult, type WeekendSettings } from '../sim/race/weekend';
 import { formatLap } from './hud';
-import { RACE_TRACKS, trackName, type TrackId } from '../sim/factory';
+import { CLASSIC_TRACKS, RACE_TRACKS, trackName, type TrackId } from '../sim/factory';
 import { currentTrack, isComplete, standings, type Championship } from '../sim/race/championship';
 import type { PendingStart } from './trackChoice';
 import { TRACK_META, trackLengthKm, trackMapSvg } from './trackMeta';
@@ -150,7 +150,7 @@ export class MainMenu {
           <small>Qualifying, grid start &amp; full race against up to 19 AI cars.</small>
         </button>
         <button class="mm-mode-card" data-mode="championship">
-          <span class="mm-mode-tag">${RACE_TRACKS.length} ROUNDS</span>
+          <span class="mm-mode-tag">${CLASSIC_TRACKS.length} ROUNDS</span>
           <strong>Championship</strong>
           <small>World tour across Italy, Mexico, Great Britain &amp; Bahrain.</small>
         </button>
@@ -187,7 +187,7 @@ export class MainMenu {
     const w = this.settings;
     const meta = TRACK_META[this.selectedTrack];
     const modeTitle = this.pendingMode === 'practice' ? 'PRACTICE' : this.pendingMode === 'championship' ? 'CHAMPIONSHIP' : 'GRAND PRIX';
-    const startLabel = this.pendingMode === 'practice' ? 'Start Practice ⏎' : this.pendingMode === 'championship' ? `Start Championship (${RACE_TRACKS.length} rounds) ⏎` : 'Start Grand Prix ⏎';
+    const startLabel = this.pendingMode === 'practice' ? 'Start Practice ⏎' : this.pendingMode === 'championship' ? `Start Championship (${CLASSIC_TRACKS.length} rounds) ⏎` : 'Start Grand Prix ⏎';
     const seg = <T extends string | number>(key: keyof WeekendSettings, opts: readonly T[], label: (v: T) => string) =>
       `<div class="seg" data-key="${key}">${opts.map((o) => `<button data-v="${o}" class="${w[key] === o ? 'on' : ''}">${label(o)}</button>`).join('')}</div>`;
     const bars = [1, 2, 3].map((i) => `<i class="${i <= meta.diffLevel ? 'on' : ''}"></i>`).join('');

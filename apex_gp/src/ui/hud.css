@@ -270,3 +270,7 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .career input[type="text"], .career input[data-f="name"] { padding: 7px 10px; font: 600 13px system-ui,sans-serif; color: var(--text); background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 3px; }
 .career .res { width: 100%; }
 .career .career-import { padding: 7px 12px; font: 700 12px system-ui,sans-serif; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
+
+/* Long circuit lists (career calendar): scroll the list, keep the detail in view. */
+.mm-track-list { max-height: 62vh; overflow-y: auto; padding-right: 4px; }
+.mm-track-card { padding: 8px 12px; }

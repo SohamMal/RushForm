@@ -30,7 +30,7 @@ import { DynamicResolution } from './render/dynamicResolution';
 import { TrackView } from './render/trackView';
 import { LobbyView } from './render/lobbyView';
 import { createCommand } from './sim/commands';
-import { createDefaultSimulation, RACE_TRACKS, trackName } from './sim/factory';
+import { CLASSIC_TRACKS, createDefaultSimulation, trackName } from './sim/factory';
 import { currentTrack, isComplete, newChampionship, recordRound, type Championship } from './sim/race/championship';
 import { loadChampionship, readTrack, saveChampionship, switchTrack, takePendingStart } from './ui/trackChoice';
 import { CareerUi } from './ui/careerUi';
@@ -545,7 +545,7 @@ async function boot(): Promise<void> {
   mainMenu.onGrandPrix = (w) => startWeekend(w);
   mainMenu.onTrack = (id, then) => switchTrack(id, then);
   mainMenu.onNewChampionship = (w) => {
-    championship = newChampionship(w, RACE_TRACKS);
+    championship = newChampionship(w, CLASSIC_TRACKS);
     saveChampionship(championship);
     mainMenu.championship = championship;
     continueChampionship();

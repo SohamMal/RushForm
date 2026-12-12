@@ -49,3 +49,25 @@ describe('championship', () => {
     expect(sanitizeChampionship('x', isTrackId)).toBeNull();
   });
 });
+
+describe('circuit list', () => {
+  it('has 18 race circuits with unique original names, and the classic tour is the first four', async () => {
+    const { CLASSIC_TRACKS } = await import('../src/sim/factory');
+    expect(RACE_TRACKS.length).toBe(18);
+    expect(new Set(RACE_TRACKS).size).toBe(18);
+    expect(new Set(RACE_TRACKS.map((id) => trackName(id))).size).toBe(18);
+    expect(CLASSIC_TRACKS).toEqual(RACE_TRACKS.slice(0, 4));
+  });
+  it('every race circuit has info for the menu and a sensible AI lap table (faster at higher pace up to ~0.94)', async () => {
+    const { TRACK_META } = await import('../src/ui/trackMeta');
+    for (const id of RACE_TRACKS) {
+      const m = TRACK_META[id];
+      expect(m.country.length, id).toBeGreaterThan(2);
+      expect(m.summary.length, id).toBeGreaterThan(10);
+      const { pace, lap } = AI_LAP_TABLE[id];
+      expect(pace).toHaveLength(lap.length);
+      for (let i = 1; i < 5; i++) expect(lap[i], `${id} pace ${pace[i]}`).toBeLessThan(lap[i - 1]);
+      expect(lap.every((t) => t > 60 && t < 150), id).toBe(true);
+    }
+  });
+});

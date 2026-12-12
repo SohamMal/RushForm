@@ -3,7 +3,9 @@ APEX GP - CREDITS
 
 Track layouts
 -------------
-The circuit layouts Parco Reale, Valle Alto, Ashby Fields and Sahra International are based on
+The circuit layouts Parco Reale, Valle Alto, Ashby Fields, Sahra International, Lakeshore Park, Ile Verte,
+Marina Crown, Jade Gate International, Rimba International, Kiefernwald Ring, Seaside Autodrom,
+Danube Valley, Costa Dorada, Duinen, Lone Pine, Bela Vista, Alpenblick Ring and Ardennes Forest are based on
 the TUMFTM racetrack-database, Technical University of Munich
 (https://github.com/TUMFTM/racetrack-database), licensed under the GNU Lesser General Public
 License v3.0 (LGPL-3.0). Full licence text: LICENSE-LGPL-3.0.txt.

@@ -155,6 +155,16 @@ Risks: it must not slow the game down: all career maths happens between rounds, 
 is small (a few kB). The race systems session's changes to `weekend.ts` or `roster.ts` would conflict: start step 6 only after
 that lands.
 
+## Circuits (added 2026-12-12)
+
+18 race circuits: the original four (Championship mode keeps them as its classic tour) plus 14 from TUMFTM (LGPL-3.0, original
+names): Lakeshore Park, Ile Verte, Marina Crown, Jade Gate, Rimba, Kiefernwald Ring, Seaside Autodrom, Danube Valley, Costa
+Dorada, Duinen, Lone Pine, Bela Vista, Alpenblick Ring, Ardennes Forest. The owner asked for all possible, so hilly ones
+are included, **driven flat** (no hills or banking; Spa, Austin, Interlagos, Zandvoort and Spielberg feel different from real).
+Not included: Suzuka (the track crosses itself; the track model cannot handle that). Not an F1 venue: IMS, Brands Hatch,
+Norisring, Nuerburgring, Oschersleben, Moscow Raceway. Baku, Lusail, Las Vegas and Singapore are not in the database.
+Known AI limit: at Expert difficulty the fastest driver (pace 1.03) hits the wall repeatedly on Spa and Zandvoort.
+
 ## Team cars (built 2026-12-12)
 
 A team's `carPace` (0..1) becomes four multipliers on the shared car (`src/sim/vehicle/carSpec.ts`): engine torque, downforce,
