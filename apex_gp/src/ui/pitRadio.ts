@@ -66,7 +66,9 @@ export class PitRadio {
         this.say(lines.forecast(this.forecast as 'intermediate' | 'wet'), 'urgent');
     }
     if (this.phase !== s.phase) {
+      const was = this.phase;
       this.phase = s.phase;
+      if (!s.active && was !== '' && was !== 'On track' && r!.config.autoPit !== false) this.say(lines.handBack(), 'urgent');
       if (s.active) {
         if (s.phase === 'Pit exit') this.say(s.service === 'tyres' ? lines.release(s.compound) : lines.served(s.service), 'urgent');
         else if (s.phase === 'Serving penalty') this.say(lines.stopGoHold(), 'urgent');
@@ -100,6 +102,9 @@ export class PitRadio {
     } else if (!s.active && owed) guide = owed.kind === 'drivethrough' ? ' · Drive-through owed · enter the pit lane, do not stop' : ' · Stop-go owed · stop in your box for ' + owed.seconds + 's, no tyres';
     else if (!s.active && r!.lapOf(r!.player) >= s.boxLap && offset < pit.def.entryS && offset > pit.def.entryS - 420)
       guide = ' · Brake early · pit entry on right';
+    // On the pit road the car drives itself; say so instead of the manual guidance.
+    if (s.active && r!.config.autoPit !== false)
+      guide = s.phase === 'Pit exit' ? ' · Auto pit · you take over at the exit line' : s.phase === 'Changing tyres' || s.phase === 'Serving penalty' ? ' · Auto pit · stopped in your box' : ' · Auto pit · hands off';
     const weather = r!.config.showers ? 'Water ' + Math.round(r!.water * 100) + '% · ' : '';
     const status = weather + s.compound.toUpperCase() + ' · ' + Math.round(s.wear * 100) + '% worn · ' +
       (Number.isFinite(s.boxLap) ? 'Box L' + s.boxLap + ' / ' + s.next : s.stops + ' stops · next ' + s.next) + guide;

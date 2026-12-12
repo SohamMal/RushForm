@@ -54,6 +54,11 @@ export interface RaceConfig {
   trackId?: TrackId;
   /** Which rules the stewards apply. Default 'standard'. */
   penalties?: PenaltyMode;
+  /**
+   * Once the player's car is on the pit road, the car drives itself to its box, stops, is serviced and leaves,
+   * and the player gets the controls back at the exit line. Default true.
+   */
+  autoPit?: boolean;
   /** How often the race director stages a crash. Default 'off' (tests); the game passes 'normal'. */
   incidents?: IncidentFrequency;
   /** Headless tests: drive the player's car with an AI of this skill. */
@@ -287,6 +292,10 @@ export class Race {
             stint.guide(c.sim, c.cmd, ctx ??= this.pitContext(c));
             if (!stint.guiding) c.ai?.resetState();
           }
+        } else if (this.autoPiloted(c)) {
+          // The player's own input is ignored on the pit road: the car follows the same guidance the AI uses.
+          stint.guide(c.sim, c.cmd, ctx ??= this.pitContext(c));
+          c.cmd.shiftUp = false; c.cmd.shiftDown = false;
         }
         this.control.supervise(this,c,this.dt);
         stint.step(c.sim, c.cmd, ctx ?? (stint.active ? this.pitContext(c) : NO_TRAFFIC));
@@ -303,7 +312,7 @@ export class Race {
       for (const c of this.cars) {
         this.updateProgress(c);
         if (plan && c.ai && !c.inPit && !this.incidents.holds(c)) this.checkStuck(c);
-        else if (plan && c.ai && c.inPit && !c.retired) this.checkPitStuck(c);
+        else if (plan && (c.ai || this.autoPiloted(c)) && c.inPit && !c.retired) this.checkPitStuck(c);
       }
     }
     this.updateOrder();
@@ -509,6 +518,11 @@ export class Race {
   }
 
   /** Current race lap of a car (1-based, clamped to the race length). */
+  /** The player's car is being driven by the pit guidance (on the pit road, auto pit on). */
+  autoPiloted(c: RaceCar): boolean {
+    return c.isPlayer && !c.ai && this.config.autoPit !== false && !!c.stint?.active && !c.retired;
+  }
+
   /** Seconds a stop costs this car, from the pit lane's length and limit. */
   stopLoss(c: RaceCar): number {
     const pit = c.sim.track.pit;

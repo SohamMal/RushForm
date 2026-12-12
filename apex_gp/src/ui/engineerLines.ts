@@ -56,7 +56,8 @@ export const lines = {
   nextTyre: (next: Compound) => `Confirmed. Next set is ${tyres(next)}.`,
   pitEntry: (service: 'tyres' | 'drivethrough' | 'stopgo') =>
     service === 'drivethrough' ? 'Drive-through. Limiter on. Do not stop.' :
-    service === 'stopgo' ? 'Stop-go. Limiter on. Stop in your box.' : 'Pit lane. Limiter on. Stop in your box.',
+    service === 'stopgo' ? 'Stop-go. Limiter on. We have the car, hands off.' : 'Pit lane. Limiter on. We have the car, hands off.',
+  handBack: () => 'Your car. Go, go, go.',
   stopGoHold: () => 'Stop-go. Hold for ten seconds. No tyres.',
   hold: () => 'Hold position. Car coming down the lane.',
   release: (compound: Compound) => `${tyres(compound)[0].toUpperCase()}${tyres(compound).slice(1)} fitted. Release, release.`,
