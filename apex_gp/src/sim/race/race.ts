@@ -11,6 +11,7 @@ import { wrapAngle } from '../math/scalar';
 import { SurfaceId } from '../track/surface';
 import type { Simulation } from '../world';
 import { resolveCarContacts } from './contacts';
+import { NEUTRAL_SPEC, type CarSpec } from '../vehicle/carSpec';
 import { PLAYER_DRIVER, skillFor, type Difficulty, type Driver } from './roster';
 
 /**
@@ -49,6 +50,8 @@ export interface RaceConfig {
   drivers: readonly Driver[];
   /** The player's entry; defaults to PLAYER_DRIVER (career mode puts the player in their own team). */
   player?: Driver;
+  /** Car performance by team index (career mode). Missing = every car is the standard car. */
+  teamSpecs?: readonly CarSpec[];
   difficulty: Difficulty;
   /** Starting order as indices into the entry list (0 = player, 1.. = drivers[i-1]). */
   gridOrder: readonly number[];
@@ -188,6 +191,7 @@ export class Race {
     this.player = this.cars[0];
     for (const c of this.cars) {
       c.sim.vehicle.slickGrip = 1;
+      c.sim.vehicle.carSpec = config.teamSpecs?.[c.driver.team] ?? NEUTRAL_SPEC;
       if (config.startingSlick) {
         const loss = this.stopLoss(c);
         const baseLap = this.length / 65;

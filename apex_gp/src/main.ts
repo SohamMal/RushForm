@@ -35,7 +35,8 @@ import { currentTrack, isComplete, newChampionship, recordRound, type Championsh
 import { loadChampionship, readTrack, saveChampionship, switchTrack, takePendingStart } from './ui/trackChoice';
 import { CareerUi } from './ui/careerUi';
 import { roundSettings } from './sim/career/career';
-import { careerOpponents, careerPlayer } from './sim/career/entrants';
+import { careerLapFraction, careerOpponents, careerPlayer, careerPlayerSpec, careerTeamSpecs } from './sim/career/entrants';
+import { NEUTRAL_SPEC } from './sim/vehicle/carSpec';
 import { showPhonePanel } from './input/hostedPhone';
 import { FixedStepLoop } from './sim/loop';
 import { TestDriver } from './sim/testDriver';
@@ -306,7 +307,10 @@ async function boot(): Promise<void> {
     rig.setLobbyMode(active);
   };
 
+  /** The player's car: the team's car in a career F1 round, the standard car everywhere else. */
+  const applyPlayerCar = () => { sim.vehicle.carSpec = careerRound && careerUi.career ? careerPlayerSpec(careerUi.career) : NEUTRAL_SPEC; };
   const showMenu = () => {
+    careerRound = false; applyPlayerCar();
     sim.vehicle.slickGrip = 1;
     race = null; mode = 'menu';
     modal.hide();
@@ -321,6 +325,7 @@ async function boot(): Promise<void> {
 
   let autopilotUsedOnLap = false;
   const startPractice = () => {
+    careerRound = false; applyPlayerCar();
     autopilotUsedOnLap = false;
     ghost.reset();
     sim.vehicle.slickGrip = 1;
@@ -346,7 +351,7 @@ async function boot(): Promise<void> {
     const drivers = weekendDrivers(w.opponents);
     lastOrder = order;
     resetLines();
-    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, player: careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties }, sim);
+    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, player: careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined, teamSpecs: careerRound && careerUi.career ? careerTeamSpecs(careerUi.career) : undefined, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
@@ -393,6 +398,7 @@ async function boot(): Promise<void> {
   };
 
   const startQualifying = (w: WeekendSettings) => {
+    applyPlayerCar();
     sim.vehicle.slickGrip = 1;
     race = null; mode = 'qualifying';
     setLobbyVisible(false);
@@ -417,7 +423,7 @@ async function boot(): Promise<void> {
   const endQualifying = () => {
     if (!weekend) return;
     const w = weekend;
-    quali = qualifying(weekendDrivers(w.opponents), w.difficulty, seed, qualiBest(), trackId);
+    quali = qualifying(weekendDrivers(w.opponents), w.difficulty, seed, qualiBest(), trackId, careerRound && careerUi.career ? careerLapFraction(careerUi.career) : undefined);
     const order = gridOrder('qualifying', weekendDrivers(w.opponents), w.difficulty, seed, quali);
     const me = quali.findIndex((q) => q.entry === 0) + 1;
     modal.show(`QUALIFYING RESULT · YOU ARE P${me}`, qualiTable(quali) + '<p>Your time is your best valid lap. AI times come from their measured lap pace at this difficulty.</p>', [

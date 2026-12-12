@@ -154,3 +154,20 @@ Adding about 5 circuits is its own project (track data, dressing, perf check per
 Risks: it must not slow the game down: all career maths happens between rounds, none in the frame loop. The save file
 is small (a few kB). The race systems session's changes to `weekend.ts` or `roster.ts` would conflict: start step 6 only after
 that lands.
+
+## Team cars (built 2026-12-12)
+
+A team's `carPace` (0..1) becomes four multipliers on the shared car (`src/sim/vehicle/carSpec.ts`): engine torque, downforce,
+drag and tyre grip. `carPace` 0.72 (RUSHFORM at the start) is the neutral spec, which changes no number at all (x * 1 is exact;
+a test checks a run bit for bit, and every existing golden and replay test passes unchanged).
+
+- **Player and AI cars:** every car in a career F1 round gets its team's spec (`RaceConfig.teamSpecs`). The AI scales its corner
+  speeds with `specCornerFactor` (square root of grip, plus a little for downforce) so a faster car is also faster in corners and
+  a slower one does not overshoot them. The junior series uses the standard car for everyone.
+- **Qualifying:** AI qualifying times (no simulated session) are scaled by `lapFractionFor(carPace)`.
+- **Calibration (one variable, solo AI lap at pace 0.9, `tools/car-spec-laps.ts`):** the bottom starting car (0.485) is 1.2 to 1.5 %
+  slower than the reference and the top one (0.905) 1.1 to 1.7 % faster, so about 2.3 to 3.2 % from worst to best
+  (Monza, Silverstone, Sakhir, Mexico), with no offs. First slopes (x2.2) gave 4 to 5 %, which with the driver spread was too much.
+  Power is the biggest single part on these circuits; grip and downforce matter only because the AI now uses them in corners.
+- **Not done:** pit-crew speed and reliability per team (stored in `TeamState`, not used yet), team liveries on the player's car,
+  a human-driver check that the slowest team's car still feels drivable (the AI laps are clean; a person has not driven it).

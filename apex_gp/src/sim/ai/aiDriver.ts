@@ -1,4 +1,5 @@
 import type { DriverCommand } from '../commands';
+import { specCornerFactor } from '../vehicle/carSpec';
 import { estimateGrip, lateralCapability, type GripEstimate } from '../gripEstimate';
 import { clamp, wrapAngle } from '../math/scalar';
 import { hashNoise } from '../math/rng';
@@ -234,7 +235,7 @@ export class AiDriver {
 
     // ---------------------------------------------------------------- pedals
     if (recovering) vt = Math.min(vt, 14);
-    vt *= Math.sqrt(Math.min(1, v.slickGrip));
+    vt *= Math.sqrt(Math.min(1, v.slickGrip)) * specCornerFactor(v.carSpec);
     this.targetSpeed = vt;
     if (launching) { out.throttle = 0; out.brake = 0; this.throttle = 0; return out; }
     const err = vt - speed;

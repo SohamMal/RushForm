@@ -1,4 +1,5 @@
 import { AI_DRIVERS, PLAYER_DRIVER, TEAMS, type Driver } from '../race/roster';
+import { NEUTRAL_SPEC, REFERENCE_CAR_PACE, lapFractionFor, specForCarPace, type CarSpec } from '../vehicle/carSpec';
 import type { Career } from './career';
 
 /**
@@ -63,4 +64,19 @@ export function aiRoundRows(c: Career): { code: string; points: number }[] {
   });
   scored.sort((a, b) => b.score - a.score || a.code.localeCompare(b.code));
   return scored.map((s, i) => ({ code: s.code, points: POINTS_TABLE[i] ?? 0 }));
+}
+
+/** Car performance for every team in an F1 round (the junior series uses the standard car for everyone). */
+export function careerTeamSpecs(c: Career): CarSpec[] | undefined {
+  return c.stage === 'f1' ? c.teams.map((t) => specForCarPace(t.carPace)) : undefined;
+}
+
+/** How much slower each team's car makes an AI qualifying lap (fraction of lap time), or undefined outside F1. */
+export function careerLapFraction(c: Career): ((team: number) => number) | undefined {
+  return c.stage === 'f1' ? (team) => lapFractionFor(c.teams[team]?.carPace ?? REFERENCE_CAR_PACE) : undefined;
+}
+
+/** The spec of the player's own car this round (the standard car outside F1). */
+export function careerPlayerSpec(c: Career): CarSpec {
+  return c.stage === 'f1' ? specForCarPace(c.teams[c.player.team].carPace) : NEUTRAL_SPEC;
 }

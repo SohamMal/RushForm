@@ -1,6 +1,7 @@
 import type { AssistLevel, Assists, DriverCommand } from '../commands';
 import { clamp, G, RPM_TO_RAD_PER_S, Table1D } from '../math/scalar';
 import { createSurfaceSample, isLoose, looseResistance, type GroundQuery, type SurfaceSample } from '../track/surface';
+import { NEUTRAL_SPEC, type CarSpec } from './carSpec';
 import type { AxleSuspensionParams, TyreParams, VehicleParams } from './params';
 import { brushStiffnessFraction, brushTyre, createTyreForces, type TyreForces } from './tyre';
 
@@ -99,6 +100,8 @@ export class Wheel {
  */
 export class Vehicle {
   slickGrip = 1;
+  /** Team car performance (career mode); NEUTRAL_SPEC leaves every number unchanged. */
+  carSpec: CarSpec = NEUTRAL_SPEC;
   readonly p: VehicleParams;
   readonly assists: Assists;
   readonly wheels: Wheel[];
@@ -216,7 +219,7 @@ export class Vehicle {
     const e = this.p.engine;
     const rpm = omega / RPM_TO_RAD_PER_S;
     const thr = rpm >= e.limiterRpm ? 0 : throttle; // rev limiter: fuel cut
-    const full = this.torqueCurve.eval(rpm);
+    const full = this.torqueCurve.eval(rpm) * this.carSpec.power;
     const friction = e.frictionTorqueBase + e.frictionTorquePerRpm * rpm;
     let t = thr * full - (1 - thr) * friction;
     // Traction control trims only positive (driving) torque, like an ignition/torque cut. It never
@@ -333,10 +336,10 @@ export class Vehicle {
     // ---------------------------------------------------------------- 3. Suspension, aero and normal loads
     const v = this.vx;
     const q = 0.5 * p.aero.airDensity * v * v;
-    const downforce = q * p.aero.clA;
+    const downforce = q * p.aero.clA * this.carSpec.downforce;
     this.downforceFront = downforce * p.aero.balanceFront;
     this.downforceRear = downforce - this.downforceFront;
-    this.dragForce = q * p.aero.cdA;
+    this.dragForce = q * p.aero.cdA * this.carSpec.drag;
 
     for (const w of W) {
       const s = w.susp;
@@ -393,7 +396,7 @@ export class Vehicle {
       const slipVx = w.omega * t.radius - vl;
       const kappa = w.defX / t.relaxLong + (fade * TAU_LONG * slipVx) / t.relaxLong;
       const tanA = w.defY / t.relaxLat + (fade * TAU_LAT * -vt) / t.relaxLat;
-      brushTyre(t, w.fz, kappa, tanA, w.surface.grip * this.slickGrip, w.forces);
+      brushTyre(t, w.fz, kappa, tanA, w.surface.grip * this.slickGrip * this.carSpec.grip, w.forces);
       w.fx = w.forces.fx; w.fy = w.forces.fy;
       w.fxBody = w.fx * c - w.fy * s;
       w.fyBody = w.fx * s + w.fy * c;
