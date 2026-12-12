@@ -45,7 +45,7 @@ import { Race } from './sim/race/race';
 import { AI_DRIVERS, PLAYER_DRIVER, TEAMS, type Driver } from './sim/race/roster';
 import { entrants, gridOrder, qualifying, type QualiResult, type WeekendSettings } from './sim/race/weekend';
 import { MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable } from './ui/raceUi';
-import { AUTO_FLAG_KEY, AutoQualityProbe, QUALITY_KEY, needsAutoQuality } from './ui/autoQuality';
+import { AUTO_FLAG_KEY, AutoQualityProbe, OLD_AUTO_FLAG_KEY, QUALITY_KEY, isIntegratedGpu, needsAutoQuality } from './ui/autoQuality';
 import type { VehicleSnapshot } from './sim/world';
 
 type Mode = 'menu' | 'practice' | 'qualifying' | 'race';
@@ -57,11 +57,21 @@ const PRESET_ORDER: QualityPreset[] = ['low', 'medium', 'high'];
 function readQuality(): QualityPreset {
   const fromUrl = new URLSearchParams(location.search).get('quality');
   if (fromUrl && (PRESET_ORDER as string[]).includes(fromUrl)) return fromUrl as QualityPreset;
-  try {
+  if (!needsAutoQuality(location.search)) try {
     const v = localStorage.getItem(QUALITY_KEY);
     if (v && (PRESET_ORDER as string[]).includes(v)) return v as QualityPreset;
   } catch { /* storage unavailable */ }
-  return 'medium';
+  return isIntegratedGpu(gpuName()) ? 'low' : 'medium';
+}
+
+/** The graphics chip the browser renders with; empty when it does not say. */
+function gpuName(): string {
+  const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
+  if (!gl) return '';
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return name;
 }
 
 async function boot(): Promise<void> {
@@ -184,15 +194,18 @@ async function boot(): Promise<void> {
 
   /** CPU time of the last frame, split (ms). Read by the performance profile (e2e/perf.spec.ts). */
   const frameCpu = { simMs: 0, renderMs: 0, totalMs: 0, steps: 0 };
-  // First launch: pick the preset from measured frame times (see ui/autoQuality.ts).
-  const autoProbe = needsAutoQuality(location.search) ? new AutoQualityProbe(quality, (p) => {
-    try { localStorage.setItem(QUALITY_KEY, p); localStorage.setItem(AUTO_FLAG_KEY, `${quality}->${p}`); } catch { /* storage unavailable */ }
-    if (p !== quality) { sessionStorage.setItem('apexgp.autoQualityNote', p); location.reload(); }
+  // No saved choice: check while driving that the preset keeps up (see ui/autoQuality.ts).
+  let pendingQuality: QualityPreset | null = null; // decided mid-session; applies on the next load
+  const autoProbe = quality !== 'low' && needsAutoQuality(location.search) ? new AutoQualityProbe(quality, (p) => {
+    try {
+      localStorage.setItem(QUALITY_KEY, p);
+      localStorage.setItem(AUTO_FLAG_KEY, `${quality}->${p}`);
+      localStorage.removeItem(OLD_AUTO_FLAG_KEY);
+    } catch { /* storage unavailable */ }
+    if (p === quality) return;
+    pendingQuality = p;
+    hud.showFlash(`STUTTER DETECTED · PRESS G FOR ${p.toUpperCase()} GRAPHICS`, 5);
   }) : null;
-  try {
-    const note = sessionStorage.getItem('apexgp.autoQualityNote');
-    if (note) { sessionStorage.removeItem('apexgp.autoQualityNote'); setTimeout(() => hud.showFlash(`GRAPHICS SET TO ${note.toUpperCase()} FOR A SMOOTH FRAME RATE · G TO CHANGE`, 4), 500); }
-  } catch { /* storage unavailable */ }
   // ---------------------------------------------------------------- race weekend
   let mode: Mode = 'menu';
   let race: Race | null = null;
@@ -585,7 +598,7 @@ async function boot(): Promise<void> {
     const frameTime = Math.min(0.25, (now - lastT) / 1000);
     lastT = now;
     fpsAcc += frameTime; fpsFrames++;
-    if (autoProbe && !autoProbe.done) autoProbe.frame(frameTime * 1000, !document.hidden);
+    if (autoProbe && !autoProbe.done && mode !== 'menu' && !paused && !blocked()) autoProbe.frame(frameTime * 1000, !document.hidden);
     dynres?.frame(frameTime * 1000, !document.hidden);
     if (fpsAcc > 0.5) { fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; }
 
@@ -612,8 +625,8 @@ async function boot(): Promise<void> {
     if (a.mute) hud.showFlash(audio.toggleMute() ? 'SOUND MUTED' : `SOUND ${Math.round(audio.settings.volume * 100)} %`);
     if (a.volumeUp || a.volumeDown) hud.showFlash(`SOUND ${Math.round(audio.nudgeVolume(a.volumeUp ? 0.1 : -0.1) * 100)} %`);
     if (a.quality) {
-      const next = PRESET_ORDER[(PRESET_ORDER.indexOf(quality) + 1) % PRESET_ORDER.length];
-      try { localStorage.setItem(QUALITY_KEY, next); } catch { /* ignore */ }
+      const next = pendingQuality ?? PRESET_ORDER[(PRESET_ORDER.indexOf(quality) + 1) % PRESET_ORDER.length];
+      try { localStorage.setItem(QUALITY_KEY, next); localStorage.removeItem(OLD_AUTO_FLAG_KEY); } catch { /* ignore */ }
       location.reload();
       return;
     }
