@@ -118,3 +118,29 @@ once; a bisect that removes elements one at a time during a live race (`HIDE_DOM
 
 **A caveat about the test harness.** With `--disable-gpu-vsync --disable-frame-rate-limit` the game renders faster than the GPU can finish, so the GPU queue becomes deep and any call that has to wait for the GPU (uploads, compositor raster)
 takes as long as the queue. The hitches in finding C remained under normal pacing (VSYNC=1), so they are real, but the harness numbers for frame p95/p99 are not what a player sees.
+
+## Task 3: fixes (in progress; one proven so far)
+
+### 3.1 Fewer full-screen passes (proven, committed)
+
+What changed: (a) the scene used to be drawn into its own buffer and then **copied** (a full-screen half-float copy) into the post chain; motion blur now reads the scene buffer directly
+(`skipSceneCopy`); (b) tone mapping (`OutputPass`) and the colour grade were two full-screen passes; they are now one shader (`fuseOutputGrade`, in `GradePass`). Both are on by default and
+can be switched off for a comparison with `?spec=fuseOutputGrade:0,skipSceneCopy:0`. Files: `src/render/scene.ts`, `src/render/post/passes.ts`.
+
+Picture check (1280x720 practice view, paused on the grid, `docs/perf/shots/post-legacy.png`, `post-fused.png`, `post-legacy-2.png`): legacy vs legacy (two runs of the old chain)
+differ in 0.435 % of pixels, mean difference 0.050 of 255 (animated clouds and dither); new vs legacy differ in 0.507 % of pixels, mean 0.082. So the new picture is the same within run-to-run noise.
+(My first version of the fused shader was wrong (a duplicate-function shader error gave a black screen); the screenshot check caught it before any timing.)
+
+Matched A/B in a 20-car race, 3 loads each, interleaved, same build (`perf-ab.spec.ts`, raw: `perf/ab-post-fuse.json`, `perf/ab-post-fuse-split.json`):
+
+| Variant (medians of 3 loads) | GPU ms | frame p50 ms | frame p95 ms | render CPU ms |
+|---|---|---|---|---|
+| old chain | 15.51 | 16.9 | 34.8 | 11.10 |
+| both changes | 13.90 | 15.4 | 32.9 | 10.33 |
+| old chain (second run) | 15.45 | 17.3 | 34.0 | 10.85 |
+| fused output+grade only | 14.50 | 16.2 | 34.2 | 10.67 |
+| no scene copy only | 14.48 | 16.1 | 33.9 | 10.63 |
+
+Per load, old chain GPU 15.04 / 15.51 / 15.65 and 15.45 / 15.52 / 15.23; both changes 13.91 / 13.28 / 13.90. Every new load is faster than every old load. Gain: **about 1.6 ms of GPU time per frame (10 %)**, about 1 ms
+from each change. The p95 (33 to 35 ms) barely moves: the frames over the 16.7 ms budget are still over, so this alone does not remove the 16/33 ms alternation; it moves the median under the budget.
+The frame p50 gain (1.5 ms) is below the 2 ms noise floor stated in the brief; the GPU-timer number is what carries the claim.
