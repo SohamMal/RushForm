@@ -36,6 +36,8 @@ export class Hud {
   private readonly delta = el('hud-delta');
   private readonly sectors = [el('hud-s1'), el('hud-s2'), el('hud-s3')];
   private readonly invalid = el('hud-invalid');
+  /** Off-track laps still count (qualifying outside Strict), so do not call them invalid. */
+  forgiveTrackLimits = false;
   private readonly status = el('hud-status');
   private readonly flash = el('hud-flash');
   private flashTimer = 0;
@@ -80,7 +82,8 @@ export class Hud {
     this.lap.textContent = tm.timing ? `LAP ${tm.lapNumber + 1}` : 'OUT LAP';
     this.cur.textContent = tm.timing ? formatLap(tm.currentLapTime) : '-:--.---';
     this.last.textContent = formatLap(tm.lastLap);
-    this.last.classList.toggle('bad', Number.isFinite(tm.lastLap) && !tm.lastLapValid);
+    const lastCounts = tm.lastLapValid || (this.forgiveTrackLimits && tm.completedLaps.at(-1)?.broken === false);
+    this.last.classList.toggle('bad', Number.isFinite(tm.lastLap) && !lastCounts);
     this.best.textContent = formatLap(tm.bestLap);
     this.delta.textContent = formatDelta(tm.delta);
     this.delta.classList.toggle('pos', tm.delta > 0);
@@ -91,11 +94,11 @@ export class Hud {
       this.sectors[i].textContent = Number.isFinite(shown) ? shown.toFixed(3) : '--.---';
       this.sectors[i].classList.toggle('pb', Number.isFinite(shown) && shown <= best);
     }
-    this.invalid.classList.toggle('show', tm.timing && tm.invalid);
+    this.invalid.classList.toggle('show', tm.timing && (this.forgiveTrackLimits ? tm.broken : tm.invalid));
     if (tm.lapNumber > this.lastLapSeen) {
       this.lastLapSeen = tm.lapNumber;
       const isBest = tm.lastLapValid && tm.lastLap === tm.bestLap;
-      this.showFlash(`${isBest ? 'BEST LAP' : tm.lastLapValid ? 'LAP' : 'LAP INVALID'}  ${formatLap(tm.lastLap)}`, 2.5);
+      this.showFlash(`${isBest ? 'BEST LAP' : lastCounts ? 'LAP' : 'LAP INVALID'}  ${formatLap(tm.lastLap)}`, 2.5);
     }
     this.status.textContent = `${extra.camera.toUpperCase()} · ${extra.quality.toUpperCase()} · ${extra.input.toUpperCase()} · ${extra.fps.toFixed(0)} FPS`;
     if (this.flashTimer > 0) {

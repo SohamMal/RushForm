@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultSimulation } from '../src/sim/factory';
 import { createCommand } from '../src/sim/commands';
 import { AI_ASSISTS, Race } from '../src/sim/race/race';
-import { entrants, gridOrder } from '../src/sim/race/weekend';
+import { countsInQualifying, entrants, gridOrder } from '../src/sim/race/weekend';
 import type { PenaltyMode } from '../src/sim/race/stewards';
 
 function start(penalties: PenaltyMode, input: (lit: number) => number) {
@@ -46,5 +46,14 @@ describe('jump start', () => {
   it('throttle held before the first red light does not count', () => {
     const { jumps } = start('standard', (lit) => (lit === 0 ? 1 : 0));
     expect(jumps).toEqual([]);
+  });
+});
+
+describe('qualifying track limits', () => {
+  it('only Strict throws away a lap that left the track; a reset or reversed lap never counts', () => {
+    const wide = { valid: false, broken: false }, reset = { valid: false, broken: true }, clean = { valid: true, broken: false };
+    expect((['off', 'standard', 'strict'] as const).map((m) => countsInQualifying(wide, m))).toEqual([true, true, false]);
+    expect((['off', 'standard', 'strict'] as const).map((m) => countsInQualifying(reset, m))).toEqual([false, false, false]);
+    expect(countsInQualifying(clean, 'strict')).toBe(true);
   });
 });

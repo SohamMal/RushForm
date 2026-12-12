@@ -73,6 +73,11 @@ export function aiLapEstimate(trackId: string, pace: number): number {
   return ys[ys.length - 1] - (pace - xs[xs.length - 1]) * 8;
 }
 
+/** Track limits are a Strict rule: otherwise a lap with all four wheels off still counts. A reset or reversed lap never does. */
+export function countsInQualifying(lap: { valid: boolean; broken: boolean }, penalties: PenaltyMode | undefined): boolean {
+  return lap.valid || (penalties !== 'strict' && !lap.broken);
+}
+
 export interface QualiResult { entry: number; driver: Driver; time: number }
 
 /**

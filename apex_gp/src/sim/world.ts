@@ -125,7 +125,7 @@ export class Simulation {
     const pose = this.track.poseAt(s, lateral);
     this.vehicle.reset(pose.x, pose.y, pose.heading);
     this.track.resetHints();
-    if (resetTiming) this.timing.resetLap(); else this.timing.invalid = true;
+    if (resetTiming) this.timing.resetLap(); else { this.timing.invalid = true; this.timing.broken = true; }
     this.brakingAssist.active = 0;
     this.updateTrackPosition();
     this.writeSnapshot(this.curr);

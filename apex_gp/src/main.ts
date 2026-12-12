@@ -48,7 +48,7 @@ import { AudioEngine } from './audio/audioEngine';
 import type { ListenerMode } from './audio/soundModel';
 import { Race } from './sim/race/race';
 import { AI_DRIVERS, PLAYER_DRIVER, TEAMS, type Driver } from './sim/race/roster';
-import { entrants, gridOrder, qualifying, type QualiResult, type WeekendSettings } from './sim/race/weekend';
+import { countsInQualifying, entrants, gridOrder, qualifying, type QualiResult, type WeekendSettings } from './sim/race/weekend';
 import { MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable } from './ui/raceUi';
 import { AUTO_FLAG_KEY, AutoQualityProbe, OLD_AUTO_FLAG_KEY, QUALITY_KEY, isIntegratedGpu, needsAutoQuality } from './ui/autoQuality';
 import type { VehicleSnapshot } from './sim/world';
@@ -442,7 +442,7 @@ async function boot(): Promise<void> {
 
   const qualiBest = () => {
     let b = Number.NaN;
-    for (const l of sim.timing.completedLaps.slice(qualiFrom)) if (l.valid && !(l.time >= b)) b = l.time;
+    for (const l of sim.timing.completedLaps.slice(qualiFrom)) if (countsInQualifying(l, weekend?.penalties) && !(l.time >= b)) b = l.time;
     return b;
   };
 
@@ -751,7 +751,7 @@ async function boot(): Promise<void> {
       raceHud.quali(done + 1, QUALI_LAPS, qualiBest(), sim.timing.timing);
       // The timing already throws such a lap away; say so at the moment it happens.
       if (!sim.timing.timing || !sim.timing.invalid) lapDeletedShown = false;
-      else if (!lapDeletedShown && sim.offTrack) { lapDeletedShown = true; hud.showFlash('LAP TIME DELETED · TRACK LIMITS', 2.5); }
+      else if (!lapDeletedShown && sim.offTrack && weekend?.penalties === 'strict') { lapDeletedShown = true; hud.showFlash('LAP TIME DELETED · TRACK LIMITS', 2.5); }
       if (done >= QUALI_LAPS && !blocked()) endQualifying();
     }
     if (!paused && !autopilot && input.source === 'keyboard' && assists.abs === 'off') {
@@ -828,7 +828,8 @@ async function boot(): Promise<void> {
     const qualityLabel = rig.dynamicScale < 1 ? `${quality} ${Math.round(rig.dynamicScale * 100)}%` : quality;
     radio.update(race, paused || modal.visible || mode !== 'race');
     stewardPopup.update(frameTime, paused || modal.visible || mode !== 'race' || !race);
-    hud.update(sim, assists, { camera: lookingBack ? "rear view" : CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
+    hud.forgiveTrackLimits = mode === 'qualifying' && weekend?.penalties !== 'strict';
+      hud.update(sim, assists, { camera: lookingBack ? "rear view" : CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
     overlay.draw(sim);
     frameCpu.renderMs = rig.frameStats.cpuMs;
     frameCpu.totalMs = performance.now() - cpu0;

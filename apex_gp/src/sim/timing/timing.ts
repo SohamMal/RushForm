@@ -23,6 +23,8 @@ export class LapTiming {
   bestSectors: number[];
   /** Current lap invalidated by leaving the track (all four wheels off) or by a reset. */
   invalid = false;
+  /** The lap was spoiled by something other than track limits: a reset or a reversed gate. */
+  broken = false;
   lastLapValid = false;
   /** Time-at-distance trace of the current and best valid laps (1 m bins) for the live delta. */
   private readonly trace: Float32Array;
@@ -32,7 +34,7 @@ export class LapTiming {
   private sectorStart = 0;
   /** Set after reversing over the last gate passed: its next forward crossing only re-arms. */
   private rearm = false;
-  completedLaps: { lap: number; time: number; sectors: number[]; valid: boolean }[] = [];
+  completedLaps: { lap: number; time: number; sectors: number[]; valid: boolean; broken: boolean }[] = [];
 
   constructor(track: TrackModel) {
     this.track = track;
@@ -49,6 +51,7 @@ export class LapTiming {
     this.nextGate = -1;
     this.rearm = false;
     this.invalid = false;
+    this.broken = false;
     this.currentLapTime = 0;
     this.currentSectors.fill(Number.NaN);
     this.delta = Number.NaN;
@@ -102,6 +105,7 @@ export class LapTiming {
       this.nextGate = g;
       this.rearm = true;
       this.invalid = true;
+      this.broken = true;
     }
   }
 
@@ -127,7 +131,7 @@ export class LapTiming {
       this.lastLap = lapTime;
       this.lastSectors = this.currentSectors.slice();
       this.lastLapValid = !this.invalid;
-      this.completedLaps.push({ lap: this.lapNumber, time: lapTime, sectors: this.lastSectors.slice(), valid: !this.invalid });
+      this.completedLaps.push({ lap: this.lapNumber, time: lapTime, sectors: this.lastSectors.slice(), valid: !this.invalid, broken: this.broken });
       if (!this.invalid) {
         if (!(lapTime >= this.bestLap)) {
           this.bestLap = lapTime;
@@ -149,6 +153,7 @@ export class LapTiming {
     this.nextGate = this.gates.length > 1 ? 1 : 0;
     this.rearm = false;
     this.invalid = false;
+    this.broken = false;
     this.currentSectors.fill(Number.NaN);
     this.trace.fill(Number.NaN);
     this.currentLapTime = 0;
