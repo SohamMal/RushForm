@@ -51,6 +51,8 @@ export class AudioEngine {
   get running(): boolean { return !!this.ctx && this.ctx.state === 'running'; }
   /** For tests and the debug hook. */
   get context(): AudioContext | null { return this.ctx; }
+  /** The mixer output (master gain): extra buses such as the team radio plug in here so mute and volume apply. */
+  get output(): AudioNode | null { return this.ctx ? this.master : null; }
 
   /** Create (or resume) the audio context. Call from a user gesture. */
   async start(): Promise<void> {

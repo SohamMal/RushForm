@@ -1,4 +1,5 @@
 import { Rng } from '../math/rng';
+import { PENALTY_MODES, type PenaltyMode } from './stewards';
 import { AI_DRIVERS, PLAYER_DRIVER, skillFor, type Difficulty, type Driver } from './roster';
 
 /**
@@ -13,13 +14,14 @@ export interface WeekendSettings {
   opponents: number;
   difficulty: Difficulty;
   grid: GridMode;
+  penalties: PenaltyMode;
 }
 
 export const LAP_CHOICES = [3, 5, 10, 20] as const;
 export const OPPONENT_CHOICES = [3, 5, 9, 19] as const;
 
 export function defaultWeekend(): WeekendSettings {
-  return { laps: 5, opponents: 9, difficulty: 'medium', grid: 'qualifying' };
+  return { laps: 5, opponents: 9, difficulty: 'medium', grid: 'qualifying', penalties: 'standard' };
 }
 
 export function sanitizeWeekend(raw: unknown): WeekendSettings {
@@ -32,6 +34,7 @@ export function sanitizeWeekend(raw: unknown): WeekendSettings {
     opponents: pick(r.opponents, OPPONENT_CHOICES, d.opponents as 9),
     difficulty: pick(r.difficulty, ['easy', 'medium', 'hard', 'expert'] as const, d.difficulty),
     grid: pick(r.grid, GRID_MODES, d.grid),
+    penalties: pick(r.penalties, PENALTY_MODES, d.penalties),
   };
 }
 

@@ -71,7 +71,7 @@ test('boots without errors and drives with the keyboard', async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as Win).__apex.assists.tractionControl)).toBe('medium');
   await page.keyboard.press('KeyO');
   await expect(page.locator('#assists-menu')).toBeHidden();
-  await expect(page.locator('#hud-assists')).toContainText('TC M');
+  await expect(page.locator('#hud-assists')).toHaveCount(0); // the assist chips are gone; assists live in the O menu
   await page.reload();
   await page.waitForFunction(() => (window as unknown as { __apex?: unknown }).__apex !== undefined);
   expect(await page.evaluate(() => (window as unknown as Win).__apex.assists.tractionControl)).toBe('medium');

@@ -1,9 +1,14 @@
 import { drillResult, stewardReport } from './ui/stewardReport';
 import { SafetyCar } from './render/safetyCar';
-import { flagTitle } from './sim/race/raceControl';
+import { IncidentView } from './render/incidentView';
+
 import { Rain } from './render/rain';
 import { PitCrew } from './render/pitCrew';
 import { PitRadio } from './ui/pitRadio';
+import { StewardPopup } from './ui/stewardPopup';
+import { ClipLibrary, ClipPlayer } from './audio/engineerClips';
+import { EngineerVoice } from './audio/radioVoice';
+import { lines as engineerLines, resetLines, surname } from './ui/engineerLines';
 import type { Slick } from './sim/race/stint';
 import { trackMapSvg } from './ui/trackMeta';
 
@@ -50,6 +55,7 @@ import type { VehicleSnapshot } from './sim/world';
 
 type Mode = 'menu' | 'practice' | 'qualifying' | 'race';
 /** Timed laps allowed in qualifying. */
+const NO_YELLOW: readonly boolean[] = [false, false, false];
 const QUALI_LAPS = 3;
 
 const PRESET_ORDER: QualityPreset[] = ['low', 'medium', 'high'];
@@ -107,6 +113,8 @@ async function boot(): Promise<void> {
   rig.scene.add(trackView.group);
   const safetyCar = new SafetyCar();
   rig.scene.add(safetyCar.root);
+  const incidentView = new IncidentView();
+  rig.scene.add(incidentView.root);
   const rain = new Rain();
   rig.scene.add(rain.mesh);
   const crew = trackId === 'monza' ? new PitCrew(sim.track) : null;
@@ -186,7 +194,10 @@ async function boot(): Promise<void> {
 
   // Sound: browsers allow audio only after a user gesture, so start (or resume) on one.
   const audio = new AudioEngine();
-  const startAudio = () => { audio.start().catch((e: unknown) => console.warn('Audio unavailable:', e)); };
+  const startAudio = () => {
+    audio.start().then(() => clipsLoaded.then((ok) => { if (ok && audio.context) void clipLibrary.preload(audio.context); }))
+      .catch((e: unknown) => console.warn('Audio unavailable:', e));
+  };
   window.addEventListener('keydown', startAudio);
   window.addEventListener('pointerdown', startAudio);
   const carPos = new THREE.Vector3(), camLocal = new THREE.Vector3();
@@ -243,7 +254,7 @@ async function boot(): Promise<void> {
       list.append(action, control);
     });
     document.getElementById('guide-help')!.textContent = input.mobile || gamepad
-      ? 'Find this guide again in the pause menu.' : 'Press H on track for all shortcuts. You can reopen this guide from Pause.';
+      ? 'Find this guide again in the pause menu. Driving assists are in the pause menu too.' : 'Press O any time to see and change your driving assists. Press H for all shortcuts. You can reopen this guide from Pause.';
     guide.showModal();
   }
   guide.addEventListener('keydown', event => event.stopPropagation());
@@ -269,7 +280,9 @@ async function boot(): Promise<void> {
   if (new URLSearchParams(location.search).get('lod') !== '0') car.buildLods().then((l) => { carLods = l; for (const v of aiViews.values()) v.attachLods(l, car.shadowGeometry); })
     .catch((e: unknown) => console.warn('Car LODs unavailable, opponents use the full model:', e));
   /** Camera distance (m) beyond which an opponent drops to LOD1 / LOD2. */
-  const LOD_DIST = [22, 70];
+  // Distances (m) at which opponents drop to LOD1 and LOD2. ?lodd=a,b overrides them for performance experiments.
+  const lodOverride = new URLSearchParams(location.search).get('lodd')?.split(',').map(Number);
+  const LOD_DIST = lodOverride?.length === 2 && lodOverride.every(Number.isFinite) ? lodOverride : [22, 70];
   const hideAiViews = () => { for (const v of aiViews.values()) v.root.visible = false; };
 
   const setPaused = (requested: boolean) => {
@@ -334,7 +347,11 @@ async function boot(): Promise<void> {
     if (!input.mobile) hud.showFlash('PRACTICE · R = RESET TO GRID · ESC = MENU', 2.5);
   };
 
-  const radio = new PitRadio();
+  const clipLibrary = new ClipLibrary();
+  const radio = new PitRadio(new EngineerVoice(audio, { clips: new ClipPlayer(audio, clipLibrary) }));
+  // The recorded engineer: loads in the background; until it is there (or if it is missing) the browser's voice is used.
+  const clipsLoaded = clipLibrary.load();
+  const stewardPopup = new StewardPopup();
   let controlDrill = false;
   let showers = false;
   let slick: Slick | undefined;
@@ -342,17 +359,35 @@ async function boot(): Promise<void> {
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
     hideAiViews();
+    stewardPopup.clear();
     const drivers = weekendDrivers(w.opponents);
     lastOrder = order;
-    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId }, sim);
+    resetLines();
+    race = new Race({ controlDrill, showers, startingSlick: slick, laps: w.laps, drivers, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: controlDrill ? 'off' : 'normal', penalties: w.penalties }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
     race.onEvent = (e) => {
       if (!race) return;
-      if (e.type === 'flag') radio.say(flagTitle[e.flag] + (e.flag === 'vsc' ? '. Follow the displayed pace. Keep your delta positive.' : e.flag === 'safety' ? '. Form up in order.' : e.flag === 'restart' ? '. Hold position until green.' : '.'));
-      else if (e.type === 'penalty' && e.car.isPlayer) radio.say(e.reason + '. Five second time penalty.');
-      else if (e.type === 'lightsOut') hud.showFlash('LIGHTS OUT · GO!', 1.5);
+      if (e.type === 'control') { if (!e.car || e.car.isPlayer) radio.say(e.text, e.priority ?? 'urgent'); }
+      else if (e.type === 'callout') {
+        if (e.call === 'trackLimits') { if (e.car.isPlayer) radio.say(engineerLines.trackLimits(e.left ?? 0), 'urgent'); }
+        else radio.say(engineerLines.incident(e.call, e.sector ?? 0, surname(e.car.driver.name)), 'normal');
+      }
+      else if (e.type === 'flag') radio.say(engineerLines.flag(e.flag, e.flag === 'yellow' ? Math.max(0, race.control.yellow.indexOf(true)) : undefined), 'urgent');
+      else if (e.type === 'penalty') {
+        const head = e.kind === 'time' ? `+${e.seconds} SECOND TIME PENALTY` : e.kind === 'drivethrough' ? 'DRIVE-THROUGH PENALTY' : `${e.seconds} SECOND STOP-GO PENALTY`;
+        stewardPopup.show('penalty', e.car, head, e.reason);
+        if (e.car.isPlayer) radio.say(engineerLines.penalty(e.kind, e.seconds, e.reason), 'urgent');
+      }
+      else if (e.type === 'investigation') stewardPopup.show('investigation', e.car, 'INCIDENT NOTED', e.reason);
+      else if (e.type === 'warning') stewardPopup.show('warning', e.car, e.reason.toUpperCase(), e.left + (e.left === 1 ? ' warning left before a penalty' : ' warnings left before a penalty'));
+      else if (e.type === 'noaction') stewardPopup.show('noaction', e.cars[0], 'RACING INCIDENT', e.cars[0].driver.code + ' and ' + e.cars[1].driver.code + ' · no further action');
+      else if (e.type === 'served') {
+        stewardPopup.show('served', e.car, e.kind === 'drivethrough' ? 'DRIVE-THROUGH SERVED' : 'STOP-GO SERVED');
+        if (e.car.isPlayer) radio.say(engineerLines.served(e.kind), 'urgent');
+      }
+      else if (e.type === 'lightsOut') { hud.showFlash('LIGHTS OUT · GO!', 1.5); radio.say(engineerLines.lightsOut(), 'chatter'); }
       else if (e.type === 'chequered') hud.showFlash(e.car.isPlayer ? 'CHEQUERED FLAG · FIRST ACROSS THE LINE' : `CHEQUERED FLAG · ${e.car.driver.name.toUpperCase()} TAKES THE FLAG`, 3);
       else if (e.type === 'complete' && champRound) scoreChampionshipRound(race);
       else if (e.type === 'finish' && e.car.isPlayer) showRaceResults();
@@ -566,6 +601,7 @@ async function boot(): Promise<void> {
     setAutopilot(on: boolean) { autopilot = on ? new TestDriver(sim) : null; },
     get paused() { return paused; },
     get race() { return race; },
+    get crew() { return crew; },
     frameCpu,
     get dynamicScale() { return rig.dynamicScale; },
     get mode() { return mode; },
@@ -608,6 +644,8 @@ async function boot(): Promise<void> {
     if (a.menu && !blocked()) toggleMenu(!menu.visible);
     if (a.pause && !blocked()) { if (menu.visible) toggleMenu(false); else setPaused(!paused); }
     if (a.help) help.classList.toggle('show');
+    if (a.pitMenu && !blocked()) radio.toggle();
+    if (a.askTyre && !blocked()) radio.askTyre();
     if (a.reset && !blocked()) resetCar();
     if (a.camera) { cameras.cycle(); cameras.snap(); rig.resetMotion(); lastListenDist = -1; }
     if (a.telemetry) overlay.setVisible(!overlay.visible);
@@ -676,6 +714,8 @@ async function boot(): Promise<void> {
       }
     }
     safetyCar.update(race);
+    incidentView.update(race);
+    hud.setYellowSectors(race?.control.yellow ?? NO_YELLOW);
     crew?.update(race);
     rain.update(race?.water ?? 0, race?.time ?? 0, rig.camera);
     trackView.setWater(race?.water ?? 0);
@@ -688,6 +728,7 @@ async function boot(): Promise<void> {
         const v = aiView(c.driver);
         interpolateSnapshot(c.sim.prev, c.sim.curr, alpha, aiSnap);
         v.setCompound(c.stint?.compound ?? 'soft');
+        v.lift = crew?.lift(c.index) ?? 0;
         v.update(aiSnap);
         const dx = aiSnap.x - rig.camera.position.x, dz = -aiSnap.y - rig.camera.position.z;
         const d2 = dx * dx + dz * dz;
@@ -718,6 +759,7 @@ async function boot(): Promise<void> {
     } else lockTime = 0;
     interpolateSnapshot(sim.prev, sim.curr, alpha, view);
     car.setCompound(race?.player.stint?.compound ?? 'soft');
+    car.lift = crew?.lift(race?.player.index ?? -1) ?? 0;
     car.update(view);
     contactShadows.update(shadowRoots);
     racingLine.update(sim.s, sim.vehicle.speed);
@@ -779,6 +821,7 @@ async function boot(): Promise<void> {
     }
     const qualityLabel = rig.dynamicScale < 1 ? `${quality} ${Math.round(rig.dynamicScale * 100)}%` : quality;
     radio.update(race, paused || modal.visible || mode !== 'race');
+    stewardPopup.update(frameTime, paused || modal.visible || mode !== 'race' || !race);
     hud.update(sim, assists, { camera: lookingBack ? "rear view" : CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
     overlay.draw(sim);
     frameCpu.renderMs = rig.frameStats.cpuMs;

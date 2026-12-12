@@ -25,7 +25,7 @@ interface Sample { preset: string; scene: string; fpsP50: number; frameP50: numb
 
 type Apex = {
   setAutopilot(on: boolean): void; setPaused(p: boolean): void;
-  startWeekend(w: { laps: number; opponents: number; difficulty: string; grid: string }): void;
+  startWeekend(w: { laps: number; opponents: number; difficulty: string; grid: string; penalties: string }): void;
   race: { phase: string } | null;
   frameCpu: { simMs: number; renderMs: number; totalMs: number };
   rig: { frameStats: { calls: number; triangles: number; textures: number; geometries: number } };
@@ -62,6 +62,8 @@ async function measure(page: Page, frames = 400) {
 async function boot(page: Page, preset: string, lod = true) {
   await page.goto(`/?mode=practice&quality=${preset}${lod ? '' : '&lod=0'}`);
   await page.waitForFunction(() => (window as unknown as { __apex?: unknown }).__apex !== undefined);
+  // The first-run help modal pauses the game until dismissed.
+  await page.evaluate(() => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Got it')?.click(); });
   await page.evaluate(() => { const a = (window as unknown as { __apex: Apex }).__apex; a.setAutopilot(true); a.setPaused(false); });
 }
 
@@ -74,7 +76,9 @@ test('M2 performance profile', async ({ page }) => {
     for (const opponents of [9, 19]) {
       await page.evaluate((n) => {
         const a = (window as unknown as { __apex: Apex }).__apex;
-        a.startWeekend({ laps: 3, opponents: n, difficulty: 'medium', grid: 'pole' });
+        a.startWeekend({ laps: 3, opponents: n, difficulty: 'medium', grid: 'pole', penalties: 'standard' });
+        // Parco Reale asks for the opening slick first; choose the usual Soft to Hard.
+        [...document.querySelectorAll('button')].find((b) => /Soft → Hard/.test(b.textContent ?? ''))?.click();
         a.setAutopilot(true); a.setPaused(false);
       }, opponents);
       // Lights go out ~9 s in; sample with the field running down to turn 1.

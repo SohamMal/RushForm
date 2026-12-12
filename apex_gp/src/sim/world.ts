@@ -87,6 +87,8 @@ export class Simulation {
   s = 0;
   lateral = 0;
   wallHits = 0;
+  /** All four wheels are off the track (asphalt and kerb count as on). */
+  offTrack = false;
   /**
    * What produced the commands, set by the front end before each step (telemetry only; the
    * simulation never reads it). device: 0 keyboard, 1 gamepad, 2 autopilot, NaN unknown.
@@ -151,7 +153,8 @@ export class Simulation {
     this.updateTrackPosition();
     let off = 0;
     for (const w of v.wheels) if (w.surface.surface !== SurfaceId.Asphalt && w.surface.surface !== SurfaceId.Kerb) off++;
-    this.timing.update(this.s, this.time, this.dt, off === 4);
+    this.offTrack = off === 4;
+    this.timing.update(this.s, this.time, this.dt, this.offTrack);
     this.writeSnapshot(this.curr);
     if (this.stepCount % this.telemetryEvery === 0) this.recordTelemetry();
     if (!Number.isFinite(v.x) || !Number.isFinite(v.vx) || !Number.isFinite(v.r)) {
@@ -167,7 +170,9 @@ export class Simulation {
     // No corner can be farther from the centreline than the car (as of the last step, plus this
     // step's travel) plus its half-diagonal. Clear of both barriers, skip the four projections.
     const reach = Math.hypot(hl, hw) + Math.hypot(v.vx, v.vy) * this.dt + 1;
-    if (Math.abs(this.lateral) + reach < off) {
+    const pit = this.track.pit;
+    const nearPit = pit !== null && this.lateral < 0 && pit.rel(this.s) > pit.def.entryS - 30 && pit.rel(this.s) < pit.def.exitS + 30;
+    if (!nearPit && Math.abs(this.lateral) + reach < off) {
       for (let k = 0; k < 4; k++) this.track.copyHint(8, 10 + k);
       return;
     }
@@ -178,13 +183,16 @@ export class Simulation {
       const pr = this.track.project(v.x + rx, v.y + ry, this.cornerProj, 10 + k);
       let pen = 0, nx = 0, ny = 0;
       if (pr.lateral > off) { pen = pr.lateral - off; nx = -pr.nx; ny = -pr.ny; }
-      else if (this.track.def.id === 'monza' && pr.lateral < -off + 3 &&
-               (pr.s >= this.track.length - 390 || pr.s <= 90)) {
-        const mouth = pr.s < 90 && pr.s > 30 || pr.s >= this.track.length - 390 && pr.s < this.track.length - 330;
-        const outside = this.lateral < -off;
-        if (pr.lateral < -off - 12) { pen = -off - 12 - pr.lateral; nx = pr.nx; ny = pr.ny; }
-        else if (!mouth && outside && pr.lateral > -off - 0.3) { pen = pr.lateral + off + 0.3; nx = -pr.nx; ny = -pr.ny; }
-        else if (!mouth && !outside && pr.lateral < -off) { pen = -off - pr.lateral; nx = pr.nx; ny = pr.ny; }
+      else if (pit !== null) {
+        // Right-hand side with a pit lane: outer wall (garage fronts), and the pit wall between the
+        // track and the fast lane. The side the car's centre is on decides which way the wall pushes.
+        const d = pit.rel(pr.s), right = -pr.lateral, outer = pit.outerRight(d);
+        if (right > outer) { pen = right - outer; nx = pr.nx; ny = pr.ny; }
+        else if (pit.hasWall(d)) {
+          const half = 0.4, wall = pit.def.wallRight;
+          if (-this.lateral > wall) { if (right < wall + half) { pen = wall + half - right; nx = -pr.nx; ny = -pr.ny; } }
+          else if (right > wall - half) { pen = right - (wall - half); nx = pr.nx; ny = pr.ny; }
+        }
       }
       else if (pr.lateral < -off) { pen = -off - pr.lateral; nx = pr.nx; ny = pr.ny; }
       if (pen <= 0) continue;

@@ -24,14 +24,14 @@ export interface InputSettings {
 export interface Actions {
   camera: boolean; reset: boolean; pause: boolean; telemetry: boolean;
   toggleAbs: boolean; toggleTc: boolean; toggleAuto: boolean; toggleAssist: boolean; toggleBraking: boolean; menu: boolean;
-  quality: boolean; exportCsv: boolean; help: boolean;
+  quality: boolean; exportCsv: boolean; help: boolean; pitMenu: boolean; askTyre: boolean;
   mute: boolean; volumeUp: boolean; volumeDown: boolean; racingLine: boolean;
 }
 
 const ACTION_KEYS: Record<string, keyof Actions> = {
   KeyC: 'camera', KeyR: 'reset', KeyP: 'pause', Escape: 'pause', KeyT: 'telemetry',
   Digit1: 'toggleAbs', Digit2: 'toggleTc', Digit3: 'toggleAuto', Digit4: 'toggleAssist', Digit5: 'toggleBraking',
-  KeyG: 'quality', KeyX: 'exportCsv', KeyH: 'help', KeyO: 'menu',
+  KeyG: 'quality', KeyX: 'exportCsv', KeyH: 'help', KeyO: 'menu', KeyB: 'pitMenu', KeyN: 'askTyre',
   KeyL: 'racingLine', KeyM: 'mute', Equal: 'volumeUp', NumpadAdd: 'volumeUp', Minus: 'volumeDown', NumpadSubtract: 'volumeDown',
 };
 

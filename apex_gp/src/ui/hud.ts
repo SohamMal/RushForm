@@ -1,5 +1,4 @@
 import type { Assists } from '../sim/commands';
-import { LEVEL_SHORT } from './assistsMenu';
 import type { Simulation } from '../sim/world';
 
 export function formatLap(t: number): string {
@@ -37,11 +36,12 @@ export class Hud {
   private readonly delta = el('hud-delta');
   private readonly sectors = [el('hud-s1'), el('hud-s2'), el('hud-s3')];
   private readonly invalid = el('hud-invalid');
-  private readonly assists = el('hud-assists');
   private readonly status = el('hud-status');
   private readonly flash = el('hud-flash');
   private flashTimer = 0;
   private lastLapSeen = 0;
+  private yellowSeen = '';
+  private readonly sectorBoxes = Array.from(document.querySelectorAll<HTMLElement>('.sectors > span'));
 
   showFlash(text: string, seconds = 1.6): void {
     this.flash.textContent = text;
@@ -49,9 +49,16 @@ export class Hud {
     this.flashTimer = seconds;
   }
 
-  private assistMarkup = '';
   private hudElapsed = 0;
-  update(sim: Simulation, assists: Assists, extra: { camera: string; quality: string; fps: number; input: string; brakingActive: boolean }, dt: number): void {
+  /** Marshals' sector flags: tint the sector timing for any sector showing yellow. */
+  setYellowSectors(y: readonly boolean[]): void {
+    const key = y.map((v) => (v ? '1' : '0')).join('');
+    if (key === this.yellowSeen) return;
+    this.yellowSeen = key;
+    this.sectorBoxes.forEach((e, i) => e.classList.toggle('yellow', !!y[i]));
+  }
+
+  update(sim: Simulation, _assists: Assists, extra: { camera: string; quality: string; fps: number; input: string; brakingActive: boolean }, dt: number): void {
     this.hudElapsed += dt;
     if (this.hudElapsed < 1/30) return;
     dt = this.hudElapsed; this.hudElapsed = 0;
@@ -90,14 +97,6 @@ export class Hud {
       const isBest = tm.lastLapValid && tm.lastLap === tm.bestLap;
       this.showFlash(`${isBest ? 'BEST LAP' : tm.lastLapValid ? 'LAP' : 'LAP INVALID'}  ${formatLap(tm.lastLap)}`, 2.5);
     }
-    const lvl = (level: Assists['abs'], name: string, active = false) =>
-      `<span class="${level !== 'off' ? 'on' : ''}${active ? ' active' : ''}">${name} ${LEVEL_SHORT[level]}</span>`;
-    const tcActive = v.tcFactor < 0.95;
-    const absActive = v.wheels.some((w) => w.absFactor < 0.95);
-    const markup = lvl(assists.braking, 'BRK', extra.brakingActive) + lvl(assists.abs, 'ABS', absActive)
-      + lvl(assists.tractionControl, 'TC', tcActive) + lvl(assists.steering, 'STR')
-      + `<span class="on">${assists.autoShift ? 'AUTO' : 'MANUAL'}</span>`;
-    if (markup !== this.assistMarkup) { this.assists.innerHTML = markup; this.assistMarkup = markup; }
     this.status.textContent = `${extra.camera.toUpperCase()} · ${extra.quality.toUpperCase()} · ${extra.input.toUpperCase()} · ${extra.fps.toFixed(0)} FPS`;
     if (this.flashTimer > 0) {
       this.flashTimer -= dt;

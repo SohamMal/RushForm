@@ -1,0 +1,602 @@
+[
+ {
+  "key": "a car",
+  "text": "a car"
+ },
+ {
+  "key": "a stop now costs us less",
+  "text": "A stop now costs us less."
+ },
+ {
+  "key": "ahead of vsc delta",
+  "text": "ahead of vsc delta"
+ },
+ {
+  "key": "and away we go",
+  "text": "and away we go."
+ },
+ {
+  "key": "and do not stop in the box",
+  "text": "and do not stop in the box."
+ },
+ {
+  "key": "arran",
+  "text": "arran"
+ },
+ {
+  "key": "be ready to lift",
+  "text": "Be ready to lift."
+ },
+ {
+  "key": "best tyre to the flag is",
+  "text": "Best tyre to the flag is"
+ },
+ {
+  "key": "box now and we come out ahead of them",
+  "text": "Box now and we come out ahead of them."
+ },
+ {
+  "key": "box on lap",
+  "text": "Box on lap"
+ },
+ {
+  "key": "box this lap",
+  "text": "Box this lap."
+ },
+ {
+  "key": "brandt",
+  "text": "brandt"
+ },
+ {
+  "key": "car coming down the lane",
+  "text": "Car coming down the lane."
+ },
+ {
+  "key": "castellan",
+  "text": "castellan"
+ },
+ {
+  "key": "causing a collision",
+  "text": "causing a collision"
+ },
+ {
+  "key": "come in to serve it",
+  "text": "Come in to serve it."
+ },
+ {
+  "key": "confirmed",
+  "text": "Confirmed."
+ },
+ {
+  "key": "consider boxing",
+  "text": "Consider boxing."
+ },
+ {
+  "key": "copy",
+  "text": "Copy."
+ },
+ {
+  "key": "debris in sector",
+  "text": "Debris in sector"
+ },
+ {
+  "key": "do not stop",
+  "text": "Do not stop."
+ },
+ {
+  "key": "drive through",
+  "text": "Drive-through."
+ },
+ {
+  "key": "drive through penalty",
+  "text": "Drive-through penalty."
+ },
+ {
+  "key": "drive through served",
+  "text": "Drive-through served."
+ },
+ {
+  "key": "duret",
+  "text": "duret"
+ },
+ {
+  "key": "eight",
+  "text": "eight"
+ },
+ {
+  "key": "eighteen",
+  "text": "eighteen"
+ },
+ {
+  "key": "eleven",
+  "text": "eleven"
+ },
+ {
+  "key": "entered the closed pit lane",
+  "text": "entered the closed pit lane"
+ },
+ {
+  "key": "feld",
+  "text": "feld"
+ },
+ {
+  "key": "fifteen",
+  "text": "fifteen"
+ },
+ {
+  "key": "fifty",
+  "text": "fifty"
+ },
+ {
+  "key": "fitted",
+  "text": "fitted."
+ },
+ {
+  "key": "five",
+  "text": "five"
+ },
+ {
+  "key": "for",
+  "text": "for"
+ },
+ {
+  "key": "form up behind it",
+  "text": "Form up behind it."
+ },
+ {
+  "key": "forty",
+  "text": "forty"
+ },
+ {
+  "key": "four",
+  "text": "four"
+ },
+ {
+  "key": "fourteen",
+  "text": "fourteen"
+ },
+ {
+  "key": "gap ahead",
+  "text": "Gap ahead"
+ },
+ {
+  "key": "gap behind",
+  "text": "Gap behind"
+ },
+ {
+  "key": "go",
+  "text": "go."
+ },
+ {
+  "key": "green",
+  "text": "green."
+ },
+ {
+  "key": "hale",
+  "text": "hale"
+ },
+ {
+  "key": "hands off",
+  "text": "hands off."
+ },
+ {
+  "key": "hards",
+  "text": "hards"
+ },
+ {
+  "key": "has a puncture",
+  "text": "has a puncture."
+ },
+ {
+  "key": "has crashed in sector",
+  "text": "has crashed in sector"
+ },
+ {
+  "key": "has lost power and is stopping in sector",
+  "text": "has lost power and is stopping in sector"
+ },
+ {
+  "key": "has pitted behind us",
+  "text": "has pitted behind us."
+ },
+ {
+  "key": "heavy rain",
+  "text": "Heavy rain."
+ },
+ {
+  "key": "hold for ten seconds",
+  "text": "Hold for ten seconds."
+ },
+ {
+  "key": "hold position",
+  "text": "Hold position."
+ },
+ {
+  "key": "hold your position",
+  "text": "Hold your position."
+ },
+ {
+  "key": "ilves",
+  "text": "ilves"
+ },
+ {
+  "key": "intermediates",
+  "text": "intermediates"
+ },
+ {
+  "key": "is in the pits",
+  "text": "is in the pits."
+ },
+ {
+  "key": "kade",
+  "text": "kade"
+ },
+ {
+  "key": "keep it on the track",
+  "text": "Keep it on the track."
+ },
+ {
+  "key": "lapped cars are being waved by",
+  "text": "Lapped cars are being waved by."
+ },
+ {
+  "key": "leaving the track",
+  "text": "leaving the track"
+ },
+ {
+  "key": "lights out",
+  "text": "Lights out"
+ },
+ {
+  "key": "limiter on",
+  "text": "Limiter on."
+ },
+ {
+  "key": "lund",
+  "text": "lund"
+ },
+ {
+  "key": "marrin",
+  "text": "marrin"
+ },
+ {
+  "key": "next set is",
+  "text": "Next set is"
+ },
+ {
+  "key": "nine",
+  "text": "nine"
+ },
+ {
+  "key": "nineteen",
+  "text": "nineteen"
+ },
+ {
+  "key": "no tyres",
+  "text": "No tyres."
+ },
+ {
+  "key": "novak",
+  "text": "novak"
+ },
+ {
+  "key": "now push",
+  "text": "Now push."
+ },
+ {
+  "key": "okafor",
+  "text": "okafor"
+ },
+ {
+  "key": "one",
+  "text": "one"
+ },
+ {
+  "key": "passing the safety car",
+  "text": "passing the safety car"
+ },
+ {
+  "key": "passing under caution",
+  "text": "passing under caution"
+ },
+ {
+  "key": "pit lane",
+  "text": "Pit lane."
+ },
+ {
+  "key": "pit lane closed",
+  "text": "Pit lane closed."
+ },
+ {
+  "key": "pit lane is closed",
+  "text": "Pit lane is closed."
+ },
+ {
+  "key": "pit lane is open",
+  "text": "Pit lane is open."
+ },
+ {
+  "key": "pit lane is open under the safety car",
+  "text": "Pit lane is open under the safety car."
+ },
+ {
+  "key": "pit lane speeding",
+  "text": "pit lane speeding"
+ },
+ {
+  "key": "pit window is closed",
+  "text": "Pit window is closed."
+ },
+ {
+  "key": "plan is still to box on lap",
+  "text": "Plan is still to box on lap"
+ },
+ {
+  "key": "plan is to box on lap",
+  "text": "Plan is to box on lap"
+ },
+ {
+  "key": "point",
+  "text": "point"
+ },
+ {
+  "key": "push",
+  "text": "Push."
+ },
+ {
+  "key": "quint",
+  "text": "quint"
+ },
+ {
+  "key": "radio check",
+  "text": "Radio check."
+ },
+ {
+  "key": "rain is coming",
+  "text": "Rain is coming."
+ },
+ {
+  "key": "release",
+  "text": "release."
+ },
+ {
+  "key": "restrepo",
+  "text": "restrepo"
+ },
+ {
+  "key": "safety car",
+  "text": "safety car."
+ },
+ {
+  "key": "safety car deployed",
+  "text": "Safety car deployed."
+ },
+ {
+  "key": "safety car in this lap",
+  "text": "Safety car in this lap."
+ },
+ {
+  "key": "say box and we go",
+  "text": "Say box and we go."
+ },
+ {
+  "key": "second penalty",
+  "text": "second penalty."
+ },
+ {
+  "key": "sector",
+  "text": "sector"
+ },
+ {
+  "key": "serve it within three laps",
+  "text": "Serve it within three laps"
+ },
+ {
+  "key": "serving your penalty now",
+  "text": "Serving your penalty now."
+ },
+ {
+  "key": "seven",
+  "text": "seven"
+ },
+ {
+  "key": "seventeen",
+  "text": "seventeen"
+ },
+ {
+  "key": "six",
+  "text": "six"
+ },
+ {
+  "key": "sixteen",
+  "text": "sixteen"
+ },
+ {
+  "key": "slicks are coming back",
+  "text": "Slicks are coming back."
+ },
+ {
+  "key": "softs",
+  "text": "softs"
+ },
+ {
+  "key": "sorensen",
+  "text": "sorensen"
+ },
+ {
+  "key": "starting on",
+  "text": "Starting on"
+ },
+ {
+  "key": "stay above the delta",
+  "text": "Stay above the delta."
+ },
+ {
+  "key": "stay in position",
+  "text": "Stay in position"
+ },
+ {
+  "key": "stay out to the flag",
+  "text": "Stay out to the flag."
+ },
+ {
+  "key": "stop go",
+  "text": "Stop-go."
+ },
+ {
+  "key": "stop go penalty",
+  "text": "Stop-go penalty"
+ },
+ {
+  "key": "stop go served",
+  "text": "Stop-go served."
+ },
+ {
+  "key": "ten",
+  "text": "ten"
+ },
+ {
+  "key": "ten seconds",
+  "text": "ten seconds."
+ },
+ {
+  "key": "that is a penalty",
+  "text": "That is a penalty."
+ },
+ {
+  "key": "the restart is coming",
+  "text": "the restart is coming."
+ },
+ {
+  "key": "the stewards have given us a",
+  "text": "The stewards have given us a"
+ },
+ {
+  "key": "the track is drying",
+  "text": "The track is drying."
+ },
+ {
+  "key": "there is debris on the track in sector",
+  "text": "There is debris on the track in sector"
+ },
+ {
+  "key": "thirteen",
+  "text": "thirteen"
+ },
+ {
+  "key": "thirty",
+  "text": "thirty"
+ },
+ {
+  "key": "three",
+  "text": "three"
+ },
+ {
+  "key": "track is green",
+  "text": "Track is green."
+ },
+ {
+  "key": "track limits",
+  "text": "Track limits."
+ },
+ {
+  "key": "tsang",
+  "text": "tsang"
+ },
+ {
+  "key": "twelve",
+  "text": "twelve"
+ },
+ {
+  "key": "twenty",
+  "text": "twenty"
+ },
+ {
+  "key": "two",
+  "text": "two"
+ },
+ {
+  "key": "tyres are about half used",
+  "text": "Tyres are about half used."
+ },
+ {
+  "key": "tyres are nearly gone",
+  "text": "Tyres are nearly gone."
+ },
+ {
+  "key": "undercut threat",
+  "text": "Undercut threat."
+ },
+ {
+  "key": "unsafe release",
+  "text": "unsafe release"
+ },
+ {
+  "key": "vance",
+  "text": "vance"
+ },
+ {
+  "key": "varga",
+  "text": "varga"
+ },
+ {
+  "key": "virtual safety car",
+  "text": "virtual safety car."
+ },
+ {
+  "key": "vsc speeding",
+  "text": "vsc speeding"
+ },
+ {
+  "key": "walcott",
+  "text": "walcott"
+ },
+ {
+  "key": "warning left",
+  "text": "warning left."
+ },
+ {
+  "key": "warnings left",
+  "text": "warnings left."
+ },
+ {
+  "key": "we are racing",
+  "text": "We are racing."
+ },
+ {
+  "key": "we have the car",
+  "text": "We have the car"
+ },
+ {
+  "key": "we need wet tyres",
+  "text": "We need wet tyres."
+ },
+ {
+  "key": "we recommend intermediates",
+  "text": "We recommend intermediates."
+ },
+ {
+  "key": "wets",
+  "text": "wets"
+ },
+ {
+  "key": "yellow",
+  "text": "Yellow"
+ },
+ {
+  "key": "yellow flag",
+  "text": "Yellow flag."
+ },
+ {
+  "key": "your car",
+  "text": "Your car."
+ },
+ {
+  "key": "your current set will make it",
+  "text": "Your current set will make it."
+ },
+ {
+  "key": "zero",
+  "text": "zero"
+ }
+]
