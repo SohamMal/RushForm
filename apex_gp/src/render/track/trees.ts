@@ -249,17 +249,22 @@ function skylineTexture(seed: number, aniso: number): THREE.CanvasTexture {
  * Distant woodland around the park: two rings of treetop silhouettes (open cylinders seen from
  * inside), far enough that the fog turns them into a hazy skyline instead of the ground's edge.
  */
-export function forestSkyline(cx: number, cz: number, radius: number, aniso: number): THREE.Group {
+export function forestSkyline(cx: number, cz: number, radius: number, aniso: number, groundHeight?: (x: number, z: number) => number): THREE.Group {
   const g = new THREE.Group();
   g.name = 'forest-skyline';
   const rings = [
-    { r: radius, h: 26, color: 0x2b4026, seed: 3, rep: 18 },
     { r: radius + 380, h: 48, color: 0x3a5236, seed: 8, rep: 22 },
   ];
   for (const ring of rings) {
     const tex = skylineTexture(ring.seed, aniso);
     tex.repeat.set(ring.rep, 1);
-    const geo = new THREE.CylinderGeometry(ring.r, ring.r, ring.h, 160, 1, true).translate(0, ring.h / 2 - 1, 0);
+    const geo = new THREE.CylinderGeometry(ring.r, ring.r, ring.h, groundHeight ? 360 : 160, 1, true).translate(0, ring.h / 2 - 1, 0);
+    if (groundHeight) {
+      // Ride the terrain: lift each vertex by the ground height beneath it (the ring is centred on cx, cz).
+      const p = geo.getAttribute('position');
+      for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + groundHeight(cx + p.getX(i), cz + p.getZ(i)));
+      p.needsUpdate = true;
+    }
     const mat = new THREE.MeshBasicMaterial({ color: ring.color, alphaMap: tex, alphaTest: 0.5, side: THREE.BackSide, fog: true });
     const m = new THREE.Mesh(geo, mat);
     m.position.set(cx, 0, cz);

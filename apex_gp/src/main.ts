@@ -666,6 +666,7 @@ async function boot(): Promise<void> {
     crew?.update(race);
     rain.update(race?.water ?? 0, race?.time ?? 0, rig.camera);
     trackView.setWater(race?.water ?? 0);
+    trackView.update(rig.camera.position.x, rig.camera.position.z);
     radar.update(frozen || modal.visible ? null : race, now);
     frameCpu.steps = frozen ? 0 : loop.stepsLastFrame;
     if (race) {
