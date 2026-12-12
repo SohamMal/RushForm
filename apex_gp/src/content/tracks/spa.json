@@ -1970,5 +1970,6 @@
     2330,
     4660
   ],
-  "gridOffset": 40
+  "gridOffset": 40,
+  "pit": {"entryS":-95,"exitS":345,"wallRight":10,"fastLane":4.6,"workLane":6.2,"boxCount":10,"boxSpacing":22,"firstBoxS":26,"speedKph":80,"blend":70}
 }

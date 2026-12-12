@@ -1667,5 +1667,6 @@
     1943,
     3886
   ],
-  "gridOffset": 40
+  "gridOffset": 40,
+  "pit": {"entryS":-75,"exitS":435,"wallRight":10,"fastLane":4.6,"workLane":6.2,"boxCount":10,"boxSpacing":22,"firstBoxS":81,"speedKph":80,"blend":70}
 }

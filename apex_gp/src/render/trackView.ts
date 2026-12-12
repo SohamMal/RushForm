@@ -233,7 +233,14 @@ export class TrackView {
       const sides = z.side === 'both' ? [1, -1] as const : z.side === 'left' ? [1] as const : [-1] as const;
       for (const side of sides) stands.push({ s0: z.from, s1: Math.min(s1, z.from + 180), side, rows: 14, gap: 8, seat: 2 });
     }
-    g.add(buildGrandstands(track, stands, anisotropy, footprints, ao));
+    // No stand on the pit side where the pit lane runs: the garages stand there.
+    const lane = track.pit?.def;
+    const clear = !lane ? stands : stands.filter((st) => st.side !== -1 || (() => {
+      const rel = (s: number) => (s > L / 2 ? s - L : s);
+      const a = rel(st.s0), b = a + (((st.s1 - st.s0) % L) + L) % L;
+      return b < lane.entryS || a > lane.exitS;
+    })());
+    g.add(buildGrandstands(track, clear, anisotropy, footprints, ao));
     const braking = this.brakingZones(track);
     g.add(buildTrackside(track, braking, footprints, ao, anisotropy));
     const banks = def.id === 'monza' ? buildEmbankments(track, braking, footprints) : null;
