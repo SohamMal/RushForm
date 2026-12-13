@@ -50,7 +50,7 @@ export type MenuScreen = 'launch' | 'mode' | 'track';
 
 /** Main menu: 3-step launch screen -> mode selection -> track & weekend setup. */
 /** Career ships in the next version: its card stays on the menu, marked and not clickable, until this is true. */
-export const CAREER_OPEN: boolean = false;
+export const CAREER_OPEN: boolean = true;
 
 /** The formation lap ships later: the menu row shows "Coming soon" and every race starts from the grid. */
 export const FORMATION_OPEN: boolean = false;
