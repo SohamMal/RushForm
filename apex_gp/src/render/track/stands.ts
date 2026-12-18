@@ -5,6 +5,7 @@ import { buildCrowd, buildFlags, type Seat } from './crowd';
 import { broadleafCrown, treeMaterials } from './trees';
 import type { AoRun } from './groundAO';
 import type { Footprint } from './scenery';
+import { venueName } from './trackTextures';
 import { SweepBuilder, type ProfilePt } from './sweep';
 
 /**
@@ -229,7 +230,7 @@ function bannerTexture(aniso: number): THREE.CanvasTexture {
     ctx.fillText(text, x0 + w / 2, Hp / 2 + 8, w - 40);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x0 + w - 4, 0, 4, Hp); // seam between banners
   };
-  panel(0, W / 2, '#121418', '#f2f2ee', '#ParcoRealeGP', 190, true);
+  panel(0, W / 2, '#121418', '#f2f2ee', `#${venueName.replace(/ /g, '')}GP`, 190, true);
   panel(W / 2, W / 4, '#8c1d24', '#f2f2ee', 'VOLTANO', 150);
   panel((3 * W) / 4, W / 4, '#f2f2ee', '#0b2238', 'RUSHFORM', 150);
   const t = new THREE.CanvasTexture(c);
@@ -239,7 +240,7 @@ function bannerTexture(aniso: number): THREE.CanvasTexture {
   return t;
 }
 
-export function buildGrandstands(track: TrackModel, specs: StandSpec[], aniso: number, out: Footprint[], ao: AoRun[] = []): THREE.Group {
+export function buildGrandstands(track: TrackModel, specs: StandSpec[], aniso: number, out: Footprint[], ao: AoRun[] = [], home?: [number, number]): THREE.Group {
   const B = track.def.barrierOffset, rng = new Rng(99);
   // Index colour (0–3) + 4 for stands under a roof (drawn darker: the roof blocks most sky light).
   const seatsByColour = [0, 1, 2, 3, 4, 5, 6, 7].map(() => new SweepBuilder(track));
@@ -375,7 +376,7 @@ export function buildGrandstands(track: TrackModel, specs: StandSpec[], aniso: n
     beams.castShadow = true; beams.receiveShadow = true;
     grp.add(beams);
   }
-  grp.add(buildCrowd(crowd, aniso));
+  grp.add(buildCrowd(crowd, aniso, 7, home));
   grp.add(buildBackdrop(backTrees, topFlags, masts, aniso, rng));
   grp.userData.spectators = crowd.length;
   return grp;
