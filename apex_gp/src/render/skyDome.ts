@@ -31,6 +31,12 @@ export function skyDome(theme: SkyTheme, sunDir: THREE.Vector3): THREE.Mesh {
         float s = max(dot(d, sun), 0.0);
         c += glow * (pow(s, 6.0) * 0.45 + pow(s, 60.0) * 0.5) * (1.0 - smoothstep(0.1, 0.6, y));
         if (stars < 0.5 || glow.r > 0.6) c += vec3(1.0, 0.85, 0.6) * smoothstep(0.9993, 0.9996, s) * 2.0 * (1.0 - cover);
+        if (stars > 0.5) {
+          vec3 md = normalize(vec3(-0.45, 0.4, 0.62));
+          float m = dot(d, md);
+          c += vec3(0.95, 0.97, 1.0) * smoothstep(0.9988, 0.9992, m) * 1.6 + vec3(0.5, 0.6, 0.9) * pow(max(m, 0.0), 90.0) * 0.35;
+          c += glow * (1.0 - smoothstep(0.0, 0.16, y)) * 0.55;
+        }
         vec2 uv = d.xz / (y + 0.12);
         float n = noise(uv * vec2(1.1, 2.6)) * 0.55 + noise(uv * vec2(3.1, 6.5)) * 0.3 + noise(uv * 11.0) * 0.15;
         float k = smoothstep(1.0 - cover * 0.85, 1.12 - cover * 0.6, n) * smoothstep(0.02, 0.12, y);
