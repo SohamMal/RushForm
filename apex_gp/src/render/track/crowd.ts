@@ -156,7 +156,7 @@ function flagAtlas(): THREE.CanvasTexture {
 const uTime = { value: 0 };
 
 /** All spectators on the circuit as one instanced mesh, plus a few waving flags. */
-export function buildCrowd(seats: Seat[], aniso: number, seed = 7): THREE.Group {
+export function buildCrowd(seats: Seat[], aniso: number, seed = 7, home?: [number, number]): THREE.Group {
   const rng = new Rng(seed), grp = new THREE.Group();
   const n = seats.length;
   if (!n) return grp;
@@ -176,7 +176,8 @@ export function buildCrowd(seats: Seat[], aniso: number, seed = 7): THREE.Group 
     // Colour: groups of fans a few seats wide share a dominant colour (clubs, families, fan zones);
     // the rest pick from the overall palette.
     const clump = hash3(Math.floor(st.x / 4), Math.floor(st.z / 4), Math.floor(st.y / 1.5));
-    const colour = rng.next() < 0.55 ? pickIndex(clump, SHIRTS) : pickIndex(rng.next(), SHIRTS);
+    // home: a share of the crowd wears the local colour (atlas column).
+    const colour = home && rng.next() < home[1] ? home[0] : rng.next() < 0.55 ? pickIndex(clump, SHIRTS) : pickIndex(rng.next(), SHIRTS);
     let r = rng.next(), pose = 0;
     while (pose < ROWS - 1 && (r -= POSE_SHARE[pose]) > 0) pose++;
     const cell = pose * COLS + colour;
