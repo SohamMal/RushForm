@@ -17,7 +17,7 @@ import { trackMapSvg } from './ui/trackMeta';
 
 import { ProximityRadar } from './ui/proximityRadar';
 import { PracticeGhost } from './render/practiceGhost';
-import { recordPracticeLap } from './ui/practiceBest';
+import { practiceBest, recordPracticeLap } from './ui/practiceBest';
 import * as THREE from 'three';
 import './ui/hud.css';
 import './ui/normal.css';
@@ -48,7 +48,8 @@ import { showPhonePanel } from './input/hostedPhone';
 import { FixedStepLoop } from './sim/loop';
 import { TestDriver } from './sim/testDriver';
 import { createSnapshot, interpolateSnapshot } from './sim/world';
-import { Hud } from './ui/hud';
+import { Hud, formatLap } from './ui/hud';
+import { QuickRaceCard } from './ui/quickRaceCard';
 import { TelemetryOverlay } from './ui/telemetryOverlay';
 import { estimateGrip } from './sim/gripEstimate';
 import { AssistsMenu, LEVEL_SHORT, loadAssists } from './ui/assistsMenu';
@@ -256,6 +257,7 @@ async function boot(): Promise<void> {
     : champRound && championship?.pairedTeams ? AI_DRIVERS.slice(0,opponents) : entrants(opponents);
   mainMenu.championship = championship; mainMenu.refresh(); // the constructor drew it without one
   const modal = new Modal();
+  const quickCard = new QuickRaceCard();
   const raceHud = new RaceHud();
   const aiViews = new Map<string, CarView>();
   const aiSnap: VehicleSnapshot = createSnapshot();
@@ -309,11 +311,14 @@ async function boot(): Promise<void> {
   const hideAiViews = () => { for (const v of aiViews.values()) v.root.visible = false; };
 
   const retireButton = pausedEl.querySelector<HTMLButtonElement>('button[data-pause="retire"]')!;
+  const quickButton = pausedEl.querySelector<HTMLButtonElement>('button[data-pause="quick"]')!;
   const setPaused = (requested: boolean) => {
     paused = requested || rig.contextLost;
     audio.setPaused(paused || blocked());
     pausedEl.classList.toggle('show', paused && !menu.visible && !blocked());
     retireButton.hidden = mode !== 'qualifying' && mode !== 'race';
+    quickButton.hidden = mode !== 'practice';
+    if (paused) quickCard.hide();
     retireButton.textContent = 'Retire from session'; // drops an unconfirmed first click
   };
   // The browser can take the GPU context away (driver reset, memory pressure): pause until it is back.
@@ -357,6 +362,7 @@ async function boot(): Promise<void> {
   };
   const showMenu = () => {
     careerRound = false; applyPlayerCar();
+    quickCard.hide();
     sim.vehicle.slickGrip = 1;
     race = null; mode = 'menu';
     modal.hide();
@@ -393,6 +399,7 @@ async function boot(): Promise<void> {
   const stewardPopup = new StewardPopup();
   let slick: Slick | undefined;
   const startRace = (w: WeekendSettings, order: number[]) => {
+    quickCard.hide();
     cancelFinishShow();
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
@@ -491,11 +498,21 @@ async function boot(): Promise<void> {
     if (!race || !weekend) return;
     const r = race;
     const title = () => r.phase === 'complete' ? 'RACE RESULT' : 'RACE RESULT · PROVISIONAL (cars still finishing)';
+    // A single race ends with one obvious next step: race again, or start the championship (it saves between visits).
     const actions = [
       { label: 'Main menu', key: 'Escape', fn: showMenu },
-      { label: 'Restart race', key: 'KeyR', fn: () => { if (weekend && scoredRace !== r) startRace(weekend, lastOrder); } },
+      { label: 'Start a championship', fn: () => { showMenu(); mainMenu.openSetup('championship'); } },
+      { label: 'Race again ⏎', key: 'Enter', fn: () => { if (weekend && scoredRace !== r) startRace(weekend, lastOrder); } },
     ];
-    const report = () => (r.player.penalties.includes(NO_STOP_REASON) ? `<p>No pit stop: ${NO_STOP_PENALTY} s added to your race time.</p>` : '') + raceTable(r.classification(), r.config.laps) + stewardReport(r);
+    const playerLine = () => {
+      const me = r.classification().find((row) => row.car.isPlayer);
+      if (!me || !r.player.finished || r.player.retired) return '';
+      const from = r.config.gridOrder.indexOf(0) + 1, gained = from - me.position;
+      const change = gained > 0 ? ` (+${gained})` : gained < 0 ? ` (${gained})` : '';
+      const best = Number.isFinite(me.bestLap) ? ` Your best lap this race: <b>${formatLap(me.bestLap)}</b>.` : '';
+      return `<p class="race-hint">You started <b>P${from}</b> and finished <b>P${me.position}</b>${change}.${best}</p>`;
+    };
+    const report = () => (r.player.penalties.includes(NO_STOP_REASON) ? `<p>No pit stop: ${NO_STOP_PENALTY} s added to your race time.</p>` : '') + raceTable(r.classification(), r.config.laps) + playerLine() + stewardReport(r);
     const display = () => {
       const finalActions = champRound && r.phase === 'complete' ? [actions[0],
         { label: 'Championship standings →', key: 'Enter', fn: () => finishChampionshipRound(r) }]
@@ -533,6 +550,7 @@ async function boot(): Promise<void> {
     cancelFinishShow();
     sim.vehicle.slickGrip = 1;
     race = null; mode = 'qualifying';
+    quickCard.hide();
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
     raceHud.hideAll();
@@ -680,6 +698,29 @@ async function boot(): Promise<void> {
     modal.el.querySelector<HTMLButtonElement>('button[data-tyre="medium"]')?.focus();
   };
   mainMenu.onGrandPrix = (w) => startWeekend(w);
+
+  // Quick race: practice → racing in one step. No setup screen, no tyre choice, no qualifying lap:
+  // the practice best lap on this circuit is the qualifying time.
+  const QUICK = { laps: 3, opponents: 9, difficulty: 'medium' } as const;
+  let quickSeed = 1;
+  const quickGrid = () => {
+    const drivers = entrants(QUICK.opponents);
+    const best = practiceBest(trackId);
+    const q = qualifying(drivers, QUICK.difficulty, quickSeed, Number.isFinite(best) ? best : Number.NaN, trackId);
+    return { order: gridOrder('qualifying', drivers, QUICK.difficulty, quickSeed, q), slot: q.findIndex((r) => r.entry === 0) + 1, timed: Number.isFinite(best) };
+  };
+  const startQuickRace = () => {
+    careerRound = false; champRound = false;
+    weekend = { ...mainMenu.settings, ...QUICK, grid: 'qualifying', formation: false };
+    seed = quickSeed;
+    slick = sim.track.pit ? 'medium' : undefined;
+    startRace(weekend, quickGrid().order);
+  };
+  const offerQuickRace = () => {
+    quickSeed = (Date.now() % 100000) + 1;
+    const g = quickGrid();
+    quickCard.show(g.timed ? `Your best lap counts as qualifying: you start <b>P${g.slot}</b>.` : 'No clean lap yet: you start at the back.', startQuickRace);
+  };
   mainMenu.onTrack = (id, then) => switchTrack(id, then);
   mainMenu.onNewChampionship = (w, calendar) => {
     championship = newChampionship(w, calendar);
@@ -706,6 +747,7 @@ async function boot(): Promise<void> {
   mainMenu.onPractice = startPractice;
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Enter' && mode === 'qualifying' && !blocked()) { e.preventDefault(); endQualifying(); }
+    if (e.code === 'Enter' && !e.repeat && mode === 'practice' && quickCard.visible && !blocked() && !paused) { e.preventDefault(); startQuickRace(); }
     if (e.code === 'Enter' && !e.repeat && finishShow.active && finishShow.time > 0.6 && !blocked() && !paused) { e.preventDefault(); finishShow.next(); }
     // Not on the key press that started the race: only once the lap has been running for a moment.
     if (e.code === 'Enter' && !e.repeat && race?.phase === 'formation' && !blocked() && performance.now() - raceStartedAt > 1500) { e.preventDefault(); race.skipFormation(); }
@@ -720,6 +762,7 @@ async function boot(): Promise<void> {
       else retireButton.textContent = 'Confirm: retire (DNF)';
     }
     else if (act === 'guide') openGuide();
+    else if (act === 'quick') { quickSeed = (Date.now() % 100000) + 1; startQuickRace(); }
     else if (act === 'phone') showPhonePanel();
     else if (act === 'restart') {
       if (mode === 'race' && weekend) startRace(weekend, lastOrder);
@@ -769,6 +812,8 @@ async function boot(): Promise<void> {
     get mode() { return mode; },
     startPractice,
     startWeekend,
+    offerQuickRace,
+    startQuickRace,
     showMenu,
     setPaused,
     reset: resetCar,
@@ -846,8 +891,9 @@ async function boot(): Promise<void> {
         if (race) race.step(cmd); else sim.step(cmd);
         if (mode === 'practice' && sim.timing.completedLaps.length > lapsBefore) {
           const lap = sim.timing.completedLaps[lapsBefore];
-          if (lap.valid && !autopilotUsedOnLap) recordPracticeLap(trackId, lap.time);
+          if (lap.valid && !autopilotUsedOnLap && recordPracticeLap(trackId, lap.time)) hud.showFlash(`NEW PERSONAL BEST · ${formatLap(lap.time)}`, 2.5);
           if (lap.valid && !autopilotUsedOnLap) ghost.finish(lap.time, sim.curr);
+          if (!autopilotUsedOnLap) offerQuickRace();
           ghost.reset();
           autopilotUsedOnLap = !!autopilot;
         }

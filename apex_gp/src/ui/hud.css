@@ -366,3 +366,17 @@ body.podium-mode > :not(#game):not(.finish-show) { visibility: hidden !important
 .mm-round { margin-left:auto; font:900 italic 13px system-ui,sans-serif; text-transform:uppercase; color:#d7ff3f; white-space:nowrap; }
 .mm-track-card:has(.mm-round) .mm-diff { margin-left:8px; }
 .menu-foot button:disabled, .menu-foot button.primary:disabled { opacity:.45; cursor:default; }
+
+/* Practice → race invitation (quickRaceCard.ts) and the single-race result line. */
+.quick-card { position:fixed; left:50%; bottom:34px; transform:translate(-50%,12px); width:min(410px,calc(100vw - 32px)); box-sizing:border-box; padding:14px 18px 16px; background:rgba(7,12,18,.94); border:1px solid var(--line); border-top:2px solid var(--lime); border-radius:4px; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:20; }
+.quick-card.show { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+.quick-card h3 { margin:0 0 6px; font:italic 800 18px system-ui; letter-spacing:2px; color:var(--lime); }
+.quick-card p { margin:0 0 4px; font-size:13px; }
+.quick-card .grid-line { color:var(--muted); font-size:12px; }
+.quick-card .grid-line b { color:var(--lime); }
+.quick-foot { display:flex; gap:6px; margin-top:12px; justify-content:flex-end; }
+.quick-foot button { padding:7px 12px; font:700 12px system-ui,sans-serif; color:var(--text); background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:3px; cursor:pointer; }
+.quick-foot button.primary { background:var(--lime); color:#0b1117; border-color:var(--lime); }
+.mobile-drive .quick-card { bottom:auto; top:34%; }
+.race-hint { margin:12px 0 0; font-size:12px; color:var(--muted); }
+.race-hint b { color:var(--text); }

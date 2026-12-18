@@ -55,6 +55,9 @@ export const CAREER_OPEN: boolean = false;
 /** The formation lap ships later: the menu row shows "Coming soon" and every race starts from the grid. */
 export const FORMATION_OPEN: boolean = false;
 
+/** Portal players see only what works: unfinished modes are hidden there instead of shown as "Coming soon". */
+const SHOW_SOON = !CRAZYGAMES;
+
 export class MainMenu {
   readonly el = h('div', 'overlay menu mainmenu');
   settings: WeekendSettings;
@@ -98,6 +101,12 @@ export class MainMenu {
         this.go(this.screen !== 'mode' ? 'mode' : 'launch');
       }
     }, true);
+  }
+
+  /** Jump straight to a mode's setup screen (used by the race result's "Start a championship"). */
+  openSetup(mode: PendingStart): void {
+    this.pendingMode = mode;
+    this.go('track');
   }
 
   private go(screen: MenuScreen): void {
@@ -165,11 +174,11 @@ export class MainMenu {
           <strong>Championship</strong>
           <small>Your season: choose the number of rounds and the circuits.</small>
         </button>
-        <button class="mm-mode-card" data-act="career" ${CAREER_OPEN ? '' : 'disabled'}>
+        ${CAREER_OPEN || SHOW_SOON ? `<button class="mm-mode-card" data-act="career" ${CAREER_OPEN ? '' : 'disabled'}>
           <span class="mm-mode-tag">${CAREER_OPEN ? 'NEW' : 'COMING SOON'}</span>
           <strong>Career</strong>
           <small>Academy, junior series, team offers and seasons, saved in your browser.</small>
-        </button>
+        </button>` : ''}
         <button class="mm-mode-card" data-mode="practice">
           <span class="mm-mode-tag">FREE DRIVE</span>
           <strong>Practice</strong>
@@ -248,7 +257,7 @@ export class MainMenu {
         <div class="menu-row"><div class="menu-label">AI difficulty<small>Pace and consistency only; never their car.</small></div>${seg('difficulty', DIFFICULTIES, (v) => DIFF_LABEL[v])}</div>
         <div class="menu-row"><div class="menu-label">Starting grid</div>${seg('grid', GRID_MODES, (v) => GRID_LABEL[v])}</div>
         <div class="menu-row"><div class="menu-label">Penalties<small>${PENALTY_MODE_NOTE[w.penalties]}</small></div>${seg('penalties', PENALTY_MODES, (v) => PENALTY_LABEL[v])}</div>
-        <div class="menu-row"><div class="menu-label">Formation lap<small>One slow lap before the start. Press Enter during it to skip.</small></div>${FORMATION_OPEN ? seg('formation', ['true', 'false'], (v) => (v === 'true' ? 'On' : 'Off')) : '<span class="soon">Coming soon</span>'}</div>
+        ${FORMATION_OPEN || SHOW_SOON ? `<div class="menu-row"><div class="menu-label">Formation lap<small>One slow lap before the start. Press Enter during it to skip.</small></div>${FORMATION_OPEN ? seg('formation', ['true', 'false'], (v) => (v === 'true' ? 'On' : 'Off')) : '<span class="soon">Coming soon</span>'}</div>` : ''}
       </div>`}
       <div class="menu-foot">
         ${this.onPhone ? '<button data-act="phone">Phone controller</button> ' : ''}
