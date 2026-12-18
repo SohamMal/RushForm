@@ -24,13 +24,19 @@ function tex(c: HTMLCanvasElement, aniso: number, srgb = true, repeat = true): T
 
 const FONT = 'Arial Black, Arial, sans-serif';
 
+/** The circuit's own name on the boards and banners; set before the track is built. */
+export let venueName = 'Parco Reale';
+export function setVenueName(circuit: string): void {
+  venueName = circuit.replace(/ (Grand Prix |Test )?(Circuit|International)$/, '');
+}
+
 /** Concrete barrier face with advertising panels. One repeat = 3 panels (u), full wall height (v). */
 export function wallTexture(aniso: number): THREE.Texture {
   const [c, ctx] = canvas(2048, 128);
   const rng = new Rng(77);
   ctx.fillStyle = '#b9bcbd'; ctx.fillRect(0, 0, 2048, 128);
   for (let i = 0; i < 5000; i++) { const g = 150 + rng.next() * 60; ctx.fillStyle = `rgb(${g},${g},${g})`; ctx.fillRect(rng.next() * 2048, rng.next() * 128, 2, 2); }
-  const panels: [string, string, string][] = [['RUSHFORM', '#0b2238', '#c8f53a'], ['PARCO REALE', '#f2f2ee', '#8c1d24'], ['KESTREL ENGINEERING', '#14161a', '#e8e8e8']];
+  const panels: [string, string, string][] = [['RUSHFORM', '#0b2238', '#c8f53a'], [venueName.toUpperCase(), '#f2f2ee', '#8c1d24'], ['KESTREL ENGINEERING', '#14161a', '#e8e8e8']];
   panels.forEach(([text, bg, fg], i) => {
     const x0 = i * 682 + 8;
     ctx.fillStyle = bg; ctx.fillRect(x0, 18, 666, 92);

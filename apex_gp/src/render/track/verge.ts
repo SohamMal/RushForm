@@ -43,7 +43,7 @@ function noiseTexture(): THREE.DataTexture {
 }
 
 /** `groundLawn`: the ground's lawn texture; cloned here (same image, its own repeat). */
-export function buildVerge(track: TrackModel, groundLawn: THREE.Texture): THREE.Mesh {
+export function buildVerge(track: TrackModel, groundLawn: THREE.Texture, tint: THREE.Color = GRASS_TINT): THREE.Mesh {
   const half = track.def.width / 2, B = track.def.barrierOffset;
   const lat0 = half + 0.4, lat1 = B - 0.02;
   const b = new SweepBuilder(track);
@@ -59,7 +59,7 @@ export function buildVerge(track: TrackModel, groundLawn: THREE.Texture): THREE.
 
   const lawn = groundLawn.clone();
   lawn.repeat.set(1, 1);
-  const mat = new THREE.MeshStandardMaterial({ map: lawn, roughness: 0.95, color: GRASS_TINT });
+  const mat = new THREE.MeshStandardMaterial({ map: lawn, roughness: 0.95, color: tint });
   const uNoise = { value: noiseTexture() };
   const patch = (sh: THREE.WebGLProgramParametersWithUniforms) => {
     sh.uniforms.uVergeNoise = uNoise;

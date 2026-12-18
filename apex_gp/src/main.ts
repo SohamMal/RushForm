@@ -100,7 +100,7 @@ async function boot(): Promise<void> {
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   const sim = createDefaultSimulation(assists, { hz: 500, telemetryHz: 100, telemetrySeconds: 600 }, undefined, trackId);
   const sub = document.querySelector('.hud-top-left .sub');
-  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} ${CRAZYGAMES ? '' : ' · v4 Formula'}`;
+  if (sub) sub.textContent = trackName(trackId).toUpperCase();
   const timingPanel = document.querySelector<HTMLElement>('.lap-timing')!;
   const rearButton = document.querySelector<HTMLButtonElement>('#rear-view')!;
   let rearPointer: number | null = null;
@@ -118,7 +118,7 @@ async function boot(): Promise<void> {
   const params = sim.vehicle.p;
   const quality = readQuality();
 
-  const rig = new SceneRig(document.getElementById('game') as HTMLElement, quality, specOverrides(location.search));
+  const rig = new SceneRig(document.getElementById('game') as HTMLElement, quality, specOverrides(location.search), sim.track.def.id);
   // Dynamic resolution (all presets): trims the render resolution while below ~57 FPS. ?dynres=0 turns it off.
   const dynres = new URLSearchParams(location.search).get('dynres') === '0' ? null : new DynamicResolution((s) => rig.setDynamicScale(s));
   const aniso = Math.min(8, rig.maxAnisotropy);

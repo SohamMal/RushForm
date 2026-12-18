@@ -10,6 +10,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { GradePass, HeatHazePass, MotionBlurPass } from './post/passes';
 import { SHADOW_ONLY_LAYER } from './car/carLod';
+import { venueOf, type SkyTheme } from './track/themes';
+import { skyDome } from './skyDome';
 
 export type QualityPreset = 'low' | 'medium' | 'high';
 
@@ -62,31 +64,26 @@ export function specOverrides(search: string): Partial<PresetSpec> {
   return out as Partial<PresetSpec>;
 }
 
-/** Sun: early-afternoon, from behind the main grandstand. Elevation 42°. */
-const SUN_ELEVATION = 42, SUN_AZIMUTH = -135;
-const SUN_COLOUR = 0xfff0d8, SUN_INTENSITY = 3.1;
 /** Scale on the stock sky shader so the sky sits just above sunlit white (see constructor). */
 const SKY_EXPOSURE = 0.19;
-/** Horizon haze colour, shared by the fog and the reflection environment so distant scenery melts into the sky. */
-const HAZE = new THREE.Color(0xbfd0de);
 
 /**
  * Reflection/ambient environment: an outdoor sky dome (blue zenith, hazy horizon, darker grass
  * below and a bright sun disc), prefiltered with PMREM. Values are kept in a calibrated LDR range
  * except the small sun disc, which gives clear-coat paint its sun glint without blowing out.
  */
-function outdoorEnvironment(renderer: THREE.WebGLRenderer, sunDir: THREE.Vector3): THREE.Texture {
+function outdoorEnvironment(renderer: THREE.WebGLRenderer, sunDir: THREE.Vector3, theme: SkyTheme): THREE.Texture {
   const scene = new THREE.Scene();
-  const haze = HAZE.clone(); // sRGB hex → linear working colour
+  const haze = new THREE.Color(theme.haze); // sRGB hex → linear working colour
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { sun: { value: sunDir.clone().normalize() }, haze: { value: new THREE.Vector3(haze.r, haze.g, haze.b) } },
+    uniforms: { zen: { value: new THREE.Color(theme.dome?.zenith ?? 0x4d7cc4) }, sun: { value: sunDir.clone().normalize() }, haze: { value: new THREE.Vector3(haze.r, haze.g, haze.b) } },
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: /* glsl */ `
-      varying vec3 vDir; uniform vec3 sun; uniform vec3 haze;
+      varying vec3 vDir; uniform vec3 sun; uniform vec3 haze; uniform vec3 zen;
       void main() {
         vec3 d = normalize(vDir);
-        vec3 zenith = vec3(0.075, 0.2, 0.55), ground = vec3(0.05, 0.075, 0.035);
+        vec3 zenith = zen, ground = vec3(0.05, 0.075, 0.035);
         vec3 c = d.y > 0.0 ? mix(haze, zenith, pow(d.y, 0.5)) : mix(haze * 0.55, ground, pow(-d.y, 0.3));
         // Skyline: a dark, uneven tree line with a few grandstands (pale roof edge over dark seating), and
         // a pale band of advertising boards just below the horizon. It gives glossy paint the dark/bright
@@ -161,7 +158,8 @@ export class SceneRig {
   readonly preset: QualityPreset;
   private readonly spec: PresetSpec;
   private readonly sunDir: THREE.Vector3;
-  private readonly sky: Sky;
+  private readonly sky: THREE.Object3D;
+  private readonly theme: SkyTheme;
   private readonly outdoorFog: THREE.Fog;
   private readonly sun: THREE.DirectionalLight | null = null;
   private readonly csm: CSM | null = null;
@@ -196,7 +194,8 @@ export class SceneRig {
    * `overrides` change single preset settings (developer use: `?spec=msaa:0,bloom:0` in main.ts),
    * for one-variable performance comparisons.
    */
-  constructor(container: HTMLElement, preset: QualityPreset, overrides: Partial<PresetSpec> = {}) {
+  constructor(container: HTMLElement, preset: QualityPreset, overrides: Partial<PresetSpec> = {}, venue = 'monza') {
+    const theme = (this.theme = venueOf(venue).sky);
     this.preset = preset;
     const spec = (this.spec = { ...PRESETS[preset], ...overrides });
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -215,18 +214,18 @@ export class SceneRig {
     this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.05, 3000);
 
     // Backdrop: physical sky.
-    this.sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - SUN_ELEVATION), THREE.MathUtils.degToRad(SUN_AZIMUTH));
+    this.sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - theme.elevation), THREE.MathUtils.degToRad(theme.azimuth));
     const sky = new Sky();
     sky.scale.setScalar(4000);
     const u = sky.material.uniforms;
     // Turbidity 5 / mie .006: a hazier afternoon sky (3.5 was a deep, clear blue). Above ~8 the
     // sunlight on the clouds turns pink.
-    u['turbidity'].value = 5;
+    u['turbidity'].value = theme.turbidity;
     u['rayleigh'].value = 1.0;
     u['mieCoefficient'].value = 0.006;
     u['mieDirectionalG'].value = 0.82;
     u['sunPosition'].value.copy(this.sunDir);
-    u['cloudCoverage'].value = 0.32;
+    u['cloudCoverage'].value = theme.clouds;
     u['cloudDensity'].value = 0.5;
     // The stock sky is ~5–10x brighter than a sunlit white surface (real: the other way round),
     // which washed out the scene under tone mapping and fed the whole sky into the bloom. Its
@@ -234,7 +233,7 @@ export class SceneRig {
     // with reference screenshots), so after scaling: 15 % less saturation, a light veil of haze
     // over the whole dome, and a horizon that fades into exactly the fog colour, so distant
     // scenery melts into the sky instead of standing against a blue band.
-    const hz = HAZE.clone(); // linear working colour, as the fog renders it
+    const hz = new THREE.Color(theme.haze); // linear working colour, as the fog renders it
     sky.material.onBeforeCompile = (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( texColor, 1.0 );', /* glsl */ `
         vec3 c = texColor * ${SKY_EXPOSURE.toFixed(3)};
@@ -244,22 +243,22 @@ export class SceneRig {
         c = mix(c, vec3(${hz.r.toFixed(4)}, ${hz.g.toFixed(4)}, ${hz.b.toFixed(4)}), clamp(hzw * hzw * 0.85 + 0.1, 0.0, 1.0));
         gl_FragColor = vec4( c, 1.0 );`);
     };
-    this.sky = sky;
-    this.scene.add(sky);
+    this.sky = theme.dome ? skyDome(theme, this.sunDir) : sky;
+    this.scene.add(this.sky);
 
-    this.scene.environment = outdoorEnvironment(renderer, this.sunDir);
+    this.scene.environment = outdoorEnvironment(renderer, this.sunDir, theme);
     this.scene.environmentIntensity = 0.85;
     // Aerial perspective: haze starts close and builds slowly, so the far end of a straight and the
     // distant stands soften (was 300–2200 m: everything up to 300 m equally crisp).
-    this.outdoorFog = new THREE.Fog(HAZE, 60, 2000);
+    this.outdoorFog = new THREE.Fog(theme.haze, theme.fogNear, theme.fogFar);
     this.scene.fog = this.outdoorFog;
-    this.scene.add(new THREE.HemisphereLight(0xd6e6ff, 0x55623f, 0.25));
+    this.scene.add(new THREE.HemisphereLight(...theme.fill));
 
     if (spec.cascades > 0) {
       const csm = new CSM({
         camera: this.camera, parent: this.scene, cascades: spec.cascades, maxFar: spec.shadowFar,
         mode: 'custom', shadowMapSize: spec.shadowMapSize, lightDirection: this.sunDir.clone().negate(),
-        lightIntensity: SUN_INTENSITY, lightNear: 1, lightFar: 1200, lightMargin: 120, shadowBias: -0.0002,
+        lightIntensity: theme.sunIntensity, lightNear: 1, lightFar: 1200, lightMargin: 120, shadowBias: -0.0002,
         // Tight first cascade for a crisp car shadow in the chase/cockpit views, wide ones for scenery.
         customSplitsCallback: (n: number, _near: number, _far: number, breaks: number[]) => {
           const split = n === 4 ? [0.03, 0.1, 0.32, 1] : [0.055, 0.25, 1];
@@ -268,13 +267,13 @@ export class SceneRig {
       });
       csm.fade = true;
       for (const l of csm.lights) {
-        l.color.set(SUN_COLOUR); l.shadow.normalBias = 0.04;
+        l.color.set(theme.sun); l.shadow.normalBias = 0.04;
         // Shadow cameras also see the shadow-only layer (one merged caster per opponent; see carLod.ts).
         l.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
       }
       this.csm = csm;
     } else {
-      const sun = new THREE.DirectionalLight(SUN_COLOUR, SUN_INTENSITY);
+      const sun = new THREE.DirectionalLight(theme.sun, theme.sunIntensity);
       sun.position.copy(this.sunDir).multiplyScalar(100);
       this.scene.add(sun);
       this.sun = sun;
@@ -331,7 +330,7 @@ export class SceneRig {
     canvas.addEventListener('webglcontextrestored', () => {
       this.contextLost = false;
       const old = this.scene.environment;
-      this.scene.environment = outdoorEnvironment(renderer, this.sunDir);
+      this.scene.environment = outdoorEnvironment(renderer, this.sunDir, this.theme);
       old?.dispose();
       this.onContextRestored?.();
     });

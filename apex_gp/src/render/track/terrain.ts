@@ -43,7 +43,7 @@ export function terrainHeight(x: number, z: number, o: TerrainOptions): number {
   const seed = o.seed ?? 31, amp = o.maxHeight ?? 55;
   const n = worldNoise(x, z, 1100, seed, 4);
   const crest = Math.pow(Math.max(0, (n - 0.32) / 0.68), 1.35);
-  return ramp * (amp * crest + 6 * worldNoise(x, z, 600, seed + 7, 2));
+  return ramp * (amp * crest + Math.min(6, amp) * worldNoise(x, z, 600, seed + 7, 2));
 }
 
 export class Terrain {
