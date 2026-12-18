@@ -3,7 +3,7 @@ import { Rng } from '../../sim/math/rng';
 import type { Ground } from './themes';
 
 /** Ground for circuits that are not on green grass: sun-dried grass tint, or a sand texture. */
-export function groundTexture(kind: Ground, aniso: number): { map?: THREE.Texture; tint: THREE.Color } | null {
+export function groundTexture(kind: Ground, aniso: number, dim = 1): { map?: THREE.Texture; tint: THREE.Color } | null {
   if (kind === 'grass') return null;
   if (kind === 'dry') return { tint: new THREE.Color(1.75, 1.22, 0.7) };
   const c = document.createElement('canvas');
@@ -22,5 +22,5 @@ export function groundTexture(kind: Ground, aniso: number): { map?: THREE.Textur
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = aniso;
   t.repeat.set(720, 720);
-  return { map: t, tint: new THREE.Color(1, 1, 1) };
+  return { map: t, tint: new THREE.Color(dim, dim, dim * 1.08) };
 }

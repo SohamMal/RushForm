@@ -28,6 +28,8 @@ export interface VenueTheme {
   /** Hills beyond the circuit: height (m) and the number of trees on them. */
   hills: number; hillForest: number;
   treeline: boolean;
+  /** Floodlit night race: dark surroundings, lit road. */
+  night?: boolean;
   /** Home-crowd colour (column of the crowd atlas: 0 red, 1 white, 2 green, 3 navy, 6 orange) and share. */
   crowd?: [number, number];
 }
@@ -61,10 +63,10 @@ export const VENUES: Record<string, VenueTheme> = {
   monza: { sky: day(), ground: 'grass', trees: trees(190, 0.86, 0.14, 0, 0), parkland: 1500, hills: 150, hillForest: 16000, treeline: true, crowd: [0, 0.6] },
   mexico: { sky: day({ haze: 0xd8cdb8, turbidity: 7, clouds: 0.22 }), ground: 'dry', trees: trees(55, 0.75, 0.1, 0.15, 0), parkland: 500, hills: 190, hillForest: 6000, treeline: false, crowd: [2, 0.45] },
   silverstone: { sky: overcast(), ground: 'grass', trees: trees(14, 0.6, 0.1, 0, 0.3), parkland: 350, hills: 25, hillForest: 2500, treeline: true, crowd: [3, 0.4] },
-  sakhir: { sky: night(), ground: 'sand', trees: trees(26, 0, 0, 0.6, 0.4), parkland: 0, hills: 30, hillForest: 0, treeline: false, crowd: [1, 0.45] },
+  sakhir: { sky: night(), ground: 'sand', trees: trees(26, 0, 0, 0.6, 0.4), parkland: 0, hills: 30, hillForest: 0, treeline: false, night: true, crowd: [1, 0.45] },
   melbourne: { sky: day({ elevation: 34, haze: 0xc4dbee, turbidity: 3, clouds: 0.25 }), ground: 'grass', trees: trees(90, 0.8, 0.05, 0.15, 0), parkland: 900, hills: 0, hillForest: 0, treeline: false },
   montreal: { sky: day({ haze: 0xbdd2e4, turbidity: 3.5, clouds: 0.4 }), ground: 'grass', trees: trees(130, 0.7, 0.3, 0, 0, 24), parkland: 700, hills: 0, hillForest: 0, treeline: false },
-  yasmarina: { sky: sunset({ elevation: 9, haze: 0x8d7398, sun: 0xffc39a, sunIntensity: 2.4, dome: { zenith: 0x0c1440, mid: 0x54407a, glow: 0xff8a6a, clouds: 0.2, cloudColour: 0xd98ab0, stars: true } }), ground: 'sand', trees: trees(30, 0, 0, 0.8, 0.2), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [1, 0.4] },
+  yasmarina: { sky: sunset({ elevation: 9, haze: 0x8d7398, sun: 0xffc39a, sunIntensity: 2.4, dome: { zenith: 0x0c1440, mid: 0x54407a, glow: 0xff8a6a, clouds: 0.2, cloudColour: 0xd98ab0, stars: true } }), ground: 'sand', trees: trees(30, 0, 0, 0.8, 0.2), parkland: 0, hills: 0, hillForest: 0, treeline: false, night: true, crowd: [1, 0.4] },
   shanghai: { sky: overcast({ haze: 0xbfc0bb, fogFar: 1700 }), ground: 'grass', trees: trees(40, 0.8, 0.2, 0, 0), parkland: 700, hills: 0, hillForest: 0, treeline: true, crowd: [0, 0.45] },
   sepang: { sky: day({ elevation: 55, haze: 0xc6d6da, turbidity: 6, clouds: 0.55 }), ground: 'grass', trees: trees(150, 0.5, 0, 0.5, 0), parkland: 1200, hills: 90, hillForest: 14000, treeline: true },
   hockenheim: { sky: day({ elevation: 38, clouds: 0.45 }), ground: 'grass', trees: trees(200, 0.15, 0.85, 0, 0, 40), parkland: 900, hills: 30, hillForest: 16000, treeline: true, crowd: [1, 0.3] },

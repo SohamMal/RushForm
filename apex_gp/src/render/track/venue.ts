@@ -244,20 +244,42 @@ function fireworks(c: Ctx, n: number): void {
   }
 }
 
-/** Floodlight masts around the whole lap, for night circuits. */
+/** Soft round light texture (white centre fading out) for halos and pools. */
+function glowTexture(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const ctx = cv.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,0.55)'); g.addColorStop(0.5, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+  }
+  return new THREE.CanvasTexture(cv);
+}
+
+/** Floodlight masts around the whole lap, for night circuits: lit heads, glow halos and pools of light on the ground. */
 function floodlights(c: Ctx, spacing = 110): void {
   const B = c.track.def.barrierOffset, pole = mat(0x8a93a0, 0.4, 0.7), lamp = mat(0xffffff, 0.3, 0, 0xfff4da, 2.6);
-  const poles: THREE.BufferGeometry[] = [], heads: THREE.BufferGeometry[] = [];
+  const poles: THREE.BufferGeometry[] = [], heads: THREE.BufferGeometry[] = [], halos: number[] = [], pools: THREE.BufferGeometry[] = [];
   for (let s = 0, i = 0; s < c.track.length; s += spacing, i++) {
-    const lat = (i % 2 ? 1 : -1) * (B + 6), p = c.track.poseAt(s, lat);
+    const side = i % 2 ? 1 : -1, p = c.track.poseAt(s, side * (B + 6));
     if (!clearOf(c, p.x, -p.y, B + 3)) continue;
-    const h = c.track.poseAt(s, 0).heading;
+    const h = c.track.poseAt(s, 0).heading, t = c.track.poseAt(s, side * (B - 14));
     poles.push(cyl(0.2, 0.34, 26, 6).translate(p.x, 13, -p.y));
     heads.push(boxGeo(5, 1.8, 0.6).rotateY(h).translate(p.x, 26.5, -p.y));
+    halos.push(p.x, 26.5, -p.y);
+    // The pool lands on the track side of the mast, where the lamp points.
+    pools.push(new THREE.PlaneGeometry(64, 64).rotateX(-Math.PI / 2).translate(t.x, 0.09, -t.y));
   }
   if (!poles.length) return;
   mesh(c.g, mergeGeometries(poles)!, pole, 0, 0, 0, false);
   mesh(c.g, mergeGeometries(heads)!, lamp, 0, 0, 0, false);
+  const tex = glowTexture();
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.Float32BufferAttribute(halos, 3));
+  c.g.add(new THREE.Points(pg, new THREE.PointsMaterial({ map: tex, color: 0xfff0d0, size: 30, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+  const pool = new THREE.Mesh(mergeGeometries(pools)!, new THREE.MeshBasicMaterial({ map: tex, color: 0xffe8c0, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  pool.renderOrder = 2;
+  c.g.add(pool);
 }
 
 /** Rows of garages' roof replaced by a signature roof over the pit building. */
@@ -469,10 +491,13 @@ const LANDMARKS: Record<string, (c: Ctx) => void> = {
     const s = c.track.length * 0.66;
     water(c, c.track.poseAt(s, 0).x, -c.track.poseAt(s, 0).y, 330, 260, 12, mat(0x123a66, 0.06, 0.9));
     boats(c, c.track.poseAt(s, 0).x, -c.track.poseAt(s, 0).y, 560, 90, true);
-    const B = c.track.def.barrierOffset, hues = [0x41c8ff, 0x8a6bff, 0xff5bb0, 0xffa54a];
-    for (let i = 0; i <= 18; i++) {
-      const g = frame(c, s - 54 + i * 6, 0), h = hues[Math.floor(i / 3) % 4];
-      mesh(g, new THREE.TorusGeometry(B + 7, 0.35, 6, 40, Math.PI).rotateY(Math.PI / 2), mat(h, 0.3, 0.3, h, 1.5), 0, 0.5, 0, false);
+    const B = c.track.def.barrierOffset;
+    // The hotel's light shell over the road: thin ribs whose colour drifts slowly between teal, violet and rose.
+    const ribMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x22d3ee, emissiveIntensity: 1.1, roughness: 0.4 });
+    for (let i = 0; i <= 9; i++) {
+      const g = frame(c, s - 45 + i * 10, 0);
+      const rib = mesh(g, new THREE.TorusGeometry(B + 7, 0.22, 6, 44, Math.PI).rotateY(Math.PI / 2), ribMat, 0, 0.4, 0, false);
+      if (i === 0) rib.onBeforeRender = () => { ribMat.emissive.setHSL((0.5 + 0.22 * Math.sin(performance.now() / 5000)) % 1, 1, 0.5); };
     }
     for (const side of [1, -1] as const) {
       const g = frame(c, s, side * (B + 24));

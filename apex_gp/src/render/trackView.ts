@@ -78,10 +78,12 @@ function strip(track: TrackModel, latA: number, latB: number, y: number, uRepeat
 export class TrackView {
   private readonly road: THREE.MeshStandardMaterial;
   private lastWater = 0;
+  /** Roughness of the dry road: lower at night, where the floodlights shine on it. */
+  private dryRough = 1;
   setWater(water: number) {
     if (water === this.lastWater) return;
     this.lastWater = water;
-    this.road.roughness = 1 - water * 0.7;
+    this.road.roughness = this.dryRough * (1 - water * 0.7);
     this.road.color.setScalar(1 - water * 0.36);
   }
   readonly group = new THREE.Group();
@@ -96,7 +98,7 @@ export class TrackView {
 
     // Ground: mown parkland.
     const venue = venueOf(def.id);
-    const ground = groundTexture(venue.ground, anisotropy);
+    const ground = groundTexture(venue.ground, anisotropy, venue.night ? 0.34 : 1);
     const lawn = ground?.map ?? lawnTexture(anisotropy);
     const tint = ground?.tint ?? GRASS_TINT;
     lawn.repeat.set(720, 720);
@@ -115,6 +117,7 @@ export class TrackView {
     const asphalt = asphaltTextures(anisotropy);
     const roadMat = new THREE.MeshStandardMaterial({ map: asphalt.map, roughnessMap: asphalt.rough, normalMap: asphalt.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 1, metalness: 0 });
     this.road = roadMat;
+    if (venue.night) { this.dryRough = 0.62; roadMat.roughness = 0.62; }
     const road = new THREE.Mesh(finish(strip(track, half + 0.4, -half - 0.4, 0, 14, () => true)), roadMat);
     road.receiveShadow = true;
     g.add(road);
