@@ -100,7 +100,7 @@ async function boot(): Promise<void> {
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   const sim = createDefaultSimulation(assists, { hz: 500, telemetryHz: 100, telemetrySeconds: 600 }, undefined, trackId);
   const sub = document.querySelector('.hud-top-left .sub');
-  if (sub) sub.textContent = `${trackName(trackId).toUpperCase()} ${CRAZYGAMES ? '' : ' · v4 Formula'}`;
+  if (sub) sub.textContent = trackName(trackId).toUpperCase();
   const timingPanel = document.querySelector<HTMLElement>('.lap-timing')!;
   const rearButton = document.querySelector<HTMLButtonElement>('#rear-view')!;
   let rearPointer: number | null = null;

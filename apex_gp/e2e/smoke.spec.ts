@@ -24,7 +24,7 @@ test('boots without errors and drives with the keyboard', async ({ page }) => {
   await page.goto('/?mode=practice&quality=medium');
   await page.waitForFunction(() => 'window' in globalThis && (window as unknown as { __apex?: unknown }).__apex !== undefined);
   await expect(page.locator('#game canvas')).toBeVisible();
-  await expect(page.locator('.interim')).toContainText('AGP-26 CAR MODEL');
+  await expect(page.locator('.hud-top-left .sub')).toContainText('PARCO REALE');
   await page.evaluate(() => (window as unknown as { __apex: { setPaused(p: boolean): void } }).__apex.setPaused(false));
   await page.locator('body').click({ position: { x: 640, y: 300 } });
   await page.evaluate(() => (window as unknown as { __apex: { setPaused(p: boolean): void } }).__apex.setPaused(false));
