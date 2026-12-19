@@ -18,6 +18,7 @@ assert.equal(r.control.flag,'yellow');
 r.time+=3.1;
 r.control.update(r,.01);
 assert.equal(r.control.flag,'vsc');
+r.time+=6.1; // the slow-down time after the VSC is called is over
 c.sim.vehicle.vx=48;
 for(let i=0;i<2500;i++) r.control.supervise(r,c,r.dt);
 assert.deepEqual(c.penalties,['VSC speeding']);
@@ -26,7 +27,7 @@ r.control.supervise(r,c,r.dt);
 c.sim.vehicle.vx=48;
 for(let i=0;i<1700;i++) r.control.supervise(r,c,r.dt);
 assert.equal(c.penalties.length,2);
-r.time+=18;
+r.time+=12;
 r.control.update(r,.01);
 assert.equal(r.control.flag,'green');
 
@@ -57,6 +58,15 @@ assert.equal(neutral.control.flag,'safety');
 neutral.cars[1].dist=neutral.player.dist+12;
 neutral.control.update(neutral,.01);
 neutral.control.update(neutral,.01);
+assert.deepEqual(neutral.cars[1].penalties,[]);
+assert.match(neutral.control.advice(neutral,neutral.cars[1]),/Give the place back/);
+// Giving it back ends the matter.
+neutral.cars[1].dist=neutral.player.dist-5;
+neutral.control.update(neutral,.01);
+assert.equal(neutral.control.advice(neutral,neutral.cars[1]),'');
+// Keeping it costs the penalty.
+neutral.cars[1].dist=neutral.player.dist+12;
+for(let i=0;i<1100;i++)neutral.control.update(neutral,.01);
 assert.deepEqual(neutral.cars[1].penalties,['Passing under caution']);
 neutral.phase='chequered';neutral.control.update(neutral,.01);
 neutral.control.report(neutral,100,true);

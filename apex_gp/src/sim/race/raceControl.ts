@@ -9,6 +9,16 @@ export const flagTitle: Record<Flag,string> = {
 };
 const VSC_SPEED = 120 / 3.6;
 const PIT_SPEED = 80 / 3.6;
+/** Time to get down to the VSC speed after it is called (s). The delta only starts counting after this. */
+const VSC_SLOWDOWN = 4;
+/** The delta is the VSC rule; being this far over the target speed (m/s) is an offence of its own. */
+const VSC_OVERSPEED = 25 / 3.6;
+/** How far ahead of the delta (s) a car may get. */
+const VSC_DELTA = -1.5;
+/** Continuous breach before a speeding penalty, and time to drop back behind the safety car (s). */
+const SPEED_GRACE = 3, PACE_CAR_GRACE = 6;
+/** Time to give a place back after passing under caution (s). */
+const GIVE_BACK = 10;
 
 // Time along the neutralised racing line. Reused for every car and every race on a circuit.
 class ReferenceLap {
@@ -83,6 +93,10 @@ export class RaceControl {
   private lastOrder: number[] = [];
   private overSpeed = new Map<number,number>();
   private penalised = new Set<number>();
+  /** Cars still slowing down after the VSC was called. */
+  private readonly slowing = new Set<number>();
+  /** Cars that passed under caution and may still give the place back: the car passed, and the time left (s). */
+  private readonly giveBack = new Map<number,{from:number; left:number}>();
 
   private change(r:Race, flag:Flag) {
     if (flag === 'green' && this.flag === 'restart' && r.phase === 'racing') this.restarted = true;
@@ -94,6 +108,9 @@ export class RaceControl {
 
     this.overSpeed.clear();
     this.penalised.clear();
+    this.slowing.clear();
+    if (flag === 'vsc') for (const c of r.cars) this.slowing.add(c.index);
+    if (flag === 'green') this.giveBack.clear();
     this.unlapping = false; this.lapped.clear();
     if (flag === 'safety') {
       this.pitOpen = false;
@@ -237,13 +254,40 @@ export class RaceControl {
       for (let i=1;i<this.queue.length;i++) {
         const c=this.queue[i], front=this.queue[i-1];
         const restricted = this.flag !== 'yellow' || Number.isFinite(this.speedLimit(c));
-        if (restricted && !this.lapped.has(c.index) && c.dist > front.dist+8 && this.lastOrder.indexOf(c.index)>this.lastOrder.indexOf(front.index)) {
-          this.penalty(r,c,'Passing under caution');
-          this.lastOrder.splice(this.lastOrder.indexOf(c.index),1);
-          this.lastOrder.splice(this.lastOrder.indexOf(front.index),0,c.index);
-        }
+        // A car limping on a puncture may be passed.
+        if (restricted && !this.giveBack.has(c.index) && !this.lapped.has(c.index) && !(front.ai && front.ai.limp < 1) &&
+            c.dist > front.dist+8 && this.lastOrder.indexOf(c.index)>this.lastOrder.indexOf(front.index))
+          this.giveBack.set(c.index,{from:front.index,left:GIVE_BACK});
       }
+      this.updateGiveBack(r,step);
     }
+  }
+
+  /** A pass under caution is only penalised if the place is not given back in time. */
+  private updateGiveBack(r:Race, step:number) {
+    for (const [index,g] of this.giveBack) {
+      const c=r.cars[index], front=r.cars[g.from];
+      if (!this.queue.includes(c) || !this.queue.includes(front) || this.lapped.has(index) || c.dist <= front.dist) {
+        this.giveBack.delete(index); continue;
+      }
+      g.left -= step;
+      if (g.left > 0) continue;
+      this.giveBack.delete(index);
+      this.penalty(r,c,'Passing under caution');
+      this.lastOrder.splice(this.lastOrder.indexOf(index),1);
+      this.lastOrder.splice(this.lastOrder.indexOf(g.from),0,index);
+    }
+  }
+
+  /** What the driver must do right now to avoid a penalty, or '' when all is well. */
+  advice(r:Race, c:RaceCar): string {
+    if (c.inPit || c.finished) return '';
+    const g=this.giveBack.get(c.index);
+    if (g) return 'Give the place back to ' + r.cars[g.from].driver.code + ' · ' + Math.ceil(g.left) + 's';
+    if (this.flag === 'safety' && c.dist > this.paceDistance + 4 && !this.lapped.has(c.index)) return 'Drop behind the safety car';
+    if (this.flag !== 'vsc') return '';
+    const over=c.sim.vehicle.speed-this.speedLimit(c), delta=this.delta(r,c);
+    return over > VSC_OVERSPEED || (delta < -0.5 && over > -1) ? 'Slow down' : '';
   }
 
   get paceCarInGarage() {
@@ -275,6 +319,12 @@ export class RaceControl {
     if (!c.inPit && this.flag === 'green' && !this.overSpeed.has(c.index)) return;
     if (c.inPit && this.flag==='vsc' && this.reference) c.vscStart=r.time-this.reference.time(c.dist);
     const cap=this.speedLimit(c), speed=c.sim.vehicle.speed;
+    // Nobody can stop on the spot: the delta starts once the car is down to speed, or the slow-down time is up.
+    if (this.slowing.has(c.index)) {
+      if (this.flag !== 'vsc' || speed <= cap+1 || r.time-this.since >= VSC_SLOWDOWN) this.slowing.delete(c.index);
+      if (this.flag === 'vsc' && this.delta(r,c) < 0) c.vscStart=r.time-this.reference!.time(c.dist);
+    }
+    const slowing=this.slowing.has(c.index);
     const delta=this.delta(r,c);
     const target=c.ai && delta < -0.3 ? Math.max(8,cap+Math.max(-8,delta*2)) : cap;
     if (c.ai && speed>target-1) {
@@ -283,15 +333,19 @@ export class RaceControl {
     }
     // Allow reaction and braking time, with one charge per continuous breach.
     const passedPaceCar = this.flag === 'safety' && !c.inPit && c.dist > this.paceDistance + 4 && !this.lapped.has(c.index);
-    const limited=c.inPit || this.flag==='vsc' || passedPaceCar;
-    if (!limited || (!passedPaceCar && speed<=cap+1 && delta>=-1.5)) {
+    const vsc=this.flag==='vsc' && !c.inPit;
+    const tooFast=c.inPit ? speed>cap+1 : vsc && !slowing && speed>cap+VSC_OVERSPEED;
+    const ahead=vsc && !slowing && delta<VSC_DELTA;
+    if (!passedPaceCar && !tooFast && !ahead) {
       this.overSpeed.delete(c.index); this.penalised.delete(c.index); return;
     }
+    // Driving below the target is already giving the time back: the clock waits.
+    if (ahead && !tooFast && !passedPaceCar && speed<cap-1) return;
     const duration=(this.overSpeed.get(c.index)??0)+step;
     this.overSpeed.set(c.index,duration);
-    if (duration>3 && !this.penalised.has(c.index)) {
+    if (duration>(passedPaceCar ? PACE_CAR_GRACE : SPEED_GRACE) && !this.penalised.has(c.index)) {
       this.penalised.add(c.index);
-      this.penalty(r,c,passedPaceCar?'Passing the safety car':c.inPit?'Pit lane speeding':delta < -1.5?'Ahead of VSC delta':'VSC speeding');
+      this.penalty(r,c,passedPaceCar?'Passing the safety car':c.inPit?'Pit lane speeding':ahead?'Ahead of VSC delta':'VSC speeding');
     }
   }
 
