@@ -195,6 +195,7 @@ export class PitRadio {
     const flag = (r!.control.flag === 'green' ? '' : flagTitle[r!.control.flag].toUpperCase()) +
       (Number.isFinite(cap) ? ' · ' + Math.round(cap*3.6/5)*5 + ' km/h' : '') +
       (r!.control.flag === 'vsc' && !r!.player.inPit ? ' · Δ ' + (delta>=0?'+':'') + delta.toFixed(1) + 's' : '');
+    const advice = r!.stewards.active ? r!.control.advice(r!, r!.player).toUpperCase() : '';
     const owed = r!.stewards.pending(r!.player);
     const pit = r!.player.sim.track.pit;
     const offset = pit ? pit.rel(r!.player.sim.s) : 0;
@@ -223,7 +224,7 @@ export class PitRadio {
     if (s.active && r!.config.autoPit !== false)
       guide = s.phase === 'Pit exit' ? ' · Auto pit · you take over at the exit line' : s.phase === 'Changing tyres' || s.phase === 'Serving penalty' ? ' · Auto pit · stopped in your box' : ' · Auto pit · hands off';
     const weather = r!.config.showers ? 'Water ' + Math.round(r!.water * 100) + '% · ' : '';
-    const stripText = (flag + guide).replace(/^ · /, '');
+    const stripText = (advice + (advice && flag ? ' · ' : '') + flag + guide).replace(/^ · /, '');
     if (stripText !== this.lastStrip) {
       this.lastStrip = stripText;
       const logo = document.createElement('b'), head = document.createElement('span'), message = document.createElement('em');
