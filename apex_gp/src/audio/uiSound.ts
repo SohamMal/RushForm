@@ -6,7 +6,7 @@ import type { AudioEngine } from './audioEngine';
  * is up, and follows the same volume and mute settings.
  */
 /** public/assets/music, played one after another. Only the one playing is downloaded. */
-const TRACKS = ['/assets/music/menu-1.mp3', '/assets/music/menu-2.mp3', '/assets/music/menu-3.mp3'];
+const TRACKS = [1, 2, 3].map((n) => `${import.meta.env.BASE_URL}assets/music/menu-${n}.mp3`);
 const MUSIC_LEVEL = 0.35;
 export type UiCue = 'click' | 'whoosh' | 'gun' | 'rev' | 'beep' | 'go';
 

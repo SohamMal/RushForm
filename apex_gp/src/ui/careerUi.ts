@@ -23,7 +23,7 @@ const TIER_LABEL = { bottom: 'Back of the grid', lowmid: 'Lower midfield', mid: 
 const pct = (v: number) => Math.round(v * 100);
 
 /** The team's car, rendered from the game's own model (tools/loader-car.html). */
-const carPicture = (team: number) => `<img class="cr-car" src="/assets/cars/team-${team}.webp" alt="" width="720" height="280">`;
+const carPicture = (team: number) => `<img class="cr-car" src="${import.meta.env.BASE_URL}assets/cars/team-${team}.webp" alt="" width="720" height="280">`;
 
 export class CareerUi {
   readonly el = document.createElement('div');
