@@ -3,11 +3,16 @@
  * every call is a no-op. The SDK script tag is added to index.html by vite.config.ts.
  * Docs: https://docs.crazygames.com/sdk/intro/
  */
+import { useCloudProgress } from './progress';
+import type { KeyValueStorage } from '../sim/career/store';
+
 export const CRAZYGAMES = import.meta.env.MODE === 'crazygames';
 
 interface Settings { muteAudio?: boolean }
 interface Sdk {
   init(): Promise<void>;
+  /** Saves that follow a signed-in player. Needs "Progress Save: Data Module" ticked when uploading. */
+  data?: KeyValueStorage;
   game: {
     settings?: Settings;
     addSettingsChangeListener?(listener: (s: Settings) => void): void;
@@ -28,7 +33,7 @@ function call(fn: (s: Sdk) => void): void {
 }
 
 /** Start the SDK. Never blocks the game for more than a few seconds. */
-export async function initPlatform(onMute: (muted: boolean) => void): Promise<void> {
+export async function initPlatform(onMute: (muted: boolean) => void, progressKeys: readonly (readonly string[])[] = []): Promise<void> {
   if (!CRAZYGAMES) return;
   const found = (window as unknown as { CrazyGames?: { SDK?: Sdk } }).CrazyGames?.SDK;
   if (!found) return; // script blocked or offline
@@ -41,6 +46,9 @@ export async function initPlatform(onMute: (muted: boolean) => void): Promise<vo
     });
   }).catch((e: unknown) => console.warn('CrazyGames SDK unavailable:', e));
   await Promise.race([ready, new Promise<void>((resolve) => setTimeout(resolve, 3000))]);
+  // Decided once, here: a toolkit that answers late must not switch saves under a game that has already read them.
+  const data = (sdk as Sdk | null)?.data;
+  if (data) useCloudProgress(data, progressKeys);
 }
 
 export const platformLoaded = (): void => call((s) => s.game.loadingStop());

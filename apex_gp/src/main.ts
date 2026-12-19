@@ -17,7 +17,7 @@ import { trackMapSvg, trackLengthKm } from './ui/trackMeta';
 
 import { ProximityRadar } from './ui/proximityRadar';
 import { PracticeGhost } from './render/practiceGhost';
-import { practiceBest, recordPracticeLap } from './ui/practiceBest';
+import { practiceBest, practiceBestKey, recordPracticeLap } from './ui/practiceBest';
 import * as THREE from 'three';
 import './ui/hud.css';
 import './ui/normal.css';
@@ -41,9 +41,11 @@ import { DynamicResolution } from './render/dynamicResolution';
 import { TrackView } from './render/trackView';
 import { LobbyView } from './render/lobbyView';
 import { createCommand, matchPreset } from './sim/commands';
-import { createDefaultSimulation, trackName } from './sim/factory';
+import { RACE_TRACKS, createDefaultSimulation, trackName } from './sim/factory';
 import { currentTrack, isComplete, newChampionship, recordRound, type Championship } from './sim/race/championship';
-import { loadChampionship, readTrack, saveChampionship, switchTrack, takePendingStart } from './ui/trackChoice';
+import { progress } from './platform/progress';
+import { SLOT_KEYS } from './sim/career/store';
+import { CHAMP_KEY, loadChampionship, readTrack, saveChampionship, switchTrack, takePendingStart } from './ui/trackChoice';
 import { CareerUi } from './ui/careerUi';
 import { GridShow } from './ui/gridShow';
 import { skipJuniors } from './ui/careerSkip';
@@ -238,7 +240,7 @@ async function boot(): Promise<void> {
     if (!b?.closest('.overlay, .grid-show, .finish-show')) return;
     uiSound.cue(b.matches('[data-tyre]') ? 'gun' : b.matches('.sm-go[data-act="start"], [data-act="hero"]') ? 'rev' : 'click');
   }, true);
-  await initPlatform((muted) => audio.setPlatformMuted(muted));
+  await initPlatform((muted) => audio.setPlatformMuted(muted), [SLOT_KEYS, [CHAMP_KEY], ...RACE_TRACKS.map((id) => [practiceBestKey(id)])]);
   const carPos = new THREE.Vector3(), camLocal = new THREE.Vector3();
   let lastListenDist = -1, radialSpeed = 0; // -1: no previous frame (after a teleport or camera switch)
 
@@ -274,7 +276,7 @@ async function boot(): Promise<void> {
   let scoredRace: Race | null = null;
   /** Career mode: the round being raced counts for the saved career (see ui/careerUi.ts, sim/career). */
   let careerRound = false;
-  const careerUi = new CareerUi((() => { try { return localStorage; } catch { return null; } })());
+  const careerUi = new CareerUi((() => { try { void localStorage; return progress; } catch { return null; } })());
   const weekendDrivers = (opponents:number) => careerRound && careerUi.career ? careerOpponents(careerUi.career, opponents)
     : champRound && championship?.pairedTeams ? AI_DRIVERS.slice(0,opponents) : entrants(opponents);
   mainMenu.championship = championship;
