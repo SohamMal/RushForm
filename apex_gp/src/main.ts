@@ -361,6 +361,13 @@ async function boot(): Promise<void> {
     } else if (matchPreset(assists) !== 'easy' && recent(180) >= 3 && tips.wants('assists')) {
       tips.offer('assists', { key: 'O', title: 'Corners hard to hold?', sub: 'Assists can brake and catch slides for you',
         action: { label: 'Easy assists', run: () => { menu.preset('easy'); hud.showFlash('ASSISTS: EASY' + (keys ? ' · O TO CHANGE' : ''), 2); } } }, kind);
+    } else if (racingLine.mode !== 'off' && recent(180) >= 3 && tips.wants('corner')) {
+      // With the braking assist on High the car already brakes for every corner: what is left is turning in on time.
+      const carBrakes = assists.braking === 'high';
+      tips.offer('corner', carBrakes
+        ? { key: 'A/D', title: 'Turn in a little earlier', sub: 'The car brakes for you: follow the arrows into the corner' }
+        : { key: 'S', title: 'Brake where the line turns red', sub: 'Slow down first, then steer' }, kind);
+      offTrackTimes.length = 0; // the second showing needs three new trips off
     } else if (sim.vehicle.speed > 200 / 3.6 && tips.wants('camera')) {
       tips.offer('camera', { key: 'C', title: 'Try another view', sub: keys ? 'Chase · TV pod · cockpit · trackside' : kind === 'touch' ? 'Tap for the next view' : 'Pause → Driving → Camera',
         action: kind === 'touch' ? { label: 'Next view', run: nextCamera } : undefined }, kind);
@@ -784,7 +791,8 @@ async function boot(): Promise<void> {
     careerRound = false; champRound = false;
     weekend = { ...mainMenu.settings, ...QUICK, grid: 'qualifying', formation: false };
     seed = quickSeed;
-    slick = sim.track.pit ? 'medium' : undefined;
+    // Hards: the only slick that lasts the whole race, so a newcomer needs no pit stop (a medium is finished before the flag).
+    slick = sim.track.pit ? 'hard' : undefined;
     startRace(weekend, quickGrid().order);
   };
   const offerQuickRace = () => {
