@@ -380,3 +380,28 @@ body.podium-mode > :not(#game):not(.finish-show) { visibility: hidden !important
 .mobile-drive .quick-card { bottom:auto; top:34%; }
 .race-hint { margin:12px 0 0; font-size:12px; color:var(--muted); }
 .race-hint b { color:var(--text); }
+
+/* In-game tips (tips.ts): right side, middle height, clear of the timing tower, speedo, map and tyre card. */
+.tip-toast { position:fixed; right:22px; top:42%; display:flex; align-items:center; gap:10px; max-width:min(440px,calc(100vw - 32px)); box-sizing:border-box; padding:9px 10px 9px 9px; background:rgba(7,12,18,.92); border:1px solid var(--line); border-left:3px solid var(--lime); border-radius:4px; font-size:13px; line-height:1.35; color:var(--text); opacity:0; transform:translateX(12px); transition:opacity .25s, transform .25s; pointer-events:none; z-index:20; }
+.tip-toast.show { opacity:1; transform:none; pointer-events:auto; }
+.tip-toast.touch { cursor:pointer; }
+.tip-key { flex:none; min-width:30px; height:30px; display:grid; place-items:center; padding:0 6px; box-sizing:border-box; font:800 14px Consolas,monospace; color:#0b1117; background:var(--lime); border-radius:4px; box-shadow:0 3px 0 #7c9622; }
+.tip-key.long { font-size:11px; }
+.tip-text b { display:block; font-weight:600; }
+.tip-text small { display:block; color:var(--muted); font-size:11.5px; }
+.tip-act { margin-left:4px; padding:5px 9px; font:700 11px system-ui,sans-serif; color:#0b1117; background:var(--lime); border:0; border-radius:3px; white-space:nowrap; cursor:pointer; }
+.tip-x { background:none; border:0; color:var(--muted); font-size:12px; cursor:pointer; padding:2px 4px; }
+.mobile-drive .tip-toast { right:auto; left:50%; top:20%; transform:translate(-50%,0); }
+
+/* Pause menu: Driving column next to the buttons (pauseDriving.ts). */
+.pause-cols { display:flex; gap:26px; align-items:flex-start; }
+#paused.overlay:has(.pause-driving:not(:empty)) { width:min(760px,96vw); }
+.pause-driving h4 { margin:2px 0 10px; font:800 10px system-ui,sans-serif; letter-spacing:2px; color:var(--lime); }
+.pause-driving .pd-row { margin-bottom:11px; }
+.pause-driving .pd-label { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
+.pause-driving .pd-label em { font-style:normal; color:#6f7d88; }
+#paused .pause-driving .seg button, #paused .pause-driving .seg button:first-child { text-transform:none; font-style:normal; text-align:center; min-width:0; padding:6px 9px; background:rgba(255,255,255,.04); color:var(--text); }
+#paused .pause-driving .seg button.on { background:var(--lime); color:#0b1117; }
+#paused .pause-driving .pd-all { font-size:11px; color:var(--muted); }
+#paused .pause-driving .pd-all button { all:unset; color:var(--text); border-bottom:1px solid var(--muted); cursor:pointer; font-style:normal; text-transform:none; }
+@media (max-width:700px) { .pause-cols { flex-direction:column; gap:14px; } }

@@ -30,13 +30,13 @@ import { CarEffects } from './render/effects';
 import { ContactShadows } from './render/contactShadows';
 import { RacingLineView } from './render/racingLineView';
 import { LINE_MODES, loadLineMode, saveLineMode } from './render/racingLineModel';
-import { CAMERA_LABEL } from './render/cameras';
+import { CAMERA_LABEL, CAMERA_MODES, type CameraMode } from './render/cameras';
 import { driverEye, exhaustOutlet } from './render/car/agp26Model';
 import { SceneRig, specOverrides, type QualityPreset } from './render/scene';
 import { DynamicResolution } from './render/dynamicResolution';
 import { TrackView } from './render/trackView';
 import { LobbyView } from './render/lobbyView';
-import { createCommand } from './sim/commands';
+import { createCommand, matchPreset } from './sim/commands';
 import { createDefaultSimulation, trackName } from './sim/factory';
 import { currentTrack, isComplete, newChampionship, recordRound, type Championship } from './sim/race/championship';
 import { loadChampionship, readTrack, saveChampionship, switchTrack, takePendingStart } from './ui/trackChoice';
@@ -50,6 +50,8 @@ import { TestDriver } from './sim/testDriver';
 import { createSnapshot, interpolateSnapshot } from './sim/world';
 import { Hud, formatLap } from './ui/hud';
 import { QuickRaceCard } from './ui/quickRaceCard';
+import { Tips } from './ui/tips';
+import { PauseDriving } from './ui/pauseDriving';
 import { TelemetryOverlay } from './ui/telemetryOverlay';
 import { estimateGrip } from './sim/gripEstimate';
 import { AssistsMenu, LEVEL_SHORT, loadAssists } from './ui/assistsMenu';
@@ -171,6 +173,9 @@ async function boot(): Promise<void> {
     poles.push(new THREE.Vector3(p.x, 9.5, -p.y)); // TV platform above the 4.2 m catch fence
   }
   const cameras = new CameraRig(rig.camera, poles, driverEye(params));
+  // The chosen view is kept between visits (before: every visit started in chase view).
+  const CAMERA_KEY = 'rushform.camera.v1';
+  try { const c = localStorage.getItem(CAMERA_KEY) as CameraMode | null; if (c && CAMERA_MODES.includes(c)) cameras.mode = c; } catch { /* default view */ }
   const input = new InputController(params.steering.maxRoadWheelAngle, params.wheelbase, estimateGrip(params));
   input.settings.steering = assists.steering;
   const hud = new Hud();
@@ -203,6 +208,7 @@ async function boot(): Promise<void> {
   const menu = new AssistsMenu(assists, () => { input.settings.steering = assists.steering; });
   const toggleMenu = (show: boolean) => {
     menu.setVisible(show);
+    if (show) tips.used('assists');
     if (show && !paused) { menuPausedGame = true; setPaused(true); }
     if (!show && menuPausedGame) { menuPausedGame = false; setPaused(false); }
   };
@@ -258,6 +264,7 @@ async function boot(): Promise<void> {
   mainMenu.championship = championship; mainMenu.refresh(); // the constructor drew it without one
   const modal = new Modal();
   const quickCard = new QuickRaceCard();
+  const tips = new Tips();
   const raceHud = new RaceHud();
   const aiViews = new Map<string, CarView>();
   const aiSnap: VehicleSnapshot = createSnapshot();
@@ -277,7 +284,7 @@ async function boot(): Promise<void> {
       list.append(action, control);
     });
     document.getElementById('guide-help')!.textContent = input.mobile || gamepad
-      ? 'Find this guide again in the pause menu. Driving assists are in the pause menu too.' : 'Press O any time to see and change your driving assists. Press H for all shortcuts. You can reopen this guide from Pause.';
+      ? 'More views, assists and the racing line: in the pause menu, or as tips while you drive.' : 'More views, assists and the racing line: in Pause (P), or as tips while you drive.';
     guide.showModal();
   }
   guide.addEventListener('keydown', event => event.stopPropagation());
@@ -312,13 +319,77 @@ async function boot(): Promise<void> {
 
   const retireButton = pausedEl.querySelector<HTMLButtonElement>('button[data-pause="retire"]')!;
   const quickButton = pausedEl.querySelector<HTMLButtonElement>('button[data-pause="quick"]')!;
+  /** How the player drives: key names are shown to keyboard players only. */
+  const inputKind = (): 'keyboard' | 'touch' | 'gamepad' => input.mobile ? 'touch' : input.source === 'keyboard' ? 'keyboard' : 'gamepad';
+  const setCamera = (m: CameraMode, announce: boolean) => {
+    cameras.mode = m;
+    cameras.snap(); rig.resetMotion(); lastListenDist = -1;
+    try { localStorage.setItem(CAMERA_KEY, m); } catch { /* this visit only */ }
+    tips.used('camera');
+    if (announce) hud.showFlash(`${CAMERA_LABEL[m].toUpperCase()} VIEW${inputKind() === 'keyboard' ? ' · C NEXT VIEW' : ''}`, 1.5);
+  };
+  const nextCamera = () => setCamera(CAMERA_MODES[(CAMERA_MODES.indexOf(cameras.mode) + 1) % CAMERA_MODES.length], true);
+  const setLine = (m: (typeof LINE_MODES)[number]) => {
+    racingLine.mode = m; saveLineMode(m);
+    tips.used('line');
+  };
+  // Tip triggers: each tip appears at the moment its feature helps (rules on how often live in Tips).
+  let tipDriveTime = 0, behindTime = 0, wasOffTrack = false;
+  const offTrackTimes: number[] = [];
+  const updateTips = (dt: number, frozen: boolean) => {
+    const r = race;
+    // In a race: not before 1.5 km (start and first corner), not on the last lap.
+    const racing = mode === 'race' && !!r && r.started && r.phase === 'racing' && !r.player.finished && !r.player.retired
+      && r.player.classDist > 1500 && r.lapOf(r.player) < r.config.laps;
+    if (frozen || autopilot || !(mode === 'practice' || racing) || quickCard.visible) return;
+    tipDriveTime += dt;
+    if (sim.offTrack && !wasOffTrack) offTrackTimes.push(tipDriveTime);
+    wasOffTrack = sim.offTrack;
+    while (offTrackTimes.length && tipDriveTime - offTrackTimes[0] > 180) offTrackTimes.shift();
+    if (tipDriveTime < 10) return;
+    const kind = inputKind(), keys = kind === 'keyboard';
+    if (r && racing && tips.wants('rear')) {
+      // A car within 0.6 s behind for 3 s: the player is being attacked.
+      const me = r.player, reach = Math.max(10, sim.vehicle.speed) * 0.6; // 0.6 s at our speed
+      const close = r.cars.some((c) => c !== me && !c.retired && !c.finished && me.classDist - c.classDist > 0 && me.classDist - c.classDist < reach);
+      behindTime = close ? behindTime + dt : 0;
+      if (behindTime > 3 && tips.offer('rear', { key: 'V', title: 'Car close behind', sub: keys ? 'Hold V to look back' : 'Hold the Rear view button to look back' }, kind)) return;
+    }
+    const recent = (seconds: number) => offTrackTimes.filter((t) => tipDriveTime - t <= seconds).length;
+    if (racingLine.mode === 'off' && recent(90) >= 2 && tips.wants('line')) {
+      tips.offer('line', { key: 'L', title: 'Show the racing line', sub: 'Green: keep going · red: brake', action: kind === 'touch' ? { label: 'Show line', run: () => setLine('full') } : undefined }, kind);
+    } else if (matchPreset(assists) !== 'easy' && recent(180) >= 3 && tips.wants('assists')) {
+      tips.offer('assists', { key: 'O', title: 'Corners hard to hold?', sub: 'Assists can brake and catch slides for you',
+        action: { label: 'Easy assists', run: () => { menu.preset('easy'); hud.showFlash('ASSISTS: EASY' + (keys ? ' · O TO CHANGE' : ''), 2); } } }, kind);
+    } else if (sim.vehicle.speed > 200 / 3.6 && tips.wants('camera')) {
+      tips.offer('camera', { key: 'C', title: 'Try another view', sub: keys ? 'Chase · TV pod · cockpit · trackside' : kind === 'touch' ? 'Tap for the next view' : 'Pause → Driving → Camera',
+        action: kind === 'touch' ? { label: 'Next view', run: nextCamera } : undefined }, kind);
+    }
+  };
+  const pauseDriving = new PauseDriving(pausedEl.querySelector<HTMLElement>('.pause-driving')!, () => ({
+    camera: cameras.mode,
+    cameras: CAMERA_MODES.map((id) => ({ id, label: CAMERA_LABEL[id].replace(/^./, (c) => c.toUpperCase()).replace('Tv', 'TV') })),
+    assists: matchPreset(assists),
+    line: racingLine.mode,
+    lines: [{ id: 'off', label: 'Off' }, { id: 'corners', label: 'Corners' }, { id: 'full', label: 'Full' }],
+    ghost: mode === 'practice' ? ghost.enabled : null,
+    keys: inputKind() === 'keyboard',
+  }), {
+    camera: (id) => setCamera(id as CameraMode, false),
+    assists: (p) => { menu.preset(p); tips.used('assists'); },
+    customAssists: () => toggleMenu(true),
+    line: (id) => setLine(id as (typeof LINE_MODES)[number]),
+    ghost: (on) => { if (ghost.enabled !== on) ghostButton.click(); },
+    shortcuts: () => help.classList.toggle('show'),
+  });
   const setPaused = (requested: boolean) => {
     paused = requested || rig.contextLost;
     audio.setPaused(paused || blocked());
     pausedEl.classList.toggle('show', paused && !menu.visible && !blocked());
     retireButton.hidden = mode !== 'qualifying' && mode !== 'race';
     quickButton.hidden = mode !== 'practice';
-    if (paused) quickCard.hide();
+    if (paused) pauseDriving.render();
+    if (paused) { quickCard.hide(); tips.hide(); }
     retireButton.textContent = 'Retire from session'; // drops an unconfirmed first click
   };
   // The browser can take the GPU context away (driver reset, memory pressure): pause until it is back.
@@ -362,7 +433,7 @@ async function boot(): Promise<void> {
   };
   const showMenu = () => {
     careerRound = false; applyPlayerCar();
-    quickCard.hide();
+    quickCard.hide(); tips.hide();
     sim.vehicle.slickGrip = 1;
     race = null; mode = 'menu';
     modal.hide();
@@ -399,7 +470,7 @@ async function boot(): Promise<void> {
   const stewardPopup = new StewardPopup();
   let slick: Slick | undefined;
   const startRace = (w: WeekendSettings, order: number[]) => {
-    quickCard.hide();
+    quickCard.hide(); tips.hide();
     cancelFinishShow();
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
@@ -550,7 +621,7 @@ async function boot(): Promise<void> {
     cancelFinishShow();
     sim.vehicle.slickGrip = 1;
     race = null; mode = 'qualifying';
-    quickCard.hide();
+    quickCard.hide(); tips.hide();
     setLobbyVisible(false);
     mainMenu.setVisible(false); modal.hide();
     raceHud.hideAll();
@@ -814,6 +885,8 @@ async function boot(): Promise<void> {
     startWeekend,
     offerQuickRace,
     startQuickRace,
+    tips,
+    updateTips,
     showMenu,
     setPaused,
     reset: resetCar,
@@ -854,7 +927,7 @@ async function boot(): Promise<void> {
     if (a.pitMenu && !blocked()) radio.toggle();
     if (a.askTyre && !blocked()) radio.askTyre();
     if (a.reset && !blocked()) resetCar();
-    if (a.camera) { cameras.cycle(); cameras.snap(); rig.resetMotion(); lastListenDist = -1; }
+    if (a.camera) nextCamera();
     if (a.telemetry) overlay.setVisible(!overlay.visible);
     if (a.toggleAbs) hud.showFlash(`ANTI-LOCK BRAKES ${LEVEL_SHORT[menu.cycle('abs')]}`);
     if (a.toggleTc) hud.showFlash(`TRACTION CONTROL ${LEVEL_SHORT[menu.cycle('tractionControl')]}`);
@@ -863,8 +936,7 @@ async function boot(): Promise<void> {
     if (a.toggleBraking) hud.showFlash(`BRAKING ASSIST ${LEVEL_SHORT[menu.cycle('braking')]}`);
     if (a.exportCsv && !CRAZYGAMES) exportCsv(); // portals do not allow file downloads
     if (a.racingLine) {
-      racingLine.mode = LINE_MODES[(LINE_MODES.indexOf(racingLine.mode) + 1) % LINE_MODES.length];
-      saveLineMode(racingLine.mode);
+      setLine(LINE_MODES[(LINE_MODES.indexOf(racingLine.mode) + 1) % LINE_MODES.length]);
       hud.showFlash(`RACING LINE ${racingLine.mode === 'corners' ? 'CORNERS ONLY' : racingLine.mode.toUpperCase()}`);
     }
     if (a.mute) hud.showFlash(audio.toggleMute() ? 'SOUND MUTED' : `SOUND ${Math.round(audio.settings.volume * 100)} %`);
@@ -999,7 +1071,9 @@ async function boot(): Promise<void> {
       rig.resetMotion();
       lastListenDist = -1;
       rearButton.classList.toggle('active', rear);
+      if (rear) tips.used('rear');
     }
+    updateTips(frameTime, !!frozen);
     if (lobby.group.visible && !debugView) lobby.update(frameTime, rig.camera);
     else cameras.update(view, frameTime, lookingBack);
     if (debugView) { rig.camera.position.set(...debugView.pos); rig.camera.lookAt(...debugView.target); }
