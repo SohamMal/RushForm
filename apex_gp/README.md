@@ -72,4 +72,4 @@ Physics frame: +X east, +Y north, +Z up; body +X forward, +Y left. Three.js conv
 - `docs/CHANGELOG.md`
 
 ## Honesty notes
-Vehicle parameters are plausible, **uncalibrated** estimates for a fictional car. Nothing here is validated against a real vehicle. No real teams, drivers, logos or circuits are used.
+Vehicle parameters are plausible, **uncalibrated** estimates for a fictional car. Nothing here is validated against a real vehicle. Team, driver and circuit names are altered versions of real motorsport names. This is an unofficial game, not affiliated with or endorsed by any racing series, team, driver or circuit. No real logos, liveries or likenesses are used.

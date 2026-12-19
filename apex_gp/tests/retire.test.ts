@@ -41,4 +41,12 @@ describe('retire from session', () => {
     expect(race.classification().at(-1)!.car).toBe(race.player);
     expect(race.phase).toBe('complete');
   });
+
+  it('can settle the rest of the field once the player has taken the flag', () => {
+    const race = makeRace();
+    race.player.finished = true;
+    race.estimateResult();
+    expect(race.phase).toBe('complete');
+    expect(race.classification().every((r) => r.finished)).toBe(true);
+  });
 });

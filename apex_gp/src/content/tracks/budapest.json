@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "budapest",
-  "name": "Danube Valley Circuit",
+  "name": "Magyar Ring Circuit",
   "description": "Layout from TUMFTM racetrack-database (LGPL-3.0), 876 points, smoothed and resampled every 3. Flat (no elevation). Constant width = mean surveyed width.",
   "controlPoints": [
     [

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RUSHFORM living menu and race moments: mock-up</title>
+<!-- Mock-up only, not part of the game. Open through the dev server:
+     /docs/design/race-moments-concept.html?screen=menu | career | flyover | lights | finish
+     race-still.jpg is a picture of the game's own grid. -->
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { height:100vh; overflow:hidden; background:#090b0d; color:#fff2dc; font-family:system-ui,sans-serif; }
+  .big { font-family:'Segoe UI Black',system-ui,sans-serif; font-style:italic; font-weight:900; text-transform:uppercase; }
+  .kicker { font:800 12px system-ui; letter-spacing:.18em; text-transform:uppercase; color:#d4ed00; }
+  .panel { background:#14171df2; border:1px solid #2a2f39; border-radius:10px; }
+  .full { position:absolute; inset:0; overflow:hidden; }
+  [hidden] { display:none !important; }
+
+  /* Living menu: the picture drifts, a light passes over it, and each mode has its own framing and colour. */
+  .car { position:absolute; inset:-4%; background:url('/assets/paddock-studio.webp') center/cover; animation:drift 14s ease-in-out infinite alternate; }
+  .glint { position:absolute; inset:0; background:linear-gradient(105deg,transparent 40%,#ffffff17 50%,transparent 60%) 0 0/300% 100%; mix-blend-mode:screen; animation:glint 7s linear infinite; }
+  .career .car { background:url('/assets/career-garage.webp') center/cover; }
+  .tint { position:absolute; inset:0; background:linear-gradient(90deg,#090b0de6,#090b0d00 55%),linear-gradient(0deg,#090b0de6,#090b0d00 45%); }
+  @keyframes drift { from { transform:scale(1) translateX(0); } to { transform:scale(1.07) translateX(-1.6%); } }
+  @keyframes glint { from { background-position:120% 0; } to { background-position:-20% 0; } }
+  .mode { position:absolute; left:3vw; bottom:150px; }
+  .mode h1 { font-size:64px; }
+  .tiles { position:absolute; left:3vw; right:3vw; bottom:24px; display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .tiles div { padding:18px; font-size:24px; }
+  .tiles div.on { border-color:#d4ed00; background:#1b2010f2; transform:translateY(-6px); }
+
+  /* Race moments, over the game's own picture */
+  .still { position:absolute; inset:0; background:url('race-still.jpg') center/cover; }
+  .bars::before, .bars::after { content:''; position:absolute; left:0; right:0; height:9vh; background:#000; z-index:1; }
+  .bars::before { top:0; } .bars::after { bottom:0; }
+  .lower { position:absolute; z-index:2; left:4vw; bottom:13vh; border-left:6px solid #d4ed00; padding:14px 26px; background:#0b0d10e6; }
+  .lower h1 { font-size:54px; line-height:1; margin:4px 0; }
+  .facts { display:flex; gap:26px; font-size:14px; color:#c9ccd3; }
+  .skip { position:absolute; z-index:2; right:3vw; bottom:2.5vh; font:800 12px system-ui; letter-spacing:.1em; text-transform:uppercase; }
+  .gantry { position:absolute; top:9vh; left:50%; transform:translateX(-50%); display:flex; gap:18px; padding:18px 22px; background:#07080af2; border:2px solid #2a2f39; border-radius:14px; }
+  .gantry i { width:74px; height:74px; border-radius:50%; background:#24080a; border:3px solid #000; }
+  .gantry i.on { background:radial-gradient(circle at 35% 35%,#ff8a80,#e10600 60%); box-shadow:0 0 46px 8px #e10600aa; }
+  .hint { position:absolute; top:calc(9vh + 140px); left:0; right:0; text-align:center; font-size:22px; text-shadow:0 2px 6px #000; }
+  .flag { position:absolute; left:0; right:0; top:11vh; height:70px; background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/35px 35px; transform:skewY(-3deg); opacity:.92; }
+  .card { position:absolute; left:50%; top:54%; transform:translate(-50%,-50%); width:min(720px,92vw); border:2px solid #d4ed00; padding:26px 34px; text-align:center; }
+  .place { font-size:150px; line-height:1; color:#d4ed00; }
+  .row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:18px; }
+  .row div { padding:10px; } .row b { display:block; font-size:24px; }
+  .row span { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#9aa0ab; }
+</style>
+</head>
+<body>
+
+<div class="full" id="menu" hidden>
+  <div class="car"></div><div class="glint"></div><div class="tint"></div>
+  <div class="mode"><span class="kicker" id="kicker">Quick race</span><h1 class="big" id="title">Brianza Park</h1></div>
+  <div class="tiles"><div class="panel big on" id="t-gp">Grand Prix</div><div class="panel big">Championship</div><div class="panel big" id="t-career">Career</div><div class="panel big">Practice</div></div>
+</div>
+
+<div class="full bars" id="flyover" hidden>
+  <div class="still" style="animation:drift 6s ease-out forwards"></div>
+  <div class="lower"><span class="kicker">Round 1 · Italy</span><h1 class="big">Brianza Park</h1><div class="facts"><span>5.78 km</span><span>11 corners</span><span>5 laps</span><span>You start P5</span></div></div>
+  <span class="skip">Enter to skip</span>
+</div>
+
+<div class="full" id="lights" hidden>
+  <div class="still"></div>
+  <div class="gantry"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+  <p class="hint big">Wait for lights out</p>
+</div>
+
+<div class="full" id="finish" hidden>
+  <div class="still" style="filter:brightness(.45) blur(3px)"></div>
+  <div class="flag"></div>
+  <div class="panel card">
+    <span class="kicker">Chequered flag · Brianza Park</span>
+    <div class="place big">P2</div>
+    <h2 class="big">Podium finish</h2>
+    <div class="row">
+      <div class="panel"><b class="big">+3</b><span>places gained</span></div>
+      <div class="panel"><b class="big">1:24.310</b><span>best lap · new</span></div>
+      <div class="panel"><b class="big">18</b><span>points</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const s = new URLSearchParams(location.search).get('screen') || 'menu';
+  if (s === 'career') {
+    const m = document.getElementById('menu');
+    m.hidden = false; m.classList.add('career');
+    document.getElementById('kicker').textContent = 'Career';
+    document.getElementById('title').textContent = 'Academy to champion';
+    document.getElementById('t-gp').classList.remove('on');
+    document.getElementById('t-career').classList.add('on');
+  } else document.getElementById(s).hidden = false;
+</script>
+</body>
+</html>

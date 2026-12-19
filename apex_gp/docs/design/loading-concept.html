@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RUSHFORM loading concept</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #05060a; color: #fff2dc; font-family: system-ui, sans-serif; }
+  .screen { position: fixed; inset: 0; overflow: hidden; }
+  #load { z-index: 2; background: #05060a; transition: clip-path .6s cubic-bezier(.75,0,.2,1); clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%); }
+  #load.gone { clip-path: polygon(130% 0, 130% 0, 100% 100%, 100% 100%); }
+  /* the hall: light beams, a floor grid running under the car, a pool of light */
+  .beam { position: absolute; top: -30vh; width: 26vw; height: 120vh; background: linear-gradient(180deg, #4a63ff55, transparent 75%); clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); animation: sway 5s ease-in-out infinite alternate; transform-origin: 50% 0; }
+  .beam.l { left: 4vw; --a: -16deg; } .beam.r { right: 4vw; --a: 16deg; background: linear-gradient(180deg, #d4ed0033, transparent 75%); animation-delay: -2.5s; }
+  @keyframes sway { from { transform: rotate(var(--a)); } to { transform: rotate(calc(var(--a) * .45)); } }
+  .floor { position: absolute; left: -50%; right: -50%; top: 62%; bottom: -40%; transform: perspective(420px) rotateX(68deg); transform-origin: 50% 0;
+    background: repeating-linear-gradient(90deg, #6b7cff30 0 2px, transparent 2px 90px), repeating-linear-gradient(0deg, #6b7cff30 0 2px, transparent 2px 90px);
+    -webkit-mask: linear-gradient(180deg, transparent, #000 25%, transparent 90%); mask: linear-gradient(180deg, transparent, #000 25%, transparent 90%); }
+  .pool { position: absolute; left: 50%; top: 68%; width: 80vw; height: 18vh; transform: translate(-50%, -50%); background: radial-gradient(ellipse, #2b3fd866, transparent 68%); }
+  .word { position: absolute; left: 0; right: 0; top: 17%; text-align: center; font: italic 950 clamp(70px,15vw,240px)/1 'Segoe UI Black', system-ui; letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 2px #ffffff1c; white-space: nowrap; animation: slide 9s linear infinite alternate; }
+  @keyframes slide { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+  .logo { position: absolute; left: 0; right: 0; top: 6vh; text-align: center; font: italic 950 clamp(34px,5.4vw,78px)/1 'Segoe UI Black', system-ui; letter-spacing: -.05em; text-shadow: 0 6px 30px #000; z-index: 3; }
+  .logo::after { content: ''; display: block; width: min(360px, 44vw); height: 5px; margin: 10px auto 0; background: linear-gradient(90deg, #d4ed00 0 70%, transparent 70% 73%, #3348ff 73% 86%, transparent 86% 89%, #ff5a1f 89%); }
+  /* the car: one image per part, all the same frame, so they stack into the whole car */
+  .rig { position: absolute; left: 50%; top: 53%; width: min(100vw, 1500px, 150vh); aspect-ratio: 1800 / 700; transform: translate(-50%, -50%); }
+  .car, .part, .part > div, .part img, .car > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .part { transform-origin: var(--o); transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(var(--s)); opacity: 0; will-change: transform, opacity; transition: transform .55s cubic-bezier(.5,-.25,.25,1.25), opacity .25s; }
+  .part.show { opacity: 1; }
+  .part > div { transform-origin: var(--o); animation: drift var(--t) ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translate(-1.6%, -4%) rotate(-9deg); } to { transform: translate(1.6%, 4.5%) rotate(11deg); } }
+  .part.wheel > div { animation: tumble var(--t) linear infinite; }
+  @keyframes tumble { to { transform: rotate(360deg); } }
+  .part.on { transform: none; opacity: 1; }
+  .part.on > div { animation: none; }
+  .whole { opacity: 0; transition: opacity .18s; }
+  .built .whole { opacity: 1; }
+  .built .part { opacity: 0 !important; transition: opacity .18s .12s; }
+  /* effects */
+  .pop { position: absolute; width: 0; height: 0; z-index: 2; }
+  .pop::before { content: ''; position: absolute; width: 130px; height: 130px; left: -65px; top: -65px; border-radius: 50%; border: 3px solid #d4ed00; animation: ring .5s ease-out forwards; }
+  .pop::after { content: ''; position: absolute; width: 180px; height: 180px; left: -90px; top: -90px; background: radial-gradient(circle, #fff 0, #d4ed00aa 14%, transparent 62%); animation: ring .4s ease-out forwards; }
+  @keyframes ring { from { transform: scale(.15); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+  .flash { position: absolute; inset: 0; z-index: 4; background: #fff; opacity: 0; pointer-events: none; }
+  .built .flash { animation: flash .45s ease-out; }
+  @keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+  .smoke { position: absolute; left: 22%; top: 66%; width: 13%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #cfd3e8aa, transparent 68%); opacity: 0; }
+  .rev .smoke { animation: puff .9s ease-out infinite; animation-delay: var(--d); }
+  @keyframes puff { 0% { transform: translate(0, 0) scale(.3); opacity: .9; } 100% { transform: translate(-190%, -45%) scale(2.6); opacity: 0; } }
+  .fire { position: absolute; left: 12%; top: 46%; width: 8%; height: 4.5%; border-radius: 50%; background: radial-gradient(ellipse at 100% 50%, #fff, #ffb02e 30%, #ff5a1f66 60%, transparent 72%); opacity: 0; transform-origin: 100% 50%; }
+  .rev .fire { animation: fire .11s steps(2) infinite; }
+  @keyframes fire { from { opacity: 1; transform: scaleX(1); } to { opacity: .5; transform: scaleX(1.7); } }
+  .rev .car { animation: shake .07s linear infinite alternate; }
+  @keyframes shake { from { transform: translate(0, 0); } to { transform: translate(.15%, .5%); } }
+  .rig.launch { animation: launch .8s cubic-bezier(.65,0,.95,.45) forwards; }
+  @keyframes launch { 0% { transform: translate(-50%, -50%); } 25% { transform: translate(-53%, -49.4%) skewX(2deg); } 100% { transform: translate(120vw, -52%) skewX(-16deg) scaleX(1.18); } }
+  .speed { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: repeating-linear-gradient(180deg, transparent 0 29px, #aab4ff40 29px 31px, transparent 31px 47px, #d4ed0040 47px 48px); -webkit-mask: linear-gradient(90deg, transparent, #000 30% 60%, transparent); mask: linear-gradient(90deg, transparent, #000 30% 60%, transparent); }
+  .launching .speed { opacity: 1; animation: streak .18s linear infinite; }
+  @keyframes streak { from { transform: translateX(10%); } to { transform: translateX(-10%); } }
+  .bar { position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%); width: min(560px, 78vw); z-index: 3; }
+  .bar div { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font: 800 11px system-ui; letter-spacing: .24em; text-transform: uppercase; color: #b9bfd6; }
+  .bar div strong { font: italic 900 26px 'Segoe UI Black', system-ui; letter-spacing: 0; color: #d4ed00; }
+  .bar i { display: block; height: 10px; background: #ffffff17; transform: skewX(-24deg); overflow: hidden; }
+  .bar b { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, #d4ed00 0 18px, #b9d000 18px 22px); box-shadow: 0 0 18px #d4ed00; }
+  /* select mode (stand-in for the real screen) */
+  #mode { padding: 5vh 4vw; background: linear-gradient(90deg, #090b0d 34%, #090b0d66), url('../../public/assets/career-garage.webp') center/cover; }
+  #mode h1 { font: italic 950 clamp(34px,5vw,72px) 'Segoe UI Black', system-ui; text-transform: uppercase; letter-spacing: -.05em; margin-bottom: 2vh; }
+  #mode div { width: min(440px, 80vw); border: 1px solid #2a2f39; border-radius: 10px; background: #14171df2; padding: 1.8vh 20px; margin-bottom: 1.2vh; font: italic 900 clamp(20px,2.4vw,32px) 'Segoe UI Black', system-ui; text-transform: uppercase; }
+  #mode div:first-of-type { border-color: #d4ed00; background: #1b2010; }
+  button { position: fixed; right: 16px; bottom: 14px; z-index: 5; border: 1px solid #454850; border-radius: 6px; background: #14171d; color: #fff2dc; padding: 10px 18px; font: 800 12px system-ui; cursor: pointer; }
+</style>
+</head>
+<body>
+<section class="screen" id="mode"><h1>Select mode</h1><div>Grand Prix</div><div>Championship</div><div>Career</div><div>Practice</div></section>
+<section class="screen" id="load">
+  <div class="beam l"></div><div class="beam r"></div>
+  <div class="word">BUILD • RACE • WIN</div>
+  <div class="floor"></div><div class="pool"></div>
+  <div class="logo">RUSHFORM</div>
+  <div class="speed"></div>
+  <div class="rig" id="rig"></div>
+  <div class="bar"><div><span id="label">Building the car</span><strong id="pct">0%</strong></div><i><b id="fill"></b></i></div>
+  <div class="flash"></div>
+</section>
+<button id="again">Play again</button>
+<script>
+  const dir = '../../public/assets/loader/';
+  // Back to front. [image, turns about (% of the frame), flies in from (x%, y%, degrees, size), bob seconds]
+  const parts = [
+    ['wheel-front-far', [75.1, 50.6], [27, -34, 0, 1.25], 1.1], ['wheel-rear-far', [32.4, 44.5], [-25, -30, 0, .8], 1.4],
+    ['suspension', [49.5, 52.5], [6, 46, 80, 1.1], 1.9], ['floor', [43.1, 57.2], [-8, 30, -16, 1.05], 2.3],
+    ['chassis', [52.5, 50.4], [4, -26, 14, .92], 2.6], ['engine', [38.9, 36.6], [-30, -20, -140, 1.35], 1.7],
+    ['rearwing', [20.9, 38.3], [-20, 16, -75, 1.3], 2], ['sidepods', [41.9, 50.1], [30, 26, 24, 1.25], 2.2],
+    ['driver', [49.4, 39.8], [2, -32, 200, 1.9], 1.3], ['halo', [53.2, 38.7], [26, -16, -105, 1.4], 1.6],
+    ['frontwing', [82.8, 62.6], [13, 18, 55, 1.35], 1.8], ['wheel-rear', [22.5, 51.7], [-19, -6, 0, 1.5], .9],
+    ['wheel-front', [68.2, 59], [25, -4, 0, 1.6], .75],
+  ];
+  // The order they lock on while loading; the four wheels wait for the game to be ready.
+  const order = ['floor', 'chassis', 'sidepods', 'engine', 'suspension', 'driver', 'halo', 'rearwing', 'frontwing'];
+  const wheels = ['wheel-rear-far', 'wheel-front-far', 'wheel-rear', 'wheel-front'];
+  const rig = document.getElementById('rig'), load = document.getElementById('load'),
+    fill = document.getElementById('fill'), label = document.getElementById('label'), pct = document.getElementById('pct');
+  let timers = [];
+  const images = [...parts.map((p) => p[0]), 'whole'].map((n) => { const i = new Image(); i.src = dir + n + '.webp'; return i.decode(); });
+
+  function build() {
+    rig.innerHTML = `<div class="smoke" style="--d:0s"></div><div class="smoke" style="--d:.3s"></div><div class="smoke" style="--d:.6s"></div>
+      <div class="car">${parts.map(([n, [ox, oy], [x, y, r, s], t]) =>
+        `<div class="part${n.startsWith('wheel') ? ' wheel' : ''}" data-n="${n}" style="--o:${ox}% ${oy}%;--dx:${x}%;--dy:${y}%;--r:${r}deg;--s:${s};--t:${t}s"><div><img src="${dir}${n}.webp" alt=""></div></div>`).join('')}
+      <img class="whole" src="${dir}whole.webp" alt="A RUSHFORM race car"></div><div class="fire"></div>`;
+  }
+
+  function play() {
+    timers.forEach(clearTimeout); timers = [];
+    load.className = 'screen'; rig.className = 'rig';
+    build();
+    const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+    const part = (n) => rig.querySelector(`[data-n="${n}"]`);
+    const lock = (n) => {
+      part(n).classList.add('on');
+      const [ox, oy] = parts.find((p) => p[0] === n)[1];
+      later(430, () => { const b = document.createElement('div'); b.className = 'pop'; b.style.cssText = `left:${ox}%;top:${oy}%`; rig.appendChild(b); later(600, () => b.remove()); });
+    };
+    const progress = (v, text) => { fill.style.width = v + '%'; pct.textContent = v + '%'; if (text) label.textContent = text; };
+    fill.style.transition = 'none'; progress(0, 'Building the car'); void fill.offsetWidth; fill.style.transition = 'width .3s ease-out';
+    parts.forEach(([n], i) => later(40 + i * 45, () => part(n).classList.add('show')));
+    // Stands in for real loading: in the game each part locks on as a loading step finishes.
+    const texts = ['Laying the chassis', 'Laying the chassis', 'Fitting the sidepods', 'Dropping in the engine', 'Bolting the suspension', 'Strapping in the driver', 'Fitting the halo', 'Mounting the rear wing', 'Mounting the front wing'];
+    order.forEach((n, i) => later(700 + i * 290, () => { lock(n); progress(Math.round((i + 1) / 11 * 100), texts[i]); }));
+    const ready = 700 + order.length * 290 + 250;
+    wheels.forEach((n, i) => later(ready + i * 110, () => { lock(n); progress(Math.round(82 + (i + 1) * 4.5), 'Fitting the wheels'); }));
+    later(ready + 960, () => { load.classList.add('built'); rig.classList.add('built', 'rev'); progress(100, 'Lights out'); });
+    later(ready + 1800, () => { rig.classList.add('launch'); load.classList.add('launching'); });
+    later(ready + 2350, () => load.classList.add('gone'));
+  }
+  document.getElementById('again').onclick = play;
+  Promise.all(images).then(play, play);
+</script>
+</body>
+</html>

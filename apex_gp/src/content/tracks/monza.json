@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "monza",
-  "name": "Parco Reale Grand Prix Circuit",
+  "name": "Brianza Park Grand Prix Circuit",
   "description": "Layout from TUMFTM racetrack-database (LGPL-3.0), 1159 points, smoothed and resampled every 3. Flat (no elevation). Width set to 12 m (TUMFTM mean 9.4 m is conservative).",
   "controlPoints": [
     [

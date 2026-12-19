@@ -1,10 +1,12 @@
 import { teamMark } from './nameTags';
+import { playEnter } from './enter';
 import { CRAZYGAMES } from '../platform/crazygames';
 import { constructorStandings } from '../sim/race/championship';
 import { practiceBest } from './practiceBest';
+import { medalFor, medalTarget, nextMedal } from './medals';
 import type { ClassifiedResult, Race, RaceCar } from '../sim/race/race';
 import { PENALTY_MODES, PENALTY_MODE_LABEL, PENALTY_MODE_NOTE } from '../sim/race/stewards';
-import { DIFFICULTIES, TEAMS, type Difficulty } from '../sim/race/roster';
+import { DIFFICULTIES, TEAMS, AI_DRIVERS, teamNameOf, type Difficulty } from '../sim/race/roster';
 import { GRID_MODES, LAP_CHOICES, OPPONENT_CHOICES, sanitizeWeekend, type GridMode, type QualiResult, type WeekendSettings } from '../sim/race/weekend';
 import { formatLap } from './hud';
 import { CLASSIC_TRACKS, RACE_TRACKS, trackName, type TrackId } from '../sim/factory';
@@ -17,6 +19,11 @@ import { TRACK_META, trackLengthKm, trackMapSvg } from './trackMeta';
  * race results. DOM only; reads the Race, never writes to it.
  */
 const KEY = 'apexgp.weekend';
+/** Career or championship, whichever was played last: it gets the menu's big card. */
+const LAST_KEY = 'apexgp.lastMode';
+const remember = (mode: 'career' | 'championship') => { try { localStorage.setItem(LAST_KEY, mode); } catch { /* ignore */ } };
+/** What the menu needs to know about a saved career. */
+export interface CareerInfo { season: number; stage: string; round?: number; next: TrackId | null }
 export function loadWeekend(): WeekendSettings {
   try { return sanitizeWeekend(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return sanitizeWeekend(null); }
 }
@@ -43,10 +50,10 @@ export function formatGap(g: number): string {
 const GRID_LABEL: Record<GridMode, string> = { qualifying: 'Qualifying', back: 'Back of grid', random: 'Random', pole: 'Pole' };
 const PENALTY_LABEL = PENALTY_MODE_LABEL;
 const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
-/** Track name without the generic suffix, for buttons ("Parco Reale", "Ashby Fields"). */
+/** Track name without the generic suffix, for buttons ("Brianza Park", "Silver Airfield"). */
 export const shortTrackName = (id: TrackId): string => trackName(id).replace(/\s+(Grand Prix |International )?Circuit$/i, '');
 
-export type MenuScreen = 'launch' | 'mode' | 'track';
+export type MenuScreen = 'mode' | 'track';
 
 /** Main menu: 3-step launch screen -> mode selection -> track & weekend setup. */
 /** Career ships in the next version: its card stays on the menu, marked and not clickable, until this is true. */
@@ -59,7 +66,7 @@ export class MainMenu {
   readonly el = h('div', 'overlay menu mainmenu');
   settings: WeekendSettings;
   visible = false;
-  screen: MenuScreen = 'launch';
+  screen: MenuScreen = 'mode';
   pendingMode: PendingStart = 'grandprix';
   selectedTrack: TrackId;
   /** Circuits picked for a new championship, in race order. */
@@ -75,6 +82,11 @@ export class MainMenu {
   onAbandonChampionship: () => void = () => {};
   onCareer: () => void = () => {};
   onCredits: () => void = () => {};
+  onQuickRace: (w: WeekendSettings) => void = () => {};
+  careerInfo: () => CareerInfo | null = () => null;
+  soundOn: () => boolean = () => true;
+  onSound: () => void = () => {};
+  private settingsOpen = false;
   /** Set when phone pairing is available (hosted build): shows the Phone controller button. */
   onPhone: (() => void) | null = null;
 
@@ -85,24 +97,33 @@ export class MainMenu {
     this.render();
     window.addEventListener('keydown', (e) => {
       if (!this.visible) return;
+      // A dialog or the loading screen in front takes the key.
+      if (document.getElementById('boot') || document.querySelector('dialog[open], #phone-panel[open]')) return;
       // Typing in a form field (e.g. the phone pairing panel) must not trigger menu shortcuts.
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
       if (e.code === 'Enter') {
+        // A focused menu button presses itself; otherwise Enter presses the screen's main button.
+        const onButton = e.target instanceof HTMLButtonElement && this.el.contains(e.target);
+        if (onButton && (this.screen === 'mode' || this.settingsOpen) && !e.repeat) return;
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (this.screen === 'launch') this.go('mode');
+        if (e.repeat) return;
+        if (this.settingsOpen) this.closeSettings();
         else if (this.screen === 'track') this.launchSelected();
-      } else if (e.code === 'Escape' && this.screen !== 'launch') {
+        else this.runHero();
+      } else if (e.code === 'Escape' && this.screen !== 'mode') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        this.go(this.screen !== 'mode' ? 'mode' : 'launch');
+        if (this.settingsOpen) this.closeSettings(); else this.go('mode');
       }
     }, true);
   }
 
   private go(screen: MenuScreen): void {
     this.screen = screen;
+    this.settingsOpen = false;
     this.render();
+    playEnter(this.el);
   }
 
   private launchSelected(): void {
@@ -110,6 +131,7 @@ export class MainMenu {
     if (this.pendingMode === 'championship') {
       if (this.calendar.length < MIN_ROUNDS || this.calendar.length > MAX_ROUNDS) return;
       if (this.championship && !isComplete(this.championship) && !confirm('Start a new championship? The one in progress will be lost.')) return;
+      remember('championship');
       this.onNewChampionship(this.settings, this.calendar);
       return;
     }
@@ -122,151 +144,191 @@ export class MainMenu {
   }
 
   private render(): void {
-    if (this.screen === 'launch') { this.renderLaunch(); return; }
     if (this.screen === 'mode') { this.renderMode(); return; }
     this.renderTrack();
   }
 
-  private renderLaunch(): void {
-    this.el.innerHTML = `
-      <div class="mm-launch">
-        <header class="rf-masthead">
-          <h1 class="rf-wordmark">RUSHFORM</h1>
-          <p class="rf-motto">Find your own line.</p>
-        </header>
-        <div class="rf-studio" role="img" aria-label="Blue and lime open-wheel concept car"></div><div class="mm-launch-actions">
-          <button data-act="enter" class="primary mm-enter">Enter Paddock ⏎</button>
-          <div class="mm-launch-sub">
-            ${this.onPhone ? '<button data-act="phone">Phone controller</button>' : ''}
-            <button data-act="credits">Credits</button>
-          </div>
-        </div>
-      </div>`;
-    this.el.querySelector('[data-act="enter"]')?.addEventListener('click', () => this.go('mode'));
-    this.el.querySelector('[data-act="phone"]')?.addEventListener('click', () => this.onPhone?.());
-    this.el.querySelector('[data-act="credits"]')?.addEventListener('click', () => this.onCredits());
+  /** The big card: carry on with whatever is in progress (career or championship), else a quick race. */
+  private hero(): { kind: 'quick' | 'championship' | 'career'; kicker: string; title: string; text: string; go: string } {
+    const champ = this.championship && !isComplete(this.championship) ? this.championship : null;
+    const career = CAREER_OPEN ? this.careerInfo() : null;
+    let last: string | null = null;
+    try { last = localStorage.getItem(LAST_KEY); } catch { /* storage unavailable */ }
+    if (career && (!champ || last === 'career')) {
+      const racing = career.next !== null;
+      return {
+        kind: 'career',
+        kicker: career.stage === 'f1' ? `Career · season ${career.season}${racing && career.round !== undefined ? `, round ${career.round + 1}` : ''}` : 'Career',
+        title: career.next ? shortTrackName(career.next) : career.stage === 'offer' ? 'Team offers' : 'Your academy',
+        text: career.stage === 'junior' ? 'Junior series' : racing ? 'Race weekend is next' : career.stage === 'offer' ? 'Teams are waiting for your answer' : 'Choose where you start',
+        go: 'Continue ⏎',
+      };
+    }
+    if (champ) {
+      const me = standings(champ).findIndex((s) => s.code === 'YOU');
+      return {
+        kind: 'championship',
+        kicker: `Championship · round ${champ.round + 1} of ${champ.calendar.length}`,
+        title: shortTrackName(currentTrack(champ) as TrackId),
+        text: champ.round === 0 ? `${champ.settings.laps} laps` : `You are P${me + 1} on ${standings(champ)[me]?.points ?? 0} points`,
+        go: 'Continue ⏎',
+      };
+    }
+    const w = this.settings;
+    return { kind: 'quick', kicker: 'Quick race', title: shortTrackName(this.track), text: `${w.laps} laps · ${w.opponents} rivals · ${DIFF_LABEL[w.difficulty]}`, go: 'Race ⏎' };
+  }
+
+  private runHero(): void {
+    const { kind } = this.hero();
+    if (kind === 'career') this.openCareer();
+    else if (kind === 'championship') { remember('championship'); this.onContinueChampionship(); }
+    else this.onQuickRace(this.settings);
+  }
+
+  private openCareer(): void {
+    remember('career');
+    this.onCareer();
   }
 
   private renderMode(): void {
+    const hero = this.hero();
+    const c = this.championship;
+    const tile = (attr: string, name: string, text: string) => `<button class="sm-panel mn-tile" ${attr}><b>${name}</b><span>${text}</span></button>`;
     this.el.innerHTML = `
-      <div class="mm-head">
-        <button class="mm-back" data-act="back">← Back</button>
-        <span class="rf-series"><b>RUSHFORM FORMULA</b></span><span class="rf-signature">RUSHFORM</span></div><div class="rf-section"><h2>Select mode</h2>
-      </div>
-      ${this.championshipPanel()}
-      <div class="mm-modes">
-        <button class="mm-mode-card" data-mode="grandprix">
-          <span class="mm-mode-tag">RACE WEEKEND</span>
-          <strong>Grand Prix</strong>
-          <small>Qualifying, grid start &amp; full race against up to 19 AI cars.</small>
-        </button>
-        <button class="mm-mode-card" data-mode="championship">
-          <span class="mm-mode-tag">${MIN_ROUNDS}–${MAX_ROUNDS} ROUNDS</span>
-          <strong>Championship</strong>
-          <small>Your season: choose the number of rounds and the circuits.</small>
-        </button>
-        <button class="mm-mode-card" data-act="career" ${CAREER_OPEN ? '' : 'disabled'}>
-          <span class="mm-mode-tag">${CAREER_OPEN ? 'NEW' : 'COMING SOON'}</span>
-          <strong>Career</strong>
-          <small>Academy, junior series, team offers and seasons, saved in your browser.</small>
-        </button>
-        <button class="mm-mode-card" data-mode="practice">
-          <span class="mm-mode-tag">FREE DRIVE</span>
-          <strong>Practice</strong>
-          <small>Solo track session to learn braking points and lines.</small>
-        </button>
-      </div>
-      <div class="menu-foot">
-        <button data-act="credits">Credits</button>
-        ${this.onPhone ? '<button data-act="phone">Phone controller</button>' : ''}
+      <div class="sm mn">
+        <div class="mn-art" aria-hidden="true"><i></i><i></i><b></b></div>
+        <div class="sm-head">
+          <span class="rf-signature">RUSHFORM</span>
+          <div class="mn-links">
+            ${this.onPhone ? '<button data-act="phone">Phone controller</button>' : ''}
+            <button data-act="sound" aria-pressed="${this.soundOn()}">${this.soundOn() ? 'Sound on' : 'Sound off'}</button>
+            <button data-act="credits">Credits</button>
+          </div>
+        </div>
+        <div class="mn-body">
+          <div class="sm-panel mn-hero">
+            <span class="sm-kicker">${hero.kicker}</span>
+            <h1>${esc(hero.title)}</h1>
+            <p>${hero.text}</p>
+            <button class="sm-go" data-act="hero">${hero.go}</button>
+          </div>
+          <div class="mn-tiles">
+            ${tile('data-mode="grandprix"', 'Grand Prix', 'Qualify, then race')}
+            ${tile('data-mode="championship"', 'Championship', c ? isComplete(c) ? 'See your season results' : `Round ${c.round + 1} of ${c.calendar.length} in progress` : `A season of ${MIN_ROUNDS}–${MAX_ROUNDS} rounds`)}
+            ${tile(`data-act="career" ${CAREER_OPEN ? '' : 'disabled'}`, 'Career', CAREER_OPEN ? 'Academy to champion' : 'Coming soon')}
+            ${tile('data-mode="practice"', 'Practice', 'Learn a circuit')}
+          </div>
+        </div>
       </div>`;
-    this.el.querySelector('[data-act="back"]')?.addEventListener('click', () => this.go('launch'));
     this.el.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => {
       this.pendingMode = b.dataset.mode as PendingStart;
       this.go('track');
     }));
-    this.el.querySelector('[data-act="credits"]')?.addEventListener('click', () => this.onCredits());
-    this.el.querySelector('[data-act="phone"]')?.addEventListener('click', () => this.onPhone?.());
-    this.el.querySelector('[data-act="career"]')?.addEventListener('click', () => this.onCareer());
-    this.el.querySelector('[data-act="champ-continue"]')?.addEventListener('click', () => this.onContinueChampionship());
-    this.el.querySelector('[data-act="champ-abandon"]')?.addEventListener('click', () => {
-      if (confirm('Abandon the championship in progress?')) this.onAbandonChampionship();
+    // The picture behind changes with the mode being pointed at.
+    const root = this.el.querySelector<HTMLElement>('.mn')!;
+    this.el.querySelectorAll<HTMLButtonElement>('.mn-tile').forEach((b) => {
+      const look = () => { root.dataset.look = b.dataset.mode ?? b.dataset.act ?? ''; };
+      b.addEventListener('pointerenter', look);
+      b.addEventListener('focus', look);
     });
+    this.on('hero', () => this.runHero());
+    this.on('credits', () => this.onCredits());
+    this.on('phone', () => this.onPhone?.());
+    this.on('career', () => this.openCareer());
+    this.on('sound', () => { this.onSound(); this.render(); });
+  }
+
+  private on(act: string, fn: () => void): void {
+    this.el.querySelector(`[data-act="${act}"]`)?.addEventListener('click', fn);
   }
 
   private renderTrack(): void {
     const w = this.settings;
-    const meta = TRACK_META[this.selectedTrack];
-    const modeTitle = this.pendingMode === 'practice' ? 'PRACTICE' : this.pendingMode === 'championship' ? 'CHAMPIONSHIP' : 'GRAND PRIX';
-    const startLabel = this.pendingMode === 'practice' ? 'Start Practice ⏎' : this.pendingMode === 'championship' ? this.calendar.length >= MIN_ROUNDS ? `Start Championship (${this.calendar.length} rounds) ⏎` : `Choose at least ${MIN_ROUNDS} circuits` : 'Start Grand Prix ⏎';
+    const id = this.selectedTrack, meta = TRACK_META[id];
+    const practice = this.pendingMode === 'practice', champ = this.pendingMode === 'championship', rounds = this.calendar.length;
+    const best = practiceBest(id), target = nextMedal(id, best);
+    const modeTitle = practice ? 'Practice' : champ ? 'Championship' : 'Grand Prix';
+    const startLabel = practice ? 'Start Practice ⏎' : champ ? rounds >= MIN_ROUNDS ? `Start Championship (${rounds} rounds) ⏎` : `Choose at least ${MIN_ROUNDS} circuits` : 'Start Grand Prix ⏎';
     const seg = <T extends string | number>(key: keyof WeekendSettings, opts: readonly T[], label: (v: T) => string) =>
       `<div class="seg" data-key="${key}">${opts.map((o) => `<button data-v="${o}" class="${String(w[key]) === String(o) ? 'on' : ''}">${label(o)}</button>`).join('')}</div>`;
-    const champ = this.pendingMode === 'championship', rounds = this.calendar.length;
-    const bars = [1, 2, 3].map((i) => `<i class="${i <= meta.diffLevel ? 'on' : ''}"></i>`).join('');
+    const row = (label: string, note: string, control: string) => `<div class="menu-row"><div class="menu-label">${label}${note ? `<small>${note}</small>` : ''}</div>${control}</div>`;
+    const penalties = w.penalties === 'off' ? PENALTY_LABEL[w.penalties] : `${PENALTY_LABEL[w.penalties]} penalties`;
+    const summary = `${w.laps} laps · ${w.opponents} rivals · ${DIFF_LABEL[w.difficulty]} · ${GRID_LABEL[w.grid]} · ${penalties}`;
 
-    // Every choice redraws the screen: keep the circuit list where the player scrolled it.
-    const listTop = this.el.querySelector('.mm-track-list')?.scrollTop;
+    // Every choice redraws the screen: keep the circuit strip where the player scrolled it.
+    const scrolled = this.el.querySelector('.ct-cards')?.scrollLeft;
 
     this.el.innerHTML = `
-      <div class="mm-head">
-        <button class="mm-back" data-act="back">← Back</button>
-        <span class="rf-signature">RUSHFORM</span></div><div class="rf-section"><span>${modeTitle}</span><h2>Select circuit</h2>
-      </div>
-      <div class="mm-track-layout">
-        <div class="mm-track-list" data-track>
-          ${RACE_TRACKS.map((id) => {
-            const tm = TRACK_META[id];
-            const round = champ ? this.calendar.indexOf(id) + 1 : 0;
-            return `<button data-v="${id}" class="mm-track-card ${(champ ? round > 0 : id === this.selectedTrack) ? 'on' : ''}">
-              <div><strong>${esc(shortTrackName(id))}</strong><small>${esc(tm.country)}</small></div>
-              ${round ? `<em class="mm-round">Round ${round}</em>` : ''}
-              <span class="mm-diff diff-${tm.difficulty.toLowerCase()}">${tm.difficulty}</span>
-            </button>`;
-          }).join('')}
+      <div class="sm ct">
+        <div class="sm-head">
+          <button class="mm-back" data-act="back">← Back</button>
+          ${this.onPhone ? '<button class="ct-phone" data-act="phone">Phone controller</button>' : ''}
+          <span class="rf-signature">RUSHFORM</span>
         </div>
-        <div class="mm-track-detail">
-          <div class="mm-map-box">${trackMapSvg(this.selectedTrack)}</div>
-          <div class="mm-detail-head">
-            <div><h3>${esc(meta.country)}</h3><small>${esc(meta.circuit)}</small></div>
-            <div class="mm-diff-meter"><span>Difficulty: <b>${meta.difficulty}</b></span><div class="mm-bars">${bars}</div></div>
+        <div class="ct-title"><span class="sm-kicker">${modeTitle}</span><h2>${champ ? 'Choose circuits' : 'Select circuit'}</h2></div>
+        ${champ ? this.championshipPanel() : ''}
+        <div class="ct-stage">
+          <div class="ct-info">
+            <span class="sm-kicker">${esc(meta.country)}</span>
+            <h3>${esc(shortTrackName(id))}</h3>
+            <p>${esc(meta.summary)}</p>
+            <div class="ct-facts">
+              <div><b>${trackLengthKm(id)}</b><span>km</span></div>
+              <div><b>${meta.turns}</b><span>corners</span></div>
+              <div><b>${meta.difficulty}</b><span>difficulty</span></div>
+              <div><b>${Number.isFinite(best) ? formatLap(best) : '–'}</b><span>your best</span></div>
+              <div class="ct-medal ${target ?? 'gold'}"><b>${formatLap(medalTarget(id, target ?? 'gold'))}</b><span>${target ? `${target} target` : 'gold won'}</span></div>
+            </div>
           </div>
-          <p class="mm-track-desc">${esc(meta.summary)}</p>
-          <div class="mm-track-stats">
-            <span><b>${trackLengthKm(this.selectedTrack)} km</b> length</span>
-            <span><b>${meta.turns}</b> corners</span>
-            <span>Flat layout</span>
-            ${this.pendingMode === 'practice' ? `<span>Personal best <b>${formatLap(practiceBest(this.selectedTrack))}</b></span>` : ''}
+          <div class="ct-map">${trackMapSvg(id)}</div>
+        </div>
+        <div class="ct-strip">
+          <button class="ct-arrow" data-scroll="-1" aria-label="Previous circuits">‹</button>
+          <div class="ct-cards">
+            ${RACE_TRACKS.map((t) => {
+              const round = champ ? this.calendar.indexOf(t) + 1 : 0;
+              const picked = champ ? round > 0 : t === id;
+              const lap = practiceBest(t), medal = medalFor(t, lap);
+              return `<button data-v="${t}" class="sm-panel ct-card ${picked ? 'on' : ''}" aria-pressed="${picked}">
+                <i>${trackMapSvg(t)}</i><b>${esc(shortTrackName(t))}</b><span>${round ? `<em>Round ${round}</em>` : TRACK_META[t].difficulty}${medal ? `<u class="medal ${medal}" title="${medal} medal"></u>` : ''}${Number.isFinite(lap) ? ` · ${formatLap(lap)}` : ''}</span></button>`;
+            }).join('')}
           </div>
+          <button class="ct-arrow" data-scroll="1" aria-label="More circuits">›</button>
+        </div>
+        <div class="ct-foot">
+          ${practice ? '' : `<button class="sm-panel ct-setup" data-act="settings" aria-expanded="${this.settingsOpen}"><b>Race settings</b><span>${summary}</span></button>`}
+          ${champ ? `<div class="ct-rounds"><span>Rounds</span><div class="seg"><button data-rounds="-1" aria-label="One round fewer">−</button><button class="on" tabindex="-1">${rounds}</button><button data-rounds="1" aria-label="One round more">+</button><button data-rounds="0">Clear</button></div></div>` : ''}
+          <button data-act="start" class="sm-go" ${champ && rounds < MIN_ROUNDS ? 'disabled' : ''}>${startLabel}</button>
         </div>
       </div>
-      ${this.pendingMode === 'practice' ? '' : `
-      <div class="mm-settings">
-        ${champ ? `<div class="menu-row"><div class="menu-label">Rounds<small>Click circuits to add or remove them; they race in the order picked.</small></div>
-          <div class="seg"><button data-rounds="-1" aria-label="One round fewer">−</button><button class="on" tabindex="-1">${rounds}</button><button data-rounds="1" aria-label="One round more">+</button><button data-rounds="0">Clear</button></div></div>` : ''}
-        <div class="menu-row"><div class="menu-label">Race distance</div>${seg('laps', LAP_CHOICES, (v) => `${v} laps`)}</div>
-        <div class="menu-row"><div class="menu-label">Opponents<small>All AI cars drive the same car physics as you.</small></div>${seg('opponents', OPPONENT_CHOICES, (v) => String(v))}</div>
-        <div class="menu-row"><div class="menu-label">AI difficulty<small>Pace and consistency only; never their car.</small></div>${seg('difficulty', DIFFICULTIES, (v) => DIFF_LABEL[v])}</div>
-        <div class="menu-row"><div class="menu-label">Starting grid</div>${seg('grid', GRID_MODES, (v) => GRID_LABEL[v])}</div>
-        <div class="menu-row"><div class="menu-label">Penalties<small>${PENALTY_MODE_NOTE[w.penalties]}</small></div>${seg('penalties', PENALTY_MODES, (v) => PENALTY_LABEL[v])}</div>
-        <div class="menu-row"><div class="menu-label">Formation lap<small>One slow lap before the start. Press Enter during it to skip.</small></div>${FORMATION_OPEN ? seg('formation', ['true', 'false'], (v) => (v === 'true' ? 'On' : 'Off')) : '<span class="soon">Coming soon</span>'}</div>
-      </div>`}
-      <div class="menu-foot">
-        ${this.onPhone ? '<button data-act="phone">Phone controller</button> ' : ''}
-        <button data-act="start" class="primary" ${champ && rounds < MIN_ROUNDS ? 'disabled' : ''}>${startLabel}</button>
-      </div>`;
+      ${practice || !this.settingsOpen ? '' : `
+      <div class="ct-shade" data-act="done"></div>
+      <div class="ct-drawer" role="dialog" aria-label="Race settings">
+        <h2>Race settings</h2>
+        ${row('Race distance', '', seg('laps', LAP_CHOICES, (v) => `${v} laps`))}
+        ${row('Opponents', 'All AI cars drive the same car physics as you.', seg('opponents', OPPONENT_CHOICES, (v) => String(v)))}
+        ${row('AI difficulty', 'Pace and consistency only; never their car.', seg('difficulty', DIFFICULTIES, (v) => DIFF_LABEL[v]))}
+        ${row('Starting grid', '', seg('grid', GRID_MODES, (v) => GRID_LABEL[v]))}
+        ${row('Penalties', PENALTY_MODE_NOTE[w.penalties], seg('penalties', PENALTY_MODES, (v) => PENALTY_LABEL[v]))}
+        ${row('Formation lap', 'One slow lap before the start. Press Enter during it to skip.', FORMATION_OPEN ? seg('formation', ['true', 'false'], (v) => (v === 'true' ? 'On' : 'Off')) : '<span class="soon">Coming soon</span>')}
+        <button class="sm-go" data-act="done">Done ⏎</button>
+      </div>`}`;
 
-    const list = this.el.querySelector<HTMLElement>('.mm-track-list');
-    if (list) {
-      if (listTop !== undefined) list.scrollTop = listTop;
-      else {
-        // First time on this screen: bring the chosen circuit into view.
-        const on = list.querySelector<HTMLElement>('.mm-track-card.on');
-        if (on) list.scrollTop = on.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - on.offsetHeight) / 2;
-      }
+    const strip = this.el.querySelector<HTMLElement>('.ct-cards')!;
+    if (scrolled !== undefined) strip.scrollLeft = scrolled;
+    else {
+      // First time on this screen: bring the chosen circuit into view.
+      const on = strip.querySelector<HTMLElement>('.ct-card.on');
+      if (on) strip.scrollLeft = on.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - on.offsetWidth) / 2;
     }
 
-    this.el.querySelector('[data-act="back"]')?.addEventListener('click', () => this.go('mode'));
-    this.el.querySelectorAll<HTMLButtonElement>('[data-track] button').forEach((b) => b.addEventListener('click', () => {
+    this.on('back', () => this.go('mode'));
+    this.on('settings', () => { this.settingsOpen = true; this.render(); this.el.querySelector<HTMLButtonElement>('.ct-drawer .sm-go')?.focus({ preventScroll: true }); });
+    this.el.querySelectorAll('[data-act="done"]').forEach((b) => b.addEventListener('click', () => this.closeSettings()));
+    this.el.querySelectorAll<HTMLButtonElement>('[data-scroll]').forEach((b) => b.addEventListener('click', () => {
+      strip.scrollBy({ left: Number(b.dataset.scroll) * strip.clientWidth, behavior: 'smooth' });
+    }));
+    this.el.querySelectorAll<HTMLButtonElement>('.ct-card').forEach((b) => b.addEventListener('click', () => {
       this.selectedTrack = b.dataset.v as TrackId;
       if (champ) {
         const at = this.calendar.indexOf(this.selectedTrack);
@@ -279,7 +341,7 @@ export class MainMenu {
       if (step === 0) this.calendar = [];
       else if (step < 0) { if (this.calendar.length > MIN_ROUNDS) this.calendar.pop(); }
       else {
-        const free = RACE_TRACKS.find((id) => !this.calendar.includes(id));
+        const free = RACE_TRACKS.find((t) => !this.calendar.includes(t));
         if (free && this.calendar.length < MAX_ROUNDS) this.calendar.push(free);
       }
       this.render();
@@ -295,8 +357,16 @@ export class MainMenu {
         this.render();
       }));
     });
-    this.el.querySelector('[data-act="start"]')?.addEventListener('click', () => this.launchSelected());
-    this.el.querySelector('[data-act="phone"]')?.addEventListener('click', () => this.onPhone?.());
+    this.on('start', () => this.launchSelected());
+    this.on('phone', () => this.onPhone?.());
+    this.on('champ-continue', () => { remember('championship'); this.onContinueChampionship(); });
+    this.on('champ-abandon', () => { if (confirm('Abandon the championship in progress?')) this.onAbandonChampionship(); });
+  }
+
+  private closeSettings(): void {
+    this.settingsOpen = false;
+    this.render();
+    this.el.querySelector<HTMLButtonElement>('[data-act="settings"]')?.focus({ preventScroll: true });
   }
 
   private championshipPanel(): string {
@@ -313,9 +383,17 @@ export class MainMenu {
   /** Re-render (after the championship changed). */
   refresh(): void { this.render(); }
 
-  setScreen(screen: MenuScreen): void { this.screen = screen; this.render(); }
+  setScreen(screen: MenuScreen): void { this.screen = screen; this.settingsOpen = false; this.render(); }
 
-  setVisible(v: boolean): void { this.visible = v; this.el.classList.toggle('show', v); }
+  setVisible(v: boolean): void {
+    if (v && !this.visible) {
+      // A session may have moved the career or championship on.
+      this.settingsOpen = false;
+      this.render();
+      playEnter(this.el);
+    }
+    this.visible = v; this.el.classList.toggle('show', v);
+  }
 }
 
 /** Generic modal with a title, HTML body and buttons. */
@@ -335,6 +413,7 @@ export class Modal {
     this.actions = actions;
     this.el.innerHTML = `<h2>${title}</h2><div class="res-body">${body}</div><div class="menu-foot">${actions.map((a, i) => `<button data-i="${i}" class="${i === actions.length - 1 ? 'primary' : ''}">${a.label}</button>`).join(' ')}</div>`;
     this.el.querySelectorAll<HTMLButtonElement>('button[data-i]').forEach((b) => b.addEventListener('click', () => this.actions[Number(b.dataset.i)].fn()));
+    if (!this.visible) playEnter(this.el);
     this.visible = true;
     this.el.classList.add('show');
   }
@@ -346,7 +425,7 @@ export class Modal {
 export function qualiTable(q: QualiResult[]): string {
   const pole = q[0]?.time;
   return `<table class="res"><tr><th>POS</th><th>DRIVER</th><th>TEAM</th><th>TIME</th><th>GAP</th></tr>${q.map((r, i) => `
-    <tr class="${r.entry === 0 ? 'me' : ''}"><td>${i + 1}</td><td><i class="tc" style="background:${TEAMS[r.driver.team].base};border-color:${TEAMS[r.driver.team].accent}"></i>${esc(r.driver.name)}</td><td>${TEAMS[r.driver.team].name}</td>
+    <tr class="${r.entry === 0 ? 'me' : ''}"><td>${i + 1}</td><td><i class="tc" style="background:${TEAMS[r.driver.team].base};border-color:${TEAMS[r.driver.team].accent}"></i>${esc(r.driver.name)}</td><td>${teamNameOf(r.driver)}</td>
     <td>${Number.isFinite(r.time) ? formatLap(r.time) : 'NO TIME'}</td><td>${i > 0 && Number.isFinite(r.time) ? formatGap(r.time - pole) : ''}</td></tr>`).join('')}</table>`;
 }
 
@@ -359,7 +438,7 @@ export function raceTable(rows: ClassifiedResult[], laps: number): string {
     else if (r.position === 1) t = formatLap(r.time);
     else if (r.laps < laps) t = `+${laps - r.laps} LAP${laps - r.laps > 1 ? 'S' : ''}`;
     else t = formatGap(r.gap);
-    return `<tr class="${c.isPlayer ? 'me' : ''}"><td>${r.position}</td><td><i class="tc" style="background:${teamColour(c)};border-color:${teamAccent(c)}"></i>${esc(c.driver.name)}</td><td>${TEAMS[c.driver.team].name}</td><td>${t}</td>
+    return `<tr class="${c.isPlayer ? 'me' : ''}"><td>${r.position}</td><td><i class="tc" style="background:${teamColour(c)};border-color:${teamAccent(c)}"></i>${esc(c.driver.name)}</td><td>${teamNameOf(c.driver)}</td><td>${t}</td>
       <td class="${r.fastest ? 'fl' : ''}">${formatLap(r.bestLap)}</td>${c.stint ? `<td>${c.stint.stops}</td><td title="${esc(c.penalties.join(', '))}">${c.timePenalty ? '+' + c.timePenalty + 's' : '–'}</td>` : ''}<td>${r.finished || r.position <= 10 ? r.points || '' : ''}</td></tr>`;
   }).join('')}</table>`;
 }
@@ -512,7 +591,7 @@ export function standingsTable(c: Championship, nameOf: (code: string) => { name
     teams.map((row,i)=>`<tr class="${row.team===0?'me':''}"><td>${i+1}</td><td>${TEAMS[row.team].name}</td><td>${row.places[0]??0}</td><td>${row.points}</td></tr>`).join('')+'</table>';
   let you=0, teammate=0;
   for (const round of c.results) {
-    const a=round.order.indexOf('YOU'), b=round.order.indexOf('VAN');
+    const a=round.order.indexOf('YOU'), b=round.order.indexOf(AI_DRIVERS.find((d) => d.team === 0)!.code);
     if (a<0 || b<0) continue;
     if(a<b) you++; else teammate++;
   }
@@ -527,9 +606,10 @@ export function standingsTable(c: Championship, nameOf: (code: string) => { name
 export function creditsHtml(): string {
   const names = RACE_TRACKS.map((id) => esc(trackName(id))).join(', ');
   const html = `<div class="credits">
-    <p><b>Track layouts.</b> ${names} are based on the <a href="https://github.com/TUMFTM/racetrack-database" target="_blank" rel="noopener">TUMFTM racetrack-database</a>, Technical University of Munich, licensed under the GNU LGPL-3.0 (<a href="./LICENSE-LGPL-3.0.txt" target="_blank">licence text</a>). Modified: smoothed, resampled, re-originated, constant width, flat. Circuit names in the game are original.</p>
+    <p><b>Track layouts.</b> ${names} are based on the <a href="https://github.com/TUMFTM/racetrack-database" target="_blank" rel="noopener">TUMFTM racetrack-database</a>, Technical University of Munich, licensed under the GNU LGPL-3.0 (<a href="./LICENSE-LGPL-3.0.txt" target="_blank">licence text</a>). Modified: smoothed, resampled, re-originated, constant width, flat.</p>
     <p><b>Software.</b> <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, MIT licence (<a href="./LICENSE-three.txt" target="_blank">licence</a>).</p>
-    <p><b>Everything else</b> (car, liveries, textures, circuit dressing, sounds, teams, drivers and code) is original work for this game. Team, driver and sponsor names are invented.</p>
+    <p><b>Everything else</b> (car, liveries, textures, circuit dressing, sounds and code) is original work for this game. Sponsor names are invented.</p>
+    <p>Team, driver and circuit names are altered versions of real motorsport names. This is an unofficial game, not affiliated with or endorsed by any racing series, team, driver or circuit.</p>
     <p><a href="./CREDITS.txt" target="_blank">Full credits</a></p></div>`;
   // Portals allow no outbound links: keep the wording, drop the anchors (the licence files ship in the build).
   return CRAZYGAMES ? html.replace(/<\/?a\b[^>]*>/g, '') : html;
