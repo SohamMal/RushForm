@@ -26,10 +26,16 @@ passes (EffectComposer, RenderPass, UnrealBloomPass, OutputPass, FXAAPass).
 Everything else
 ---------------
 The car (AGP-26) and its liveries, all textures, the circuit dressing (barriers, grandstands,
-crowd, pit buildings, trees, boards), the effects, the sounds (synthesised in real time)
+crowd, pit buildings, trees, boards), the effects, the sound effects (synthesised in real time)
 and the game code are original work made for this project. Sponsor names are invented.
 Team, driver and circuit names are altered versions of real motorsport names. This is an
 unofficial game, not affiliated with or endorsed by any racing series, team, driver or circuit.
 No real logos, liveries or likenesses are used.
 
 Engineer voice (public/voice): synthesised offline with the Kokoro-82M text-to-speech model (voice bm_george), Apache License 2.0, https://huggingface.co/hexgrad/Kokoro-82M
+
+Menu music
+----------
+"Racing Music" by jonasblakewood (file 317934), "Racing Music" by lnplusmusic (file 638969) and
+"Extreme Racing" by studiokolomna (file 636589), from Pixabay (https://pixabay.com/music/),
+used under the Pixabay Content License.

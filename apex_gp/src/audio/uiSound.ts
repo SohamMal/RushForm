@@ -1,28 +1,24 @@
 import type { AudioEngine } from './audioEngine';
 
 /**
- * Menu sound: an original garage loop, clicks, screen whooshes, a wheel gun and an engine rev.
- * All synthesised here (no recordings). It has its own bus next to the race mix, which is silent
- * whenever a menu is up, and follows the same volume and mute settings.
+ * Menu sound: the music tracks, plus clicks, screen whooshes, a wheel gun and an engine rev that
+ * are synthesised here. It has its own bus next to the race mix, which is silent whenever a menu
+ * is up, and follows the same volume and mute settings.
  */
-const BPM = 96;
-const STEP = 60 / BPM / 4; // a sixteenth note
-/** Root (MIDI) and third of each bar: Am, F, C, G, twice. */
-const BARS = [[45, 3], [41, 4], [48, 4], [43, 4], [45, 3], [41, 4], [48, 4], [43, 4]] as const;
-export const LOOP_STEPS = BARS.length * 16;
-const BASS = [0, -1, -1, 0, -1, -1, 0, -1, 0, -1, -1, 0, -1, 0, 7, -1];
-const LEAD = [12, -1, -1, 19, -1, -1, 24, -1, -1, 19, -1, -1, 16, -1, -1, -1];
-const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
-
+/** public/assets/music, played one after another. Only the one playing is downloaded. */
+const TRACKS = ['/assets/music/menu-1.mp3', '/assets/music/menu-2.mp3', '/assets/music/menu-3.mp3'];
+const MUSIC_LEVEL = 0.35;
 export type UiCue = 'click' | 'whoosh' | 'gun' | 'rev' | 'beep' | 'go';
 
 export class UiSound {
   private bus: GainNode | null = null;
   private music: GainNode | null = null;
   private noise: AudioBuffer | null = null;
-  private step = 0;
-  private nextAt = 0;
+  private player: HTMLAudioElement | null = null;
+  private track = Math.floor(Math.random() * TRACKS.length);
   private playing = false;
+  /** When a faded-out track may be paused. */
+  private pauseAt = 0;
 
   constructor(private readonly audio: AudioEngine) {}
 
@@ -42,6 +38,14 @@ export class UiSound {
       this.music = ctx.createGain();
       this.music.gain.value = 0;
       this.music.connect(this.bus);
+      const player = this.player = new Audio();
+      player.preload = 'none';
+      player.addEventListener('ended', () => {
+        this.track = (this.track + 1) % TRACKS.length;
+        player.src = TRACKS[this.track];
+        void player.play().catch(() => {});
+      });
+      ctx.createMediaElementSource(player).connect(this.music);
       this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -49,37 +53,23 @@ export class UiSound {
     return ctx;
   }
 
-  /** Every frame: the loop plays while a menu is up and the tab is in front. */
+  /** Every frame: the music plays while a menu is up and the tab is in front. */
   update(inMenu: boolean): void {
     const ctx = this.ready();
     if (!ctx) return;
-    const t = ctx.currentTime;
+    const t = ctx.currentTime, player = this.player!;
     this.bus!.gain.setTargetAtTime(this.level(), t, 0.05);
     const want = inMenu && !document.hidden && this.level() > 0;
     if (want !== this.playing) {
       this.playing = want;
-      if (want) this.nextAt = t + 0.05;
-      this.music!.gain.setTargetAtTime(want ? 0.55 : 0, t, want ? 0.6 : 0.15);
+      this.music!.gain.setTargetAtTime(want ? MUSIC_LEVEL : 0, t, want ? 0.6 : 0.15);
+      if (want) {
+        if (!player.src) player.src = TRACKS[this.track];
+        void player.play().catch(() => { this.playing = false; }); // try again next frame
+      } else this.pauseAt = t + 0.6;
     }
-    if (!want) return;
-    if (this.nextAt < t) this.nextAt = t + 0.05; // after a stall, carry on from now
-    while (this.nextAt < t + 0.25) {
-      this.playStep(this.step, this.nextAt);
-      this.step = (this.step + 1) % LOOP_STEPS;
-      this.nextAt += STEP;
-    }
-  }
-
-  private playStep(step: number, at: number): void {
-    const out = this.music!, bar = Math.floor(step / 16), i = step % 16;
-    const [root, third] = BARS[bar];
-    if (i === 0) for (const n of [0, third, 7]) this.tone(out, 'triangle', hz(root + 12 + n), at, STEP * 16, 0.045, 0.5);
-    if (i === 0 || i === 8) this.tone(out, 'sine', 120, at, 0.22, 0.5, 0.005, 42);
-    if (i % 4 === 2) this.hiss(out, at, 0.04, 'highpass', 7000, 0.07);
-    if (i === 4 || i === 12) this.hiss(out, at, 0.12, 'bandpass', 1900, 0.09);
-    if (BASS[i] >= 0) this.tone(out, 'sawtooth', hz(root - 12 + BASS[i]), at, STEP * 1.6, 0.11, 0.01, undefined, 420);
-    // The melody answers in the second half of the loop.
-    if (bar >= 4 && LEAD[i] >= 0) this.tone(out, 'square', hz(root + LEAD[i] + 12), at, STEP * 2.5, 0.03, 0.02, undefined, 2200);
+    // Leaving a menu fades first, then holds the place in the track.
+    if (!want && !player.paused && (t >= this.pauseAt || document.hidden)) player.pause();
   }
 
   cue(cue: UiCue): void {
