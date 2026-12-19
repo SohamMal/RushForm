@@ -907,10 +907,10 @@ async function boot(): Promise<void> {
     const g = quickGrid();
     quickCard.show(g.timed ? `Your best lap counts as qualifying: you start <b>P${g.slot}</b>.` : 'No clean lap yet: you start at the back.', startQuickRace);
   };
-  // Quick race: straight to the lights on this circuit with the saved settings, on medium tyres, no qualifying.
+  // Quick race: straight to the lights on this circuit with the saved settings, on hard tyres, no qualifying.
   mainMenu.onQuickRace = (w) => {
     careerRound = false; champRound = false;
-    slick = sim.track.pit ? 'medium' : undefined;
+    slick = sim.track.pit ? 'hard' : undefined; // as after practice: no stop needed
     weekend = { ...w, grid: w.grid === 'qualifying' ? 'random' : w.grid };
     seed = (Date.now() % 100000) + 1;
     startRace({ ...weekend }, gridOrder(weekend.grid, weekendDrivers(weekend.opponents), weekend.difficulty, seed));
