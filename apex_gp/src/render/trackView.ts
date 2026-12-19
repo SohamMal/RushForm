@@ -1,4 +1,7 @@
 import { buildEmbankments } from './track/embankment';
+import { buildVenue } from './track/venue';
+import { venueOf } from './track/themes';
+import { groundTexture } from './track/ground';
 import * as THREE from 'three';
 import { createProjection, type TrackModel } from '../sim/track/trackModel';
 import { asphaltTextures, gravelTexture, kerbTexture } from './textures';
@@ -14,7 +17,7 @@ import { buildVerge, GRASS_TINT } from './track/verge';
 import { Terrain } from './track/terrain';
 import { buildHillForest } from './track/hillForest';
 import { buildRunoff } from './track/runoff';
-import { fenceTexture, lawnTexture, tyreWallTexture, wallTexture } from './track/trackTextures';
+import { fenceTexture, lawnTexture, tyreWallTexture, wallTexture, setVenueName } from './track/trackTextures';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Barrier wall height, debris-fence height and how far its canted top leans over the track (m). */
@@ -75,10 +78,12 @@ function strip(track: TrackModel, latA: number, latB: number, y: number, uRepeat
 export class TrackView {
   private readonly road: THREE.MeshStandardMaterial;
   private lastWater = 0;
+  /** Roughness of the dry road: lower at night, where the floodlights shine on it. */
+  private dryRough = 1;
   setWater(water: number) {
     if (water === this.lastWater) return;
     this.lastWater = water;
-    this.road.roughness = 1 - water * 0.7;
+    this.road.roughness = this.dryRough * (1 - water * 0.7);
     this.road.color.setScalar(1 - water * 0.36);
   }
   readonly group = new THREE.Group();
@@ -89,9 +94,13 @@ export class TrackView {
   constructor(track: TrackModel, anisotropy: number) {
     const def = track.def, half = def.width / 2, B = def.barrierOffset, L = track.length;
     const g = this.group;
+    setVenueName(def.name); // before any board or banner texture is drawn
 
     // Ground: mown parkland.
-    const lawn = lawnTexture(anisotropy);
+    const venue = venueOf(def.id);
+    const ground = groundTexture(venue.ground, anisotropy, venue.night ? 0.34 : 1);
+    const lawn = ground?.map ?? lawnTexture(anisotropy);
+    const tint = ground?.tint ?? GRASS_TINT;
     lawn.repeat.set(720, 720);
     // 9 km square: its edge lies beyond the fog's far distance, so it never shows as a line.
     const c = new THREE.Box3().setFromArray(Array.from({ length: track.path.count }, (_, i) => [track.path.x[i], 0, -track.path.y[i]]).flat()).getCenter(new THREE.Vector3());
@@ -99,15 +108,16 @@ export class TrackView {
     let reach = 0;
     for (let i = 0; i < track.path.count; i++) reach = Math.max(reach, Math.hypot(track.path.x[i] - c.x, -track.path.y[i] - c.z));
     // Clipmap heightmap terrain: flat (y = 0) past the skyline ring, hills rising behind it.
-    this.terrain = new Terrain({ cx: c.x, cz: c.z, flatRadius: reach + 280, rampLength: 400, maxHeight: 150 }, lawn, GRASS_TINT);
+    this.terrain = new Terrain({ cx: c.x, cz: c.z, flatRadius: reach + 280, rampLength: 400, maxHeight: venue.hills }, lawn, tint);
     g.add(this.terrain.group);
     // Trackside grass inside the barriers: mowing stripes along the track, dry patches, worn edge.
-    g.add(buildVerge(track, lawn));
+    g.add(buildVerge(track, lawn, tint));
 
     // Road surface (the asphalt texture carries the white edge lines at the track limits).
     const asphalt = asphaltTextures(anisotropy);
     const roadMat = new THREE.MeshStandardMaterial({ map: asphalt.map, roughnessMap: asphalt.rough, normalMap: asphalt.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 1, metalness: 0 });
     this.road = roadMat;
+    if (venue.night) { this.dryRough = 0.62; roadMat.roughness = 0.62; }
     const road = new THREE.Mesh(finish(strip(track, half + 0.4, -half - 0.4, 0, 14, () => true)), roadMat);
     road.receiveShadow = true;
     g.add(road);
@@ -240,17 +250,18 @@ export class TrackView {
       const a = rel(st.s0), b = a + (((st.s1 - st.s0) % L) + L) % L;
       return b < lane.entryS || a > lane.exitS;
     })());
-    g.add(buildGrandstands(track, clear, anisotropy, footprints, ao));
+    g.add(buildGrandstands(track, clear, anisotropy, footprints, ao, venue.crowd));
     const braking = this.brakingZones(track);
     g.add(buildTrackside(track, braking, footprints, ao, anisotropy));
     const banks = def.id === 'monza' ? buildEmbankments(track, braking, footprints) : null;
     if (banks) g.add(banks.mesh);
+    g.add(buildVenue(track, venue, footprints, anisotropy));
     g.add(buildGroundAO(track, ao));
     g.add(buildBoards(track, braking, anisotropy));
-    g.add(buildTrees(track, 1500, footprints, anisotropy, banks?.groundHeight));
+    if (venue.parkland) g.add(buildTrees(track, venue.parkland, footprints, anisotropy, banks?.groundHeight));
     // Distant woodland ring, 250 m beyond the farthest point of the circuit from its centre.
-    g.add(buildHillForest(this.terrain, 16000, anisotropy));
-    g.add(forestSkyline(c.x, c.z, reach + 250, anisotropy, (x, z) => this.terrain.heightAt(x, z)));
+    if (venue.hillForest) g.add(buildHillForest(this.terrain, venue.hillForest, anisotropy));
+    if (venue.treeline) g.add(forestSkyline(c.x, c.z, reach + 250, anisotropy, (x, z) => this.terrain.heightAt(x, z)));
   }
 
   /** Corner entries after a long straight, with the outside of the corner (where the boards stand). */

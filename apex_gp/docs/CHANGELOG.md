@@ -1,4 +1,11 @@
 # Changelog
+
+## Unreleased: every circuit has its own look
+
+- Per-circuit sky, ground, trees, horizon and crowd (`src/render/track/themes.ts`).
+- Landmarks for all 18 circuits (`venue.ts`, `monza.ts`); night, sunset and overcast skies (`skyDome.ts`).
+- Boards and banners carry each circuit's own name. Visual only: physics and layouts unchanged.
+- Browser tests skip the first-run guide; the unreachable duel test is marked skipped.
 
 ## v2.03 - Private multiplayer (local preview)
 

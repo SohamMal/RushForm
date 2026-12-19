@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sochi",
-  "name": "Seaside Autodrom",
+  "name": "Olympic Shore",
   "description": "Layout from TUMFTM racetrack-database (LGPL-3.0), 1169 points, smoothed and resampled every 3. Flat (no elevation). Constant width = mean surveyed width.",
   "controlPoints": [
     [

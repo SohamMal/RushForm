@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { RACE_TRACKS, isTrackId } from '../src/sim/factory';
 import {
   ACADEMIES, JUNIOR_RACES, LICENCE_AFTER_BAN, LICENCE_BAN_AT, acceptOffer, activeChampionship, careerConstructors, chooseAcademy,
-  clampLaps, expectedPlace, finishJunior, finishSeason, isBanned, juniorOffers, licencePointsFor, licenceTotal, newCareer,
+  clampLaps, expectedPlace, finishJunior, juniorResult, retryJunior, finishSeason, isBanned, juniorOffers, licencePointsFor, licenceTotal, newCareer,
   progressPlayer, recordRound, rejectAllOffers, roundSettings, sanitizeCareer, seasonOffers, setLaps, skipBannedRound, teamsByPace,
+  rivalCode, storyOf, passPractice, practiceDone, PRACTICE_BONUS, answerInterview, INTERVIEW_TEAM_BONUS, TRUST_STEP,
   type Career,
 } from '../src/sim/career/career';
 import { isComplete } from '../src/sim/race/championship';
@@ -93,7 +94,7 @@ describe('academy and junior series', () => {
   it('gives up to three offers, always including the academy sister team, better results better teams', () => {
     const order = teamsByPace(started().teams);
     const rank = (t: number) => order.indexOf(t);
-    for (const place of [1, 5, 9]) {
+    for (const place of [1, 5, 6]) {
       const c = raceJunior(started(), place);
       expect(c.offers.length).toBeGreaterThan(0);
       expect(c.offers.length).toBeLessThanOrEqual(3);
@@ -102,7 +103,17 @@ describe('academy and junior series', () => {
       for (const o of c.offers) expect(rank(o.team)).toBeLessThan(6);
     }
     const avg = (p: number) => { const o = raceJunior(started(), p).offers; return o.reduce((s, x) => s + rank(x.team), 0) / o.length; };
-    expect(avg(1)).toBeGreaterThan(avg(9));
+    expect(avg(1)).toBeGreaterThan(avg(6));
+  });
+  it('gives no offers below sixth: the junior series is raced again', () => {
+    let c = started();
+    while (!isComplete(c.junior!.championship)) c = recordRound(c, round(juniorCodes(c), 7));
+    expect(juniorResult(c)).toBe(7);
+    expect(() => finishJunior(c)).toThrow();
+    const again = retryJunior(c, TRACKS);
+    expect(again.junior!.attempt).toBe(2);
+    expect(again.junior!.championship.results).toHaveLength(0);
+    expect(() => retryJunior(again, TRACKS)).toThrow();
   });
   it('offers are deterministic from the seed', () => {
     expect(raceJunior(started(4), 3).offers).toEqual(raceJunior(started(4), 3).offers);
@@ -194,9 +205,9 @@ describe('season loop', () => {
   });
   it('offers a renewal plus nearby teams when the contract ends, and the player can switch teams', () => {
     let c = inF1();
-    c = finishSeason(raceSeason(c, 2), TRACKS);
+    c = finishSeason(raceSeason(c, 1), TRACKS);
     expect(c.stage).toBe('f1'); // contract runs two seasons
-    c = finishSeason(raceSeason(c, 2), TRACKS);
+    c = finishSeason(raceSeason(c, 1), TRACKS);
     expect(c.stage).toBe('offer');
     expect(c.offers.length).toBeLessThanOrEqual(3);
     expect(c.offers[0].renewal).toBe(true);
@@ -302,5 +313,75 @@ describe('junior offers (unit)', () => {
     expect(activeChampionship(newCareer({ seed: 1 }))).toBeNull();
     const c = started();
     expect(activeChampionship(c)).toBe(c.junior!.championship);
+  });
+});
+
+describe('story: rival, target and team trust', () => {
+  const signed = () => acceptOffer(raceJunior(started(), 1), 0, TRACKS);
+  const result = (c: Career, beatMate: boolean) => {
+    const mate = rivalCode(c);
+    const others = c.drivers.map((d) => d.code).filter((x) => x !== mate);
+    const order = beatMate ? ['YOU', mate, ...others] : [mate, ...others, 'YOU'];
+    return order.map((code) => ({ code, points: 0 }));
+  };
+
+  it('moves trust with the target and counts the head-to-head', () => {
+    let c = signed();
+    expect(c.drivers.find((d) => d.code === rivalCode(c))!.team).toBe(c.player.team);
+    c = recordRound(c, result(c, true));
+    expect(storyOf(c).trust).toBe(56);
+    expect([storyOf(c).ahead, storyOf(c).behind]).toEqual([1, 0]);
+    c = recordRound(c, result(c, false));
+    expect(storyOf(c).trust).toBe(50);
+    expect(storyOf(c).last!.met).toBe(false);
+  });
+  it('makes a trusted driver lead and will not renew a distrusted one', () => {
+    let c = signed();
+    c = { ...c, story: { ...storyOf(c), trust: 66 } };
+    expect(recordRound(c, result(c, true)).player.contract.role).toBe('first');
+    const out = seasonOffers({ ...c, story: { ...storyOf(c), trust: 20 } });
+    expect(out).toHaveLength(3);
+    expect(out.some((o) => o.team === c.player.team)).toBe(false);
+    expect(seasonOffers(c).some((o) => o.renewal)).toBe(true);
+  });
+  it('gives a career saved before the story a fresh one', () => {
+    const { story: _old, ...saved } = signed();
+    expect(sanitizeCareer(JSON.parse(JSON.stringify(saved)), isTrackId)!.story!.trust).toBe(50);
+  });
+});
+
+describe('post-race interview', () => {
+  const race = (c: Career, place: number) => recordRound(c, round(f1Codes(c), place));
+  it('comes after every second top-series race, and never in the juniors', () => {
+    expect(storyOf(recordRound(recordRound(started(), round(juniorCodes(started()), 2)), round(juniorCodes(started()), 2))).ask).toBe(false);
+    const first = race(inF1(), 1);
+    expect(storyOf(first).ask).toBe(false);
+    expect(storyOf(race(first, 1)).ask).toBe(true);
+  });
+  it('is answered once: team trust now, or the next race counts double or not at all', () => {
+    const c = race(race(inF1(), 1), 1), trust = storyOf(c).trust;
+    expect(storyOf(answerInterview(c, 'team')).trust).toBe(trust + INTERVIEW_TEAM_BONUS);
+    expect(storyOf(race(answerInterview(c, 'raise'), 1)).trust).toBe(trust + TRUST_STEP * 2);
+    expect(storyOf(race(answerInterview(c, 'down'), 1)).trust).toBe(trust);
+    const skipped = answerInterview(c, 'skip');
+    expect(storyOf(race(skipped, 1)).trust).toBe(trust + TRUST_STEP);
+    expect(() => answerInterview(skipped, 'team')).toThrow();
+  });
+  it('survives saving', () => {
+    const c = answerInterview(race(race(inF1(), 1), 1), 'raise');
+    expect(storyOf(sanitizeCareer(JSON.parse(JSON.stringify(c)), isTrackId)!).stake).toBe(2);
+  });
+});
+
+describe('practice goal', () => {
+  it('adds trust once a round, and nothing in the juniors', () => {
+    const c = inF1();
+    expect(practiceDone(c)).toBe(false);
+    const met = passPractice(c);
+    expect(practiceDone(met)).toBe(true);
+    expect(storyOf(met).trust).toBe(storyOf(c).trust + PRACTICE_BONUS);
+    expect(storyOf(passPractice(met)).trust).toBe(storyOf(met).trust);
+    expect(practiceDone(recordRound(met, round(f1Codes(met), 1)))).toBe(false);
+    expect(storyOf(passPractice(started())).trust).toBe(storyOf(started()).trust);
   });
 });

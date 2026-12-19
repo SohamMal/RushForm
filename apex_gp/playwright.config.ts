@@ -14,6 +14,8 @@ export default defineConfig({
     channel: 'msedge',
     headless: true,
     viewport: { width: 1280, height: 720 },
+    // Tests start as a returning player: the first-run driving guide would block their clicks.
+    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:4179', localStorage: [{ name: 'rushform.v4.guideSeen', value: '1' }] }] },
     launchOptions: { args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] },
   },
   webServer: {

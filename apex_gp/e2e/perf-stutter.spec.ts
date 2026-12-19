@@ -39,7 +39,7 @@ test('frame-spike breakdown', async ({ page }) => {
   await page.evaluate((m) => {
     const a = (window as unknown as { __apex: Apex }).__apex;
     if (m === 'race') a.startWeekend({ laps: 5, opponents: 19, difficulty: 'medium', grid: 'pole', penalties: 'standard' });
-    // Parco Reale asks for the opening slick first; choose the usual Soft to Hard.
+    // Brianza Park asks for the opening slick first; choose the usual Soft to Hard.
     [...document.querySelectorAll('button')].find((b) => /Soft → Hard/.test(b.textContent ?? ''))?.click();
     a.setAutopilot(true); a.setPaused(false);
   }, mode);

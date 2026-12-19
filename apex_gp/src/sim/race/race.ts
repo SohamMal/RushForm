@@ -417,10 +417,11 @@ export class Race {
         }
         // A car running down the fast lane towards this box, close behind or alongside.
         // (and ahead, where it may be swinging across towards its own box).
-        // Alongside or behind counts even when stopped in a queue (it will pull away); ahead only matters if moving.
+        // Alongside counts even when stopped in a queue (it will pull away); ahead only matters if moving. A car
+        // standing behind does not: it may be waiting for this one to go, and then neither would ever move.
         // How far back counts depends on how fast the other car is coming: a car at speed covers 140 m in a few seconds.
         if (ds > -(60 + 7 * o.sim.vehicle.speed) && oRight < pit.workRight - 1.2 && Math.abs(right - pit.fastRight) > 0.5 &&
-            (ds < 9 || (ds < 26 && o.sim.vehicle.speed > 2))) releaseClear = false;
+            (ds < 9 || (ds < 26 && o.sim.vehicle.speed > 2)) && !(ds < -6 && o.sim.vehicle.speed < 1)) releaseClear = false;
       } else if (od > pit.def.exitS - 220 && od < pit.def.exitS + 10 && Math.abs(o.sim.lateral) < pit.halfWidth + 3 && o.sim.vehicle.speed > 30)
         exitClear = false;
     }
@@ -561,7 +562,7 @@ export class Race {
    * the time its pace needs for the distance it has left (no further stops or incidents).
    */
   estimateResult(): void {
-    if (this.phase === 'complete' || !this.player.retired) return;
+    if (this.phase === 'complete' || !(this.player.retired || this.player.finished)) return;
     const raceTime = this.raceTime, full = this.length * this.config.laps;
     for (const c of this.cars) {
       if (c.finished || c.retired) continue;

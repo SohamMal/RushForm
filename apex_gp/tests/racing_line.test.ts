@@ -30,7 +30,7 @@ describe('racing line', () => {
     });
   }
 
-  it('finds the heavy braking zones after the long straights (Parco Reale)', () => {
+  it('finds the heavy braking zones after the long straights (Brianza Park)', () => {
     const t = loadTrack('monza'), p = t.path, n = p.count, L = t.length;
     const zones = brakingZones(L, (s) => p.curvature[Math.floor((t.wrapS(s + t.def.startFinishS) / L) * n) % n]);
     // First chicane, second chicane, the left before the back straight, third chicane, final corner.

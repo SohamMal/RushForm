@@ -12,7 +12,7 @@ export interface TrackMeta {
 export const TRACK_META: Record<TrackId, TrackMeta> = {
   monza: {
     country: 'Italy',
-    circuit: 'Parco Reale',
+    circuit: 'Brianza Park',
     difficulty: 'Medium',
     diffLevel: 2,
     turns: 11,
@@ -20,7 +20,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   mexico: {
     country: 'Mexico',
-    circuit: 'Valle Alto',
+    circuit: 'Brothers Autodrome',
     difficulty: 'Hard',
     diffLevel: 3,
     turns: 17,
@@ -28,7 +28,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   silverstone: {
     country: 'Great Britain',
-    circuit: 'Ashby Fields',
+    circuit: 'Silver Airfield',
     difficulty: 'Medium',
     diffLevel: 2,
     turns: 18,
@@ -36,7 +36,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   sakhir: {
     country: 'Bahrain',
-    circuit: 'Sahra International',
+    circuit: 'Sakhira International',
     difficulty: 'Hard',
     diffLevel: 3,
     turns: 15,
@@ -44,7 +44,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   melbourne: {
     country: 'Australia',
-    circuit: 'Lakeshore Park',
+    circuit: 'Albert Lake',
     difficulty: 'Medium',
     diffLevel: 2,
     turns: 14,
@@ -52,7 +52,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   montreal: {
     country: 'Canada',
-    circuit: 'Ile Verte',
+    circuit: 'Île Dame',
     difficulty: 'Medium',
     diffLevel: 2,
     turns: 14,
@@ -60,7 +60,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   yasmarina: {
     country: 'United Arab Emirates',
-    circuit: 'Marina Crown',
+    circuit: 'Yas Harbour',
     difficulty: 'Medium',
     diffLevel: 2,
     turns: 16,
@@ -68,7 +68,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   shanghai: {
     country: 'China',
-    circuit: 'Jade Gate',
+    circuit: 'Jiading Dragon',
     difficulty: 'Medium',
     diffLevel: 2,
     turns: 16,
@@ -76,7 +76,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   sepang: {
     country: 'Malaysia',
-    circuit: 'Rimba International',
+    circuit: 'Sepa International',
     difficulty: 'Medium',
     diffLevel: 2,
     turns: 15,
@@ -84,7 +84,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   hockenheim: {
     country: 'Germany',
-    circuit: 'Kiefernwald Ring',
+    circuit: 'Hockenwald Ring',
     difficulty: 'Easy',
     diffLevel: 1,
     turns: 17,
@@ -92,7 +92,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   sochi: {
     country: 'Russia',
-    circuit: 'Seaside Autodrom',
+    circuit: 'Olympic Shore',
     difficulty: 'Easy',
     diffLevel: 1,
     turns: 18,
@@ -100,7 +100,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   budapest: {
     country: 'Hungary',
-    circuit: 'Danube Valley',
+    circuit: 'Magyar Ring',
     difficulty: 'Hard',
     diffLevel: 3,
     turns: 14,
@@ -108,7 +108,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   catalunya: {
     country: 'Spain',
-    circuit: 'Costa Dorada',
+    circuit: 'Catalan Circuit',
     difficulty: 'Medium',
     diffLevel: 2,
     turns: 14,
@@ -116,7 +116,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   zandvoort: {
     country: 'Netherlands',
-    circuit: 'Duinen',
+    circuit: 'Zand Dunes',
     difficulty: 'Hard',
     diffLevel: 3,
     turns: 14,
@@ -124,7 +124,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   austin: {
     country: 'United States',
-    circuit: 'Lone Pine',
+    circuit: 'Lone Star',
     difficulty: 'Hard',
     diffLevel: 3,
     turns: 20,
@@ -132,7 +132,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   saopaulo: {
     country: 'Brazil',
-    circuit: 'Bela Vista',
+    circuit: 'Inter Lagoas',
     difficulty: 'Medium',
     diffLevel: 2,
     turns: 15,
@@ -140,7 +140,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   spielberg: {
     country: 'Austria',
-    circuit: 'Alpenblick Ring',
+    circuit: 'Styrian Ring',
     difficulty: 'Easy',
     diffLevel: 1,
     turns: 10,
@@ -148,7 +148,7 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
   },
   spa: {
     country: 'Belgium',
-    circuit: 'Ardennes Forest',
+    circuit: 'Francor Ardennes',
     difficulty: 'Hard',
     diffLevel: 3,
     turns: 19,

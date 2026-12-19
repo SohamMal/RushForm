@@ -76,3 +76,33 @@ describe('auto pit', () => {
     expect(race.player.stint!.phase).not.toBe('Changing tyres');
   }, 120_000);
 });
+
+// The player, leaving the box behind, stops short of a car still in the box ahead; that car must not wait for the player.
+describe('leaving the box behind another car', () => {
+  for (const ahead of [0, 1, 2]) it(`never stands waiting, with the other car ${ahead} boxes ahead`, () => {
+    for (const after of [0, 1, 2, 3]) {
+      const race = makeRace(undefined);
+      const p = race.player, pit = p.sim.track.pit!, L = p.sim.track.length;
+      for (let i = 0; i < 500 * 20; i++) race.step(idle);
+      turnIn(race);
+      const other = race.cars.find((c) => !c.isPlayer)!;
+      let placeAt = -1, placed = false, still = 0, worst = 0;
+      for (let i = 0; i < 500 * 150 && !(p.stint!.stops === 1 && !p.stint!.active); i++) {
+        race.step(idle);
+        const s = p.stint!;
+        if (placeAt < 0 && s.phase === 'Changing tyres') placeAt = race.time + after;
+        // Same box (a teammate): it can only be there once the player has left.
+        if (!placed && placeAt >= 0 && race.time >= placeAt && ahead > 0) {
+          const o = other.stint!;
+          o.box = s.box + ahead;
+          other.sim.placeAt((pit.boxS(o.box) + L) % L, -pit.workRight, false);
+          o.active = true; o.phase = 'Changing tyres'; placed = true;
+        }
+        still = s.stops === 1 && s.active && p.sim.vehicle.speed < 0.5 ? still + 1 / 500 : 0;
+        worst = Math.max(worst, still);
+      }
+      expect(p.stint!.stops === 1 && !p.stint!.active, `out of the lane (${after} s apart)`).toBe(true);
+      expect(worst, `standstill, ${after} s apart`).toBeLessThan(8);
+    }
+  }, 240_000);
+});

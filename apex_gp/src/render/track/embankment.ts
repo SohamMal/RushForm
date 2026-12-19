@@ -47,7 +47,7 @@ export function buildEmbankments(track: TrackModel, corners: {s: number; side: 1
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({vertexColors:true, roughness:1}));
-  mesh.name = 'Parco Reale wooded banks';
+  mesh.name = 'Brianza Park wooded banks';
   mesh.receiveShadow = true;
   const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0,-1,0));
   // Sample the finished triangles once at planting time, including clipped edges.

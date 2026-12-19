@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>RUSHFORM 3.0</title>
+  <title>RUSHFORM</title>
+  <link rel="stylesheet" href="/src/ui/loader.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <style>
-    #boot { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; background:#10131c; color:#fff; font:600 1rem system-ui; }
-    #boot strong { display:block; font:italic 850 clamp(2.4rem,8vw,5rem) system-ui; letter-spacing:-.06em; }
-    #boot progress { width:100%; accent-color:#b9ef58; }
+    #boot { position:fixed; inset:0; z-index:9999; overflow:hidden; background:#05060a; color:#fff; font:600 1rem system-ui; }
     #driver-guide { box-sizing:border-box; width:min(26rem,92vw); max-height:88dvh; overflow:auto; padding:1.6rem; border:1px solid #555c6c; border-radius:12px; background:#171c27; color:#fafafa; font:1rem/1.45 system-ui; }
     #driver-guide::backdrop { background:#080b13dc; }
     #driver-guide h2 { margin:0; font-size:1.65rem; }
@@ -22,8 +21,7 @@
 
   <div class="hud-top-left">
     <div class="brand">RUSH<span>FORM</span></div>
-    <div class="sub">PARCO REALE GRAND PRIX CIRCUIT · v4 Formula preview</div>
-    <div class="interim">AGP-26 CAR MODEL v0.1 · work in progress</div>
+    <div class="sub">PARCO REALE GRAND PRIX CIRCUIT</div>
   </div>
 
   <div class="hud-top-right">
@@ -79,7 +77,67 @@
     <p>Assists modulate driver inputs and engine/brake torque only. The vehicle physics are the same with assists on or off.</p>
   </div>
   <div id="paused" class="overlay small"><h2>PAUSED</h2><p>Press P or Esc to resume · O for driving assists</p><div class="pause-cols"><div class="menu-foot"><button data-pause="resume">Resume</button> <button data-pause="quick" hidden>Quick race · 3 laps</button> <button data-pause="guide">Driving guide</button> <button data-pause="restart">Restart</button> <button data-pause="retire" hidden>Retire from session</button> <button data-pause="phone" hidden>Phone controller</button> <button data-pause="menu">Main menu</button></div><div class="pause-driving"></div></div></div>
-  <div id="boot" class="boot"><div role="status"><strong>RUSHFORM</strong><p id="loading-stage">Loading Formula…</p><progress aria-label="Loading game"></progress></div></div>
+  <!-- The loading screen: the car builds itself while the game loads (src/ui/loader.ts finishes it). -->
+  <div id="boot" class="boot">
+    <div class="ld-beam ld-l"></div><div class="ld-beam ld-r"></div>
+    <div class="ld-word" aria-hidden="true">BUILD • RACE • WIN</div>
+    <div class="ld-floor"></div><div class="ld-pool"></div>
+    <strong class="ld-logo">RUSHFORM</strong>
+    <div class="ld-speed"></div>
+    <div class="ld-rig" aria-hidden="true">
+      <i class="ld-smoke" style="--d:0s"></i><i class="ld-smoke" style="--d:.3s"></i><i class="ld-smoke" style="--d:.6s"></i>
+      <div class="ld-car">
+        <div class="ld-part ld-wheel" style="--o:75.1% 50.6%;--dx:27%;--dy:-34%;--r:0deg;--s:1.25;--i:1"><div><img src="/assets/loader/wheel-front-far.webp" alt=""></div></div>
+        <div class="ld-part ld-wheel" style="--o:32.4% 44.5%;--dx:-25%;--dy:-30%;--r:0deg;--s:0.8;--i:0"><div><img src="/assets/loader/wheel-rear-far.webp" alt=""></div></div>
+        <div class="ld-part" style="--o:49.5% 52.5%;--dx:6%;--dy:46%;--r:80deg;--s:1.1;--i:4"><div><img src="/assets/loader/suspension.webp" alt=""></div></div>
+        <div class="ld-part" style="--o:43.1% 57.2%;--dx:-8%;--dy:30%;--r:-16deg;--s:1.05;--i:0"><div><img src="/assets/loader/floor.webp" alt=""></div></div>
+        <div class="ld-part" style="--o:52.5% 50.4%;--dx:4%;--dy:-26%;--r:14deg;--s:0.92;--i:1"><div><img src="/assets/loader/chassis.webp" alt=""></div></div>
+        <div class="ld-part" style="--o:38.9% 36.6%;--dx:-30%;--dy:-20%;--r:-140deg;--s:1.35;--i:3"><div><img src="/assets/loader/engine.webp" alt=""></div></div>
+        <div class="ld-part" style="--o:20.9% 38.3%;--dx:-12%;--dy:16%;--r:-75deg;--s:1.3;--i:7"><div><img src="/assets/loader/rearwing.webp" alt=""></div></div>
+        <div class="ld-part" style="--o:41.9% 50.1%;--dx:30%;--dy:26%;--r:24deg;--s:1.25;--i:2"><div><img src="/assets/loader/sidepods.webp" alt=""></div></div>
+        <div class="ld-part" style="--o:49.4% 39.8%;--dx:2%;--dy:-32%;--r:200deg;--s:1.9;--i:5"><div><img src="/assets/loader/driver.webp" alt=""></div></div>
+        <div class="ld-part" style="--o:53.2% 38.7%;--dx:26%;--dy:-16%;--r:-105deg;--s:1.4;--i:6"><div><img src="/assets/loader/halo.webp" alt=""></div></div>
+        <div class="ld-part" style="--o:82.8% 62.6%;--dx:8%;--dy:18%;--r:55deg;--s:1.35;--i:8"><div><img src="/assets/loader/frontwing.webp" alt=""></div></div>
+        <div class="ld-part ld-wheel" style="--o:22.5% 51.7%;--dx:-12%;--dy:-6%;--r:0deg;--s:1.5;--i:2"><div><img src="/assets/loader/wheel-rear.webp" alt=""></div></div>
+        <div class="ld-part ld-wheel" style="--o:68.2% 59%;--dx:22%;--dy:-4%;--r:0deg;--s:1.6;--i:3"><div><img src="/assets/loader/wheel-front.webp" alt=""></div></div>
+        <img class="ld-whole" src="/assets/loader/whole.webp" alt="">
+      </div>
+      <i class="ld-fire"></i>
+    </div>
+    <!-- Other loads show one of these instead (chosen by the script below). -->
+    <div class="ld-scene ld-pit" aria-hidden="true">
+      <div class="ld-stage"><div class="ld-arrive">
+        <div class="ld-pw ld-far" style="--o:75.1% 50.6%"><img class="" src="/assets/loader/wheel-front-far.webp" alt=""></div><div class="ld-pw ld-far" style="--o:32.4% 44.5%"><img class="" src="/assets/loader/wheel-rear-far.webp" alt=""></div>
+        <div class="ld-jack"><img class="" src="/assets/loader/body.webp" alt=""></div>
+        <div class="ld-pw" style="--o:22.5% 51.7%"><img class="" src="/assets/loader/wheel-rear.webp" alt=""></div><div class="ld-pw" style="--o:68.2% 59%"><img class="" src="/assets/loader/wheel-front.webp" alt=""></div>
+      </div></div>
+      <p class="ld-caption">Pit stop</p>
+    </div>
+    <div class="ld-scene ld-windtunnel" aria-hidden="true">
+      <div class="ld-streams ld-back"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="ld-stage"><div class="ld-arrive"><div class="ld-hover"><img class="" src="/assets/loader/whole.webp" alt=""></div></div></div>
+      <div class="ld-streams ld-front"><i></i><i></i><i></i></div>
+      <p class="ld-caption">Wind tunnel</p>
+    </div>
+    <div class="ld-scene ld-circuit" aria-hidden="true">
+      <div class="ld-radar"></div><i class="ld-ring"></i><i class="ld-ring" style="--d:1s"></i>
+      <div class="ld-map"></div>
+      <p class="ld-caption"></p>
+    </div>
+    <div class="ld-bar" role="status"><p id="loading-stage">Loading Formula…</p><div><b></b></div></div>
+    <div class="ld-flash"></div>
+  </div>
+  <script>
+    // Which loading animation: before the first paint, so the wrong one never flashes up.
+    (function () {
+      var q = new URLSearchParams(location.search), kind = q.get('loader'), pending = null;
+      try { pending = sessionStorage.getItem('apexgp.pendingStart'); } catch (e) { /* no storage */ }
+      var nav = performance.getEntriesByType('navigation')[0];
+      kind = kind || { grandprix: 'map', career: 'map', championship: 'pit', practice: 'wind' }[pending]
+        || (q.get('mode') === 'practice' ? 'wind' : nav && nav.type === 'reload' ? (Math.random() < 0.5 ? 'pit' : 'wind') : 'build');
+      document.getElementById('boot').dataset.kind = kind;
+    })();
+  </script>
   <dialog id="driver-guide" aria-labelledby="guide-title">
     <h2 id="guide-title">Your first lap</h2>
     <p>Brake before the corner, steer through it, then ease back onto the throttle.</p>

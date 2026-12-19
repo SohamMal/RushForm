@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "spielberg",
-  "name": "Alpenblick Ring",
+  "name": "Styrian Ring",
   "description": "Layout from TUMFTM racetrack-database (LGPL-3.0), 864 points, smoothed and resampled every 3. Flat (no elevation). Constant width = mean surveyed width.",
   "controlPoints": [
     [
