@@ -7,7 +7,7 @@ import { PENALTY_MODES, PENALTY_MODE_LABEL, PENALTY_MODE_NOTE } from '../sim/rac
 import { DIFFICULTIES, TEAMS, type Difficulty } from '../sim/race/roster';
 import { GRID_MODES, LAP_CHOICES, OPPONENT_CHOICES, sanitizeWeekend, type GridMode, type QualiResult, type WeekendSettings } from '../sim/race/weekend';
 import { formatLap } from './hud';
-import { CLASSIC_TRACKS, RACE_TRACKS, trackName, type TrackId } from '../sim/factory';
+import { CLASSIC_TRACKS, RACE_TRACKS, SELECTABLE_TRACKS, trackName, type TrackId } from '../sim/factory';
 import { MAX_ROUNDS, MIN_ROUNDS, currentTrack, isComplete, standings, type Championship } from '../sim/race/championship';
 import type { PendingStart } from './trackChoice';
 import { TRACK_META, trackLengthKm, trackMapSvg } from './trackMeta';
@@ -223,7 +223,7 @@ export class MainMenu {
       </div>
       <div class="mm-track-layout">
         <div class="mm-track-list" data-track>
-          ${RACE_TRACKS.map((id) => {
+          ${SELECTABLE_TRACKS.map((id) => {
             const tm = TRACK_META[id];
             const round = champ ? this.calendar.indexOf(id) + 1 : 0;
             return `<button data-v="${id}" class="mm-track-card ${(champ ? round > 0 : id === this.selectedTrack) ? 'on' : ''}">

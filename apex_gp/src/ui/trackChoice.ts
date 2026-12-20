@@ -1,4 +1,4 @@
-import { DEFAULT_TRACK_ID, RACE_TRACKS, isTrackId, type TrackId } from '../sim/factory';
+import { DEFAULT_TRACK_ID, SELECTABLE_TRACKS, isTrackId, type TrackId } from '../sim/factory';
 import { sanitizeChampionship, type Championship } from '../sim/race/championship';
 
 /**
@@ -13,10 +13,10 @@ const PENDING_KEY = 'apexgp.pendingStart';
 
 export function readTrack(search = location.search): TrackId {
   const fromUrl = new URLSearchParams(search).get('track');
-  if (isTrackId(fromUrl) && RACE_TRACKS.includes(fromUrl)) return fromUrl;
+  if (isTrackId(fromUrl) && SELECTABLE_TRACKS.includes(fromUrl)) return fromUrl;
   try {
     const v = localStorage.getItem(TRACK_KEY);
-    if (isTrackId(v) && RACE_TRACKS.includes(v)) return v;
+    if (isTrackId(v) && SELECTABLE_TRACKS.includes(v)) return v;
   } catch { /* storage unavailable */ }
   return DEFAULT_TRACK_ID;
 }

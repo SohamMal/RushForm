@@ -154,6 +154,14 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
     turns: 19,
     summary: 'The longest lap: very fast sweepers through the trees (hills are not modelled).',
   },
+  mumbai: {
+    country: 'India',
+    circuit: 'Mumbai Street',
+    difficulty: 'Hard',
+    diffLevel: 3,
+    turns: 16,
+    summary: 'Harbour front, the long sea-front bay, the sea bridge, then beside local trains and under the metro.',
+  },
   'kestrel-park': {
     country: 'Test',
     circuit: 'Kestrel Park',

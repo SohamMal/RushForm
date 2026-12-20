@@ -32,6 +32,7 @@
 | Engine, tyre, wind, kerb, gravel/grass, gear-shift and impact sounds (`src/audio/`) | Real-time synthesis (AudioWorklet and Web Audio nodes) | Original, generated in code; no recordings or samples | Project-owned | In use |
 | Track wear (rubbered line, braking streaks, repair patches; `src/render/track/trackWear.ts`) and live tyre marks, smoke, dust and sparks (`src/render/effects.ts`) | Geometry, canvas textures and shaders authored in code | Original, generated in code | Project-owned | In use |
 | Racing-line chevron strip (`src/render/racingLineView.ts`) | Canvas texture and geometry authored in code | Original, generated in code | Project-owned | In use |
+| Chhatrapati Shivaji Maharaj statue (`public/assets/shivaji-maharaj.bin`) | 3D model | Original, sculpted in code by `tools/statue/` (2026-12-21); a Wikimedia photo of the Pratapgad statue was looked at for the pose only | Project-owned | Mumbai draft |
 | Favicon (`public/favicon.svg`) | SVG | Original | Project-owned | In use |
 | Fonts | System font stack only (no web fonts) | — | — | — |
 
