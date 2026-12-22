@@ -16,7 +16,7 @@ export interface SkyTheme {
   fill: [number, number, number];
 }
 
-export type Ground = 'grass' | 'dry' | 'sand' | 'dune';
+export type Ground = 'grass' | 'dry' | 'sand' | 'dune' | 'city';
 
 export interface VenueTheme {
   sky: SkyTheme;
@@ -28,8 +28,16 @@ export interface VenueTheme {
   /** Hills beyond the circuit: height (m) and the number of trees on them. */
   hills: number; hillForest: number;
   treeline: boolean;
+  /** Street circuit on grass: one short stand, the venue file builds the rest. */
+  street?: boolean;
   /** Floodlit night race: dark surroundings, lit road. */
   night?: boolean;
+  /** Stretches [from, to, side] with only the low wall, no catch fence, so a view stays open. */
+  openViews?: [number, number, 1 | -1][];
+  /** No walls, catch fences, tyre walls or fence posts drawn (the physics barrier line is unchanged). */
+  noBarriers?: boolean;
+  /** Stretches [from, to, side] with a low kerb and railings in place of the advertising wall (visual only). */
+  railings?: [number, number, 1 | -1][];
   /** Home-crowd colour (column of the crowd atlas: 0 red, 1 white, 2 green, 3 navy, 6 orange) and share. */
   crowd?: [number, number];
 }
@@ -79,5 +87,11 @@ export const VENUES: Record<string, VenueTheme> = {
   spielberg: { sky: day({ elevation: 36, haze: 0xbcd3ea, turbidity: 2.5, clouds: 0.35 }), ground: 'grass', trees: trees(50, 0.2, 0.8, 0, 0), parkland: 350, hills: 190, hillForest: 16000, treeline: false, crowd: [6, 0.5] },
   spa: { sky: overcast({ haze: 0x9fadb2, fogNear: 40, fogFar: 1400, sunIntensity: 1.7 }), ground: 'grass', trees: trees(230, 0.2, 0.8, 0, 0, 46), parkland: 900, hills: 170, hillForest: 22000, treeline: true, crowd: [6, 0.35] },
 };
+
+// India universe.
+VENUES.mumbai = { sky: sunset({ elevation: 11, azimuth: -98, haze: 0xe0a88c, sunIntensity: 3.2, fogNear: 150, fogFar: 3000, dome: { zenith: 0x33468a, mid: 0xb57a98, glow: 0xffa24e, clouds: 0.5, cloudColour: 0xffbf96 }, fill: [0xc6b8e6, 0x7a5a48, 0.85] }), ground: 'city', railings: [[640, 925, 1], [2095, 3815, 1], [3400, 3815, -1]], openViews: [[640, 925, 1], [1150, 1250, 1], [1500, 1600, 1], [2090, 3820, 1], [3400, 3815, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.35] };
+
+// Winter morning in Delhi: a low pale sun and thick fog that swallows everything past a few hundred metres.
+VENUES.delhi = { sky: sunset({ elevation: 17, azimuth: -150, sun: 0xffe2b8, haze: 0xcfc6b8, sunIntensity: 2.1, fogNear: 20, fogFar: 470, dome: { zenith: 0xa9b1b8, mid: 0xc9c5bd, glow: 0xffdfb0, clouds: 0.1, cloudColour: 0xe0dbd0 }, fill: [0xd8dde2, 0x7a7260, 1.1] }), ground: 'grass', street: true, noBarriers: true, trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [3, 0.3] };
 
 export const venueOf = (id: string): VenueTheme => VENUES[id] ?? VENUES.monza;

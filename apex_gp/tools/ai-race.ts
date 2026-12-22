@@ -1,6 +1,8 @@
 /** Headless race: N cars (player on autopilot), prints classification and incidents. Run: npx vite-node tools/ai-race.ts [cars] [laps] [difficulty] [seed] */
 import { createCommand, type Assists } from '../src/sim/commands';
-import { createDefaultSimulation } from '../src/sim/factory';
+import { createDefaultSimulation, DEFAULT_TRACK_ID, isTrackId } from '../src/sim/factory';
+
+const trackId = isTrackId(process.env.TRACK) ? process.env.TRACK : DEFAULT_TRACK_ID; // TRACK=<id> for another circuit
 import { contactStats } from '../src/sim/race/contacts';
 import { Race } from '../src/sim/race/race';
 import { AI_DRIVERS, skillFor, PLAYER_DRIVER, type Difficulty } from '../src/sim/race/roster';
@@ -8,10 +10,10 @@ import { AI_DRIVERS, skillFor, PLAYER_DRIVER, type Difficulty } from '../src/sim
 const [carsArg, lapsArg, diffArg, seedArg] = process.argv.slice(2);
 const nAi = Number(carsArg ?? 9), laps = Number(lapsArg ?? 3), difficulty = (diffArg ?? 'medium') as Difficulty, seed = Number(seedArg ?? 1);
 const A: Assists = { autoShift: true, braking: 'off', abs: 'medium', tractionControl: 'medium', steering: 'off' };
-const player = createDefaultSimulation({ ...A }, { telemetrySeconds: 1 });
+const player = createDefaultSimulation({ ...A }, { telemetrySeconds: 1 }, undefined, trackId);
 const drivers = AI_DRIVERS.slice(0, nAi);
 const order = Array.from({ length: nAi + 1 }, (_, i) => i).reverse(); // slowest-rated? just reversed entry order
-const race = new Race({ laps, drivers, difficulty, gridOrder: order, seed, playerAi: skillFor({ ...PLAYER_DRIVER, rating: 0.6 }, difficulty, seed) }, player);
+const race = new Race({ trackId, laps, drivers, difficulty, gridOrder: order, seed, playerAi: skillFor({ ...PLAYER_DRIVER, rating: 0.6 }, difficulty, seed) }, player);
 const events: string[] = [];
 let overtakes = 0;
 race.onEvent = (e) => {

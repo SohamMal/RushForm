@@ -1,0 +1,13 @@
+<!doctype html><body style="margin:0;background:#9fb0c4"><script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { shivajiSculpture } from '/src/render/track/shivajiMaharaj.ts';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1200, 900); document.body.append(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const s = new THREE.Scene(); s.background = new THREE.Color(0xa9b8c9); s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.6;
+const sun = new THREE.DirectionalLight(0xfff0dc, 3.2); sun.position.set(4, 6, 5); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, { left: -2.5, right: 2.5, top: 3.5, bottom: -2.5 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.01; s.add(sun);
+const st = shivajiSculpture(); s.add(st);
+const cam = new THREE.PerspectiveCamera(30, 4 / 3, 0.05, 100);
+window.shot = (p, t, fov, light) => { cam.position.set(...p); cam.fov = fov; cam.updateProjectionMatrix(); cam.lookAt(...t); if (light) sun.position.set(...light); r.render(s, cam); };
+window.ready = () => st.levels.length > 1;
+</script>

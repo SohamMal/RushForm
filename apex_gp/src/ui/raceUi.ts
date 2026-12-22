@@ -9,7 +9,7 @@ import { PENALTY_MODES, PENALTY_MODE_LABEL, PENALTY_MODE_NOTE } from '../sim/rac
 import { DIFFICULTIES, TEAMS, AI_DRIVERS, teamNameOf, type Difficulty } from '../sim/race/roster';
 import { GRID_MODES, LAP_CHOICES, OPPONENT_CHOICES, sanitizeWeekend, type GridMode, type QualiResult, type WeekendSettings } from '../sim/race/weekend';
 import { formatLap } from './hud';
-import { CLASSIC_TRACKS, RACE_TRACKS, trackName, type TrackId } from '../sim/factory';
+import { CLASSIC_TRACKS, RACE_TRACKS, SELECTABLE_TRACKS, trackName, type TrackId } from '../sim/factory';
 import { MAX_ROUNDS, MIN_ROUNDS, currentTrack, isComplete, standings, type Championship } from '../sim/race/championship';
 import type { PendingStart } from './trackChoice';
 import { TRACK_META, trackLengthKm, trackMapSvg } from './trackMeta';
@@ -294,7 +294,7 @@ export class MainMenu {
         <div class="ct-strip">
           <button class="ct-arrow" data-scroll="-1" aria-label="Previous circuits">‹</button>
           <div class="ct-cards">
-            ${RACE_TRACKS.map((t) => {
+            ${SELECTABLE_TRACKS.map((t) => {
               const round = champ ? this.calendar.indexOf(t) + 1 : 0;
               const picked = champ ? round > 0 : t === id;
               const lap = practiceBest(t), medal = medalFor(t, lap);

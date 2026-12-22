@@ -93,10 +93,10 @@ export class PitLane {
   /** The pit wall stands between these distances. */
   hasWall(d: number): boolean { return d >= this.wallS0 && d <= this.wallS1; }
 
-  /** Where the outer barrier / garage fronts are at d (m right of the centreline). */
+  /** Where the outer barrier / garage fronts are at d (m right of the centreline). On narrow street circuits the garages stand outside the barrier line, so it widens there. */
   outerRight(d: number): number {
     const { entryS, exitS } = this.def;
-    if (d < entryS || d > exitS || this.garageRight >= this.barrier) return this.barrier;
+    if (d < entryS || d > exitS) return this.barrier;
     const k = d < this.wallS0 ? smooth((d - entryS) / this.blend) : d > this.wallS1 ? smooth((exitS - d) / this.blend) : 1;
     return this.barrier + (this.garageRight - this.barrier) * k;
   }
