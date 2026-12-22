@@ -163,3 +163,15 @@ export function lawnTexture(aniso: number): THREE.Texture {
   ctx.putImageData(img, 0, 0);
   return tex(c, aniso);
 }
+
+/** Ghat-road parapet: rough stone blocks painted black and white in turn, chipped and rain-streaked (22.5 m a tile). */
+export function parapetTexture(aniso: number): THREE.Texture {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 64; const x = c.getContext('2d'), n = 12, w = 2048 / n;
+  let seed = 97; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  if (x) for (let i = 0; i < n; i++) {
+    x.fillStyle = i % 2 ? '#1a1a1b' : '#cfccc2'; x.fillRect(i * w, 0, w + 1, 64);
+    for (let k = 0; k < 46; k++) { const a = r(); x.fillStyle = a < 0.4 ? `rgba(98,90,80,${0.25 + r() * 0.5})` : a < 0.6 ? `rgba(66,92,40,${0.15 + r() * 0.35})` : i % 2 ? `rgba(120,118,112,${r() * 0.3})` : `rgba(70,66,58,${r() * 0.3})`; x.fillRect(i * w + r() * w, a < 0.6 ? 40 + r() * 24 : r() * 40, 2 + r() * 13, 1 + r() * (a < 0.6 ? 5 : 24)); }
+    x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(i * w, 0, 3, 64);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = aniso; return t;
+}

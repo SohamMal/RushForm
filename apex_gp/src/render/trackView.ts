@@ -2,6 +2,7 @@ import { buildEmbankments } from './track/embankment';
 import { buildVenue } from './track/venue';
 import { venueOf } from './track/themes';
 import { groundTexture } from './track/ground';
+import { monsoonGround, reflect, wetRoad, WetWorld } from './track/wet';
 import * as THREE from 'three';
 import { createProjection, type TrackModel } from '../sim/track/trackModel';
 import { asphaltTextures, gravelTexture, kerbTexture } from './textures';
@@ -17,11 +18,11 @@ import { buildVerge, GRASS_TINT } from './track/verge';
 import { Terrain } from './track/terrain';
 import { buildHillForest } from './track/hillForest';
 import { buildRunoff } from './track/runoff';
-import { fenceTexture, lawnTexture, tyreWallTexture, wallTexture, setVenueName } from './track/trackTextures';
+import { fenceTexture, lawnTexture, parapetTexture, tyreWallTexture, wallTexture, setVenueName } from './track/trackTextures';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Barrier wall height, debris-fence height and how far its canted top leans over the track (m). */
-const WALL_H = 1.25, FENCE_H = 4.6, FENCE_LEAN = 0.55;
+const ADVERT_WALL = 1.25, FENCE_H = 4.6, FENCE_LEAN = 0.55;
 
 /**
  * Builds the visual circuit from the SAME TrackModel the physics uses, so what you see is what
@@ -88,19 +89,22 @@ export class TrackView {
   }
   readonly group = new THREE.Group();
   readonly terrain: Terrain;
+  /** Mirror and tyre spray of a monsoon venue; null on dry circuits. */
+  readonly wet: WetWorld | null;
   /** Follow the camera with the terrain's LOD rings. */
   update(camX: number, camZ: number) { this.terrain.update(camX, camZ); }
 
   constructor(track: TrackModel, anisotropy: number) {
     const def = track.def, half = def.width / 2, B = def.barrierOffset, L = track.length;
-    const g = this.group;
+    const g = this.group, WALL_H = venueOf(def.id).parapet ? 0.8 : ADVERT_WALL;
     setVenueName(def.name); // before any board or banner texture is drawn
 
     // Ground: mown parkland.
     const venue = venueOf(def.id);
     const ground = groundTexture(venue.ground, anisotropy, venue.night ? 0.34 : 1);
+    this.wet = venue.wet ? new WetWorld() : null;
     const lawn = ground?.map ?? lawnTexture(anisotropy);
-    const tint = ground?.tint ?? (venue.street ? GRASS_TINT.clone().lerp(new THREE.Color(0xa89a74), 0.45) : GRASS_TINT); // winter lawns are dull
+    const tint = ground?.tint ?? (venue.wet ? GRASS_TINT.clone().multiply(new THREE.Color(0.42, 0.80, 0.36)) : venue.street ? GRASS_TINT.clone().lerp(new THREE.Color(0xa89a74), 0.45) : GRASS_TINT); // winter lawns are dull
     lawn.repeat.set(720, 720);
     // 9 km square: its edge lies beyond the fog's far distance, so it never shows as a line.
     const c = new THREE.Box3().setFromArray(Array.from({ length: track.path.count }, (_, i) => [track.path.x[i], 0, -track.path.y[i]]).flat()).getCenter(new THREE.Vector3());
@@ -111,18 +115,21 @@ export class TrackView {
     this.terrain = new Terrain({ cx: c.x, cz: c.z, flatRadius: reach + 280, rampLength: 400, maxHeight: venue.hills }, lawn, tint);
     g.add(this.terrain.group);
     // Trackside grass inside the barriers: mowing stripes along the track, dry patches, worn edge.
-    g.add(buildVerge(track, lawn, tint, venue.ground === 'city'));
+    const verge = buildVerge(track, lawn, tint, venue.ground === 'city');
+    g.add(verge);
+    if (venue.wet) { monsoonGround(verge.material as THREE.MeshStandardMaterial, 'vVergeWorld', 'vAcross'); for (const m of this.terrain.group.children) monsoonGround((m as THREE.Mesh).material as THREE.MeshStandardMaterial, 'vMapUv * 12.5'); }
 
     // Road surface (the asphalt texture carries the white edge lines at the track limits).
     const asphalt = asphaltTextures(anisotropy);
     const roadMat = new THREE.MeshStandardMaterial({ map: asphalt.map, roughnessMap: asphalt.rough, normalMap: asphalt.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 1, metalness: 0 });
     this.road = roadMat;
+    if (venue.wet) wetRoad(roadMat);
     if (venue.night) { this.dryRough = 0.62; roadMat.roughness = 0.62; }
     const road = new THREE.Mesh(finish(strip(track, half + 0.4, -half - 0.4, 0, 14, () => true)), roadMat);
     road.receiveShadow = true;
     g.add(road);
     // Rubbered racing line, braking streaks and repaired patches.
-    g.add(buildTrackWear(track, anisotropy));
+    if (!venue.wet) g.add(buildTrackWear(track, anisotropy));
 
     // Kerbs where the physics kerb mask is set: a low rounded profile (red/white, 1.5 m stripes as in
     // the reference shots; the texture has four stripes per tile).
@@ -136,6 +143,7 @@ export class TrackView {
     }
     const kerbTex = kerbTexture(anisotropy);
     const kerbMesh = new THREE.Mesh(kerbs.build(), new THREE.MeshStandardMaterial({ map: kerbTex.map, normalMap: kerbTex.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.6 }));
+    if (venue.wet) wetRoad(kerbMesh.material as THREE.MeshStandardMaterial, 0.25);
     kerbMesh.receiveShadow = true;
     g.add(kerbMesh);
 
@@ -155,6 +163,7 @@ export class TrackView {
 
     // Barriers at the physics barrier offset: concrete wall with advertising, catch fence above,
     // and a tyre-wall facing where a gravel trap runs into the wall.
+    const lowEdge = (s: number): boolean => (venue.lowEdge ?? []).some(([p, q]) => s >= p && s <= q);
     const wall = new SweepBuilder(track), fence = new SweepBuilder(track), tyres = new SweepBuilder(track), kerb = new SweepBuilder(track), railPosts: THREE.Matrix4[] = [];
     for (const side of (venue.noBarriers ? [] : [1, -1]) as (1 | -1)[]) {
       // Wall 1.25 m and debris fence to 4.6 m with a top section canted 0.55 m over the track, as in
@@ -173,8 +182,8 @@ export class TrackView {
         }
         for (const [a, b] of rails) {
           kerb.add(a, b, side, [{ lat: B, y: 0, v: 0 }, { lat: B, y: 0.34, v: 0 }, { lat: B + 0.35, y: 0.34, v: 0 }, { lat: B + 0.35, y: 0, v: 0 }], 10, 4, true);
-          for (const y of [0.66, 0.92, 1.18]) kerb.add(a, b, side, [{ lat: B + 0.12, y: y - 0.035, v: 0 }, { lat: B + 0.1, y, v: 0 }, { lat: B + 0.14, y: y + 0.035, v: 0 }, { lat: B + 0.2, y, v: 0 }], 10, 4, true);
-          for (let s = a; s < b; s += 3) { const p = track.poseAt(s, side * (B + 0.15)); railPosts.push(new THREE.Matrix4().makeRotationY(p.heading).setPosition(p.x, 0.62, -p.y)); }
+          for (const y of lowEdge(a) ? [] : venue.wet ? [0.72] : [0.66, 0.92, 1.18]) kerb.add(a, b, side, [{ lat: B + 0.12, y: y - 0.035, v: 0 }, { lat: B + 0.1, y, v: 0 }, { lat: B + 0.14, y: y + 0.035, v: 0 }, { lat: B + 0.2, y, v: 0 }], 10, 4, true);
+          for (let s = a; s < b; s += venue.wet ? 6 : 3) { if (lowEdge(s)) continue; const p = track.poseAt(s, side * (B + 0.15)); railPosts.push(new THREE.Matrix4().makeRotationY(p.heading).setPosition(p.x, venue.wet ? 0.47 : 0.62, -p.y)); }
         }
         // Open sea and harbour views keep the wall but not the fence.
         const open = (venue.openViews ?? []).filter((v) => v[2] === side && v[0] < to && v[1] > from).sort((a, b) => a[0] - b[0]);
@@ -191,17 +200,19 @@ export class TrackView {
         tyres.add(z.from, s1, side, [{ lat: B - 0.03, y: 0, v: 0 }, { lat: B - 0.03, y: 1.1, v: 1 }, { lat: B + 0.01, y: 1.1, v: 1 }], 2.4, 2, true);
       }
     }
-    const wallMesh = new THREE.Mesh(wall.build(), new THREE.MeshStandardMaterial({ map: wallTexture(anisotropy), roughness: 0.8 }));
+    const wallMesh = new THREE.Mesh(wall.build(), new THREE.MeshStandardMaterial({ map: venue.parapet ? parapetTexture(anisotropy) : wallTexture(anisotropy), roughness: venue.parapet ? 0.5 : 0.8 }));
     wallMesh.castShadow = true; wallMesh.receiveShadow = true;
     const fenceMesh = new THREE.Mesh(fence.build(), new THREE.MeshStandardMaterial({ map: fenceTexture(anisotropy), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.6 }));
     const tyreMesh = new THREE.Mesh(tyres.build(), new THREE.MeshStandardMaterial({ map: tyreWallTexture(anisotropy), roughness: 0.9 }));
     tyreMesh.receiveShadow = true;
     g.add(wallMesh, fenceMesh, tyreMesh);
+    if (this.wet) { reflect(wallMesh); g.add(this.wet.spray.mesh); }
     if (railPosts.length) {
-      const pale = new THREE.MeshStandardMaterial({ color: 0xdcd6c6, roughness: 0.75, side: THREE.DoubleSide });
-      const rp = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 1.2, 0.1), pale, railPosts.length);
+      const pale = new THREE.MeshStandardMaterial({ color: venue.wet ? 0x4c443a : 0xdcd6c6, roughness: venue.wet ? 0.85 : 0.75, side: THREE.DoubleSide });
+      const rp = new THREE.InstancedMesh(venue.wet ? new THREE.BoxGeometry(0.34, 0.95, 0.34) : new THREE.BoxGeometry(0.1, 1.2, 0.1), pale, railPosts.length);
       railPosts.forEach((m, i) => rp.setMatrixAt(i, m));
       const km = new THREE.Mesh(kerb.build(), pale); km.receiveShadow = true;
+      if (this.wet) { reflect(rp); reflect(km); }
       g.add(rp, km);
     }
     // Fence posts every 5 m: upright to the fence height, then bent over the track with the canted top.
@@ -260,6 +271,11 @@ export class TrackView {
     g.add(buildGantry(track, def.gridOffset > 100 ? 14 - def.gridOffset : 0));
     const pitLane = buildPitLane(track, roadMat, anisotropy, footprints, ao);
     if (pitLane) g.add(pitLane);
+    // Sahyadri builds its own stone pit arcade: drop the modern garages and the advertising on the walls.
+    if (pitLane && venue.wet) for (const o of [...pitLane.children]) {
+      if (o.name.startsWith('pit-garage')) pitLane.remove(o);
+      else if (o.name === 'pit-wall' || o.name === 'pit-outer-wall') { ((o as THREE.Mesh).material as THREE.MeshStandardMaterial).dispose(); (o as THREE.Mesh).material = new THREE.MeshStandardMaterial({ color: 0x5f574f, roughness: 0.8, side: THREE.DoubleSide }); reflect(o); }
+    }
     // Street circuits show the city instead: one short stand before the line.
     const stands: StandSpec[] = venue.ground === 'city' || venue.street ? [def.gridOffset > 100 ? { s0: -def.gridOffset - 40, s1: 30 - def.gridOffset, side: 1 as const, rows: 16, gap: 4, roof: true } : { s0: -190, s1: 20, side: 1 as const, rows: 16, gap: 4, roof: true }] : [
       { s0: -260, s1: 260, side: 1 as const, rows: 22, gap: 5, roof: true },
@@ -278,9 +294,10 @@ export class TrackView {
       const a = rel(st.s0), b = a + (((st.s1 - st.s0) % L) + L) % L;
       return b < lane.entryS || a > lane.exitS;
     })());
-    g.add(buildGrandstands(track, clear, anisotropy, footprints, ao, venue.crowd));
+    // Sahyadri is wild country: only the road, no spectators, marshal posts, screens or bridges.
+    if (!venue.wet) g.add(buildGrandstands(track, clear, anisotropy, footprints, ao, venue.crowd));
     const braking = this.brakingZones(track);
-    g.add(buildTrackside(track, braking, footprints, ao, anisotropy, venue.noBarriers));
+    if (!venue.wet) g.add(buildTrackside(track, braking, footprints, ao, anisotropy, venue.noBarriers));
     const banks = def.id === 'monza' ? buildEmbankments(track, braking, footprints) : null;
     if (banks) g.add(banks.mesh);
     g.add(buildVenue(track, venue, footprints, anisotropy));

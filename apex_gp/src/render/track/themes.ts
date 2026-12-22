@@ -38,6 +38,12 @@ export interface VenueTheme {
   noBarriers?: boolean;
   /** Stretches [from, to, side] with a low kerb and railings in place of the advertising wall (visual only). */
   railings?: [number, number, 1 | -1][];
+  /** Monsoon: rain-soaked road with real reflections, drizzle and tyre spray (visual only, wet.ts). */
+  wet?: boolean;
+  /** Stretches [from, to] where railings are only a low stone edge, so nothing blocks the view (visual only). */
+  lowEdge?: [number, number][];
+  /** Low black-and-white painted stone parapet, as on ghat roads, in place of the advertising wall (visual only). */
+  parapet?: boolean;
   /** Home-crowd colour (column of the crowd atlas: 0 red, 1 white, 2 green, 3 navy, 6 orange) and share. */
   crowd?: [number, number];
 }
@@ -91,6 +97,8 @@ export const VENUES: Record<string, VenueTheme> = {
 // India universe.
 VENUES.mumbai = { sky: sunset({ elevation: 11, azimuth: -98, haze: 0xe0a88c, sunIntensity: 3.2, fogNear: 150, fogFar: 3000, dome: { zenith: 0x33468a, mid: 0xb57a98, glow: 0xffa24e, clouds: 0.5, cloudColour: 0xffbf96 }, fill: [0xc6b8e6, 0x7a5a48, 0.85] }), ground: 'city', railings: [[640, 925, 1], [2095, 3815, 1], [3400, 3815, -1]], openViews: [[640, 925, 1], [1150, 1250, 1], [1500, 1600, 1], [2090, 3820, 1], [3400, 3815, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.35] };
 
+// Sahyadri: a monsoon evening, the sun breaking in low under the rain clouds, straight ahead over the lake.
+VENUES.sahyadri = { sky: sunset({ elevation: 13, azimuth: -68, sun: 0xffd9ae, sunIntensity: 2.7, haze: 0xb4b8bc, fogNear: 180, fogFar: 3300, dome: { zenith: 0x3f4f66, mid: 0x7f8797, glow: 0xffb066, clouds: 0.8, cloudColour: 0xa9a6ad }, fill: [0xc9d6e8, 0x5a6a48, 1.7] }), ground: 'grass', street: true, wet: true, parapet: true, lowEdge: [[1125, 1402], [3385, 3930]], railings: [[1125, 1402, 1], [1125, 1352, -1], [3385, 3930, 1], [4125, 4872, 1], [4125, 4872, -1]], openViews: [[0, 9999, 1], [0, 9999, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.5] };
 // Winter morning in Delhi: a low pale sun and thick fog that swallows everything past a few hundred metres.
 VENUES.delhi = { sky: sunset({ elevation: 17, azimuth: -150, sun: 0xffe2b8, haze: 0xcfc6b8, sunIntensity: 2.1, fogNear: 20, fogFar: 470, dome: { zenith: 0xa9b1b8, mid: 0xc9c5bd, glow: 0xffdfb0, clouds: 0.1, cloudColour: 0xe0dbd0 }, fill: [0xd8dde2, 0x7a7260, 1.1] }), ground: 'grass', street: true, noBarriers: true, trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [3, 0.3] };
 

@@ -82,6 +82,7 @@ export const AI_LAP_TABLE: Record<string, { pace: number[]; lap: number[] }> = {
   // India universe city circuits, same method, 2026-12-22, second timed lap; no offs or wall hits at any pace.
   mumbai: { pace: [0.72, 0.78, 0.85, 0.9, 0.94, 0.97, 1.0, 1.03], lap: [106.062, 102.140, 98.320, 96.150, 94.657, 94.003, 93.875, 94.233] },
   delhi: { pace: [0.72, 0.78, 0.85, 0.9, 0.94, 0.97, 1.0, 1.03], lap: [71.874, 69.788, 67.858, 67.204, 66.648, 66.510, 67.156, 67.498] },
+  sahyadri: { pace: [0.72, 0.78, 0.85, 0.9, 0.94, 0.97, 1.0, 1.03], lap: [120.898, 116.640, 112.336, 110.048, 109.380, 109.282, 109.398, 110.563] },
 };
 
 export function aiLapEstimate(trackId: string, pace: number): number {

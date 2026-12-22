@@ -153,6 +153,9 @@ async function boot(): Promise<void> {
   const trackView = new TrackView(sim.track, aniso);
   if (TOUCH) lightenScenery(trackView.group);
   rig.scene.add(trackView.group);
+  // Monsoon circuits: the mirrored world for the wet road and the lake, and water thrown up by every car.
+  const wet = trackView.wet, wetCars: { x: number; y: number; yaw: number; speed: number }[] = [];
+  if (wet) rig.beforeScene = (r, s, c) => wet.render(r, s, c, rig.preset === 'low' ? 0.3 : rig.preset === 'medium' ? 0.42 : 0.5);
   const safetyCar = new SafetyCar();
   rig.scene.add(safetyCar.root);
   const incidentView = new IncidentView();
@@ -1198,7 +1201,8 @@ async function boot(): Promise<void> {
     incidentView.update(race);
     hud.setYellowSectors(race?.control.yellow ?? NO_YELLOW);
     crew?.update(race);
-    rain.update(race?.water ?? 0, race?.time ?? 0, rig.camera);
+    rain.update(Math.max(race?.water ?? 0, wet && mode !== 'menu' ? 0.3 : 0), race?.time ?? now / 1000, rig.camera);
+    wetCars.length = 0;
     trackView.setWater(race?.water ?? 0);
     trackView.update(rig.camera.position.x, rig.camera.position.z);
     radar.update(TOUCH || frozen || modal.visible ? null : race, now);
@@ -1212,6 +1216,7 @@ async function boot(): Promise<void> {
         v.setCompound(c.stint?.compound ?? 'soft');
         v.lift = crew?.lift(c.index) ?? 0;
         v.update(aiSnap);
+        if (wet) { v.root.userData.reflect = true; wetCars.push({ x: aiSnap.x, y: aiSnap.y, yaw: aiSnap.yaw, speed: c.sim.vehicle.speed }); }
         const dx = aiSnap.x - rig.camera.position.x, dz = -aiSnap.y - rig.camera.position.z;
         const d2 = dx * dx + dz * dz;
         if (TOUCH) v.setDetail(d2 < PHONE_CAR_DETAIL ** 2 ? 1 : 2);
@@ -1314,6 +1319,7 @@ async function boot(): Promise<void> {
         rig.heatHaze.setPlume(rig.camera, hazeA, hazeB, 1.4 * (0.35 + 0.65 * v.throttle) * (0.5 + 0.5 * rpmFrac), now / 1000);
       }
     }
+    if (wet) { car.root.userData.reflect = true; wetCars.push({ x: view.x, y: view.y, yaw: view.yaw, speed: sim.vehicle.speed }); wet.spray.set(wetCars); }
     rig.render(paused ? 0 : frameTime, car.root);
     const screen = rig.renderer.domElement;
     if (!TOUCH) nameTags.update(modal.visible || mainMenu.visible || mode !== 'race' ? null : race, rig.camera,

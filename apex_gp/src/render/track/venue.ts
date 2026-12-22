@@ -8,6 +8,7 @@ import type { VenueTheme } from './themes';
 import { buildMonzaScenery } from './monza';
 import { SweepBuilder } from './sweep';
 import { buildMumbai } from './mumbai';
+import { buildSahyadri } from './sahyadri';
 import { buildDelhi } from './delhi';
 
 /**
@@ -671,6 +672,7 @@ export function buildVenue(track: TrackModel, v: VenueTheme, footprints: Footpri
   const id = track.def.id;
   if (id === 'monza') g.add(buildMonzaScenery(track, footprints, aniso));
   else if (id === 'mumbai') g.add(buildMumbai(track, footprints, aniso, palmGeometry()));
+  else if (id === 'sahyadri') g.add(buildSahyadri(track, footprints, aniso));
   else if (id === 'delhi') g.add(buildDelhi(track, footprints, aniso));
   else LANDMARKS[id]?.(c);
   woodland(c, v); // last: it avoids every footprint and the water

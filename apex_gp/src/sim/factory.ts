@@ -19,6 +19,7 @@ import saopauloJson from '../content/tracks/saopaulo.json';
 import spielbergJson from '../content/tracks/spielberg.json';
 import spaJson from '../content/tracks/spa.json';
 import mumbaiJson from '../content/tracks/mumbai.json';
+import sahyadriJson from '../content/tracks/sahyadri.json';
 import delhiJson from '../content/tracks/delhi.json';
 import { defaultAssists, type Assists } from './commands';
 import { TrackModel } from './track/trackModel';
@@ -54,6 +55,8 @@ const TRACKS = {
   spa: spaJson,
   /** India universe: original street circuits through real cities' famous places (tools/build-mumbai.mjs). */
   mumbai: mumbaiJson,
+  /** Western Ghats in the monsoon (tools/build-sahyadri.mjs). */
+  sahyadri: sahyadriJson,
   delhi: delhiJson,
   /** Original fictional test circuit. Automated tests are calibrated against it. */
   'kestrel-park': kestrelJson,
@@ -65,7 +68,7 @@ export const TEST_TRACK_ID: TrackId = 'kestrel-park';
 /** Circuits a player can race on, in calendar order (the test circuit is not one of them). */
 export const RACE_TRACKS: readonly TrackId[] = ['monza', 'mexico', 'silverstone', 'sakhir', 'melbourne', 'montreal', 'yasmarina', 'shanghai', 'sepang', 'hockenheim', 'sochi', 'budapest', 'catalunya', 'zandvoort', 'austin', 'saopaulo', 'spielberg', 'spa'];
 /** India universe city circuits. Kept apart from RACE_TRACKS so career calendars and saves do not change. */
-export const CITY_TRACKS: readonly TrackId[] = ['mumbai', 'delhi'];
+export const CITY_TRACKS: readonly TrackId[] = ['mumbai', 'delhi', 'sahyadri'];
 /** Everything offered on the circuit screen. */
 export const SELECTABLE_TRACKS: readonly TrackId[] = [...CITY_TRACKS, ...RACE_TRACKS];
 /** The original four-round world tour of the Championship mode (career mode uses the whole list). */

@@ -387,6 +387,7 @@ export class SceneRig {
       cam.updateMatrixWorld();
       this.csm.update();
     }
+    this.beforeScene?.(this.renderer, this.scene, cam);
     this.motionBlur?.setFrame(dt, car);
     // The scene pass renders into the composer's current read buffer; the haze needs that depth.
     if (this.heatHaze) this.heatHaze.depth = this.sceneTarget?.depthTexture ?? this.composer.readBuffer.depthTexture;
@@ -396,6 +397,9 @@ export class SceneRig {
     st.geometries = info.memory.geometries; st.textures = info.memory.textures;
     st.cpuMs = performance.now() - t0;
   }
+
+  /** Extra drawing before the main picture (the mirror of a wet circuit). */
+  beforeScene: ((r: THREE.WebGLRenderer, s: THREE.Scene, c: THREE.PerspectiveCamera) => void) | null = null;
 
   /** Totals for the last rendered frame (all passes) and the CPU time render() took. */
   readonly frameStats = { calls: 0, triangles: 0, geometries: 0, textures: 0, cpuMs: 0 };

@@ -31,6 +31,10 @@ export class CityKit {
   detail = false;
   /** Let haze swallow distant lamp halos (foggy venues). */
   hazyLights = false;
+  /** Size (m) and strength of lamp halos. */
+  halo = { size: 7, opacity: 0.85, colour: 0xffd08a };
+  /** Reach (m) of lamp light baked into nearby painted and stone surfaces; 0 = none. Costs nothing while driving. */
+  bakeReach = 0;
   private readonly mats = new Map<string, THREE.MeshStandardMaterial>();
   private readonly lights: number[] = [];
   private readonly pr = createProjection();
@@ -218,8 +222,28 @@ export class CityKit {
     for (let i = 0; i < 2; i++) if (r() < 0.65) this.put(this.paint(0x23262b, 0.9), new THREE.CylinderGeometry(0.85, 0.85, 1.6, 10), f, (r() - 0.5) * w * 0.7, base + h + 1.5, (r() - 0.3) * d * 0.5, 0, false);
   }
 
+  /** Warm light of every lamp on the vertices round it, as brighter vertex colours. */
+  private bake(): void {
+    const R = this.bakeReach, cells = new Map<string, number[]>(), L = this.lights, key = (x: number, z: number) => `${Math.floor(x / R)},${Math.floor(z / R)}`;
+    for (let i = 0; i < L.length; i += 3) { const c = key(L[i], L[i + 2]); (cells.get(c) ?? cells.set(c, []).get(c)!).push(i); }
+    let near: number[] = [], ncx = NaN, ncz = NaN; // the lamps round the cell of the last vertex
+    for (const { geos } of this.batches.values()) for (const g of geos) {
+      const p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color'); if (!c) continue;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), cx = Math.floor(x / R), cz = Math.floor(z / R); let e = 0;
+        if (cx !== ncx || cz !== ncz) { ncx = cx; ncz = cz; near = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) near.push(...(cells.get(`${cx + a},${cz + b}`) ?? [])); }
+        for (const l of near) {
+          const dx = L[l] - x, dy = L[l + 1] - y, dz = L[l + 2] - z, d = Math.hypot(dx, dy, dz) + 0.01; if (d > R) continue;
+          e += (1 - d / R) ** 2 * Math.max(0.15, (dx * n.getX(i) + dy * n.getY(i) + dz * n.getZ(i)) / d) / (1 + d * d * 0.03);
+        }
+        if (e) { e = 7 * e / (1 + e * 0.8); c.setXYZ(i, c.getX(i) * (1 + e), c.getY(i) * (1 + e * 0.52), c.getZ(i) * (1 + e * 0.17)); }
+      }
+    }
+  }
+
   /** Merge everything collected so far into the group. */
   finish(): THREE.Group {
+    if (this.bakeReach) this.bake();
     for (const { mat, cast, geos, near } of this.batches.values()) {
       const m = new THREE.Mesh(mergeGeometries(geos)!, mat);
       m.castShadow = cast; m.receiveShadow = true;
@@ -235,7 +259,7 @@ export class CityKit {
     if (this.lights.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.lights, 3));
-      const halo = new THREE.Points(g, new THREE.PointsMaterial({ map: haloTexture(), color: 0xffd08a, size: 7, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: this.hazyLights }));
+      const halo = new THREE.Points(g, new THREE.PointsMaterial({ map: haloTexture(), color: this.halo.colour, size: this.halo.size, transparent: true, opacity: this.halo.opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: this.hazyLights }));
       halo.name = 'lamp halos';
       this.group.add(halo);
     }

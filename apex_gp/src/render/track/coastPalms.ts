@@ -1,0 +1,15 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { reflect } from './wet';
+/** Coconut palms: leaning ringed trunks and long feathered fronds. at: x, z, ground, height. */
+export function palms(at: [number, number, number, number][], r: { next(): number }): THREE.Group {
+  const out = new THREE.Group(), leaf = document.createElement('canvas'); leaf.width = 512; leaf.height = 128; const c = leaf.getContext('2d')!;
+  c.strokeStyle = '#8a8a3c'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 64); c.lineTo(508, 64); c.stroke();
+  for (let i = 0; i < 74; i++) { const x = 14 + i * 6.6, L = 60 * Math.min(1, 0.45 + i / 20) * Math.min(1, (78 - i) / 26); for (const s of [-1, 1]) { const g = 70 + r.next() * 50; c.strokeStyle = `rgb(${g * 0.55 | 0},${g | 0},${g * 0.26 | 0})`; c.lineWidth = 3.6; c.beginPath(); c.moveTo(x, 64); c.quadraticCurveTo(x + 12, 64 + s * L * 0.6, x + 26, 64 + s * L); c.stroke(); } }
+  const map = new THREE.CanvasTexture(leaf); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  const fronds: THREE.BufferGeometry[] = []; for (let i = 0; i < 17; i++) { const a = i * 2.399, lift = 1.05 - (i / 17) * 1.35, L = 0.92 + 0.2 * Math.sin(i * 3.1), n = 7, p: number[] = [], u: number[] = [], id: number[] = []; let x = 0, y = 0, th = lift; for (let j = 0; j <= n; j++) { const w = 0.17; for (const s of [-1, 1]) { p.push(Math.cos(a) * x - Math.sin(a) * s * w, y - Math.abs(s) * 0.05, Math.sin(a) * x + Math.cos(a) * s * w); u.push(j / n, (s + 1) / 2); } x += Math.cos(th) * L / n; y += Math.sin(th) * L / n; th -= 0.27; if (j < n) { const b = j * 2; id.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(id); g.computeVertexNormals(); fronds.push(g); }
+  const crown = mergeGeometries(fronds)!, trunk = new THREE.CylinderGeometry(0.16, 0.27, 1, 8, 8).translate(0, 0.5, 0), tp = trunk.getAttribute('position'); for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); tp.setX(i, tp.getX(i) + 1.9 * y * y); } trunk.computeVertexNormals();
+  const A = new THREE.InstancedMesh(trunk, new THREE.MeshStandardMaterial({ color: 0x5c5040, roughness: 0.95 }), at.length), C = new THREE.InstancedMesh(crown, new THREE.MeshStandardMaterial({ map, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75, emissive: 0x9fbf5a, emissiveMap: map, emissiveIntensity: 0.06 }), at.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  at.forEach(([x, z, y, h], i) => { const a = r.next() * 6.3; q.setFromAxisAngle(up, a); A.setMatrixAt(i, m.compose(new THREE.Vector3(x, y - 0.2, z), q, new THREE.Vector3(1, h, 1))); const k = 4.6 + r.next() * 1.3; C.setMatrixAt(i, m.compose(new THREE.Vector3(x + Math.cos(a) * 1.9, y + h - 0.3, z - Math.sin(a) * 1.9), q, new THREE.Vector3(k, k, k))); });
+  A.computeBoundingSphere(); C.computeBoundingSphere(); out.add(A, C); out.name = 'palms'; return reflect(out);
+}

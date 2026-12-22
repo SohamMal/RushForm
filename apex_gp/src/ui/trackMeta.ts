@@ -162,6 +162,14 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
     turns: 16,
     summary: 'Harbour front, the long sea-front bay, the sea bridge, then beside local trains and under the metro.',
   },
+  sahyadri: {
+    country: 'India',
+    circuit: 'Sahyadri Ghats',
+    difficulty: 'Hard',
+    diffLevel: 3,
+    turns: 15,
+    summary: 'The Western Ghats in the monsoon: through the gate of Raigad, past the Devkund pool, the Kaas flowers and Malshej Ghat, down the Sandhan canyon to the sea at Sindhudurg, then home under the Dudhsagar falls.',
+  },
   delhi: {
     country: 'India',
     circuit: 'IIT Delhi Campus',
