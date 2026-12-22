@@ -19,9 +19,15 @@
 .wt-view {max-width:none;opacity:0;visibility:hidden;transition:opacity .55s ease .3s,visibility 0s .9s}
 .wt-view.on {opacity:1;visibility:visible;z-index:1;transition:opacity .6s ease,visibility 0s}
 
-.wt-top {position:absolute;z-index:6;left:4cqw;right:4cqw;top:3.4cqh;display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.wt-top {position:absolute;z-index:6;left:4cqw;right:4cqw;top:3.4cqh;display:flex;align-items:center;gap:clamp(12px,1.8cqw,26px)}
 .wt-brand {font-size:26px;line-height:1;font-weight:800;font-stretch:125%;letter-spacing:-.02em}
-.wt-top nav {display:flex;white-space:nowrap;gap:26px;font-size:18px;transition:color .6s}
+/* The way home: solid, and in Formula's own slanted lettering, so it reads as the door back to that world. */
+.wt .wt-home {flex:none;padding:9px 20px 10px;background:#fff4e2;color:#14101c;font:italic 900 17px/1 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase;white-space:nowrap;transform:skewX(-12deg);transition:background .2s}
+.wt-home span {display:block;transform:skewX(12deg)}
+.wt-home b {display:inline-block;font-style:normal;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.wt .wt-home:hover {background:#fff}
+.wt-home:hover b {transform:translateX(-4px)}
+.wt-top nav {margin-left:auto;display:flex;white-space:nowrap;gap:26px;font-size:18px;transition:color .6s}
 .wt .wt-top nav button:hover,.wt .wt-drive:hover {text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .wt-ui {position:absolute;z-index:6;left:4cqw;right:4cqw;bottom:4cqh;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;column-gap:16px}
 .mainmenu .wt-about h1 {margin:0 0 5px;font:600 clamp(20px,min(2.35cqw,4.4cqh),40px)/1.05 'Anek Latin','Segoe UI',sans-serif;font-stretch:112%;letter-spacing:-.01em;text-transform:none;color:inherit}
@@ -56,6 +62,7 @@ button:hover > .wt-hole {transform:scale(1.1)}
 
 /* Small landscape screens: everything a size down. */
 @container(max-height:520px) {
+  .wt .wt-home {padding:6px 14px 7px;font-size:14px}
   .wt-top nav {gap:18px;font-size:15px}.wt-brand {font-size:20px}
   .mainmenu .wt-about p,.wt .wt-drive {font-size:15px}.wt .wt-door {font-size:13px}
   .wt-hole {margin-bottom:3px}
@@ -66,6 +73,7 @@ button:hover > .wt-hole {transform:scale(1.1)}
   .wt-ui {grid-template-columns:1fr;row-gap:14px;text-align:center}
   .wt-go {order:-1}
   .wt-doors {justify-content:space-around}.wt .wt-door {width:64px}
-  .wt-extra {display:none}.wt-top nav {gap:12px;font-size:14px}
+  .wt-brand,.wt-extra {display:none}.wt .wt-home {padding:8px 14px 9px;font-size:14px}
+  .wt-top nav {gap:12px;font-size:14px}
   .wt-floor {background:linear-gradient(0deg,var(--g1),var(--g2) 34%,transparent 54%)}
 }

@@ -91,7 +91,7 @@ export class WorldTour {
     this.el.className = 'wt';
     this.el.setAttribute('aria-label', 'World Tour');
     this.el.innerHTML = `
-      <header class="wt-top"><span class="wt-brand">RUSHFORM</span><nav aria-label="Menu"></nav></header>
+      <header class="wt-top"><button class="wt-home" data-wt="formula"><span><b aria-hidden="true">←</b> Formula home</span></button><span class="wt-brand">RUSHFORM</span><nav aria-label="Menu"></nav></header>
       <div class="wt-ui">
         <div class="wt-about"><h1></h1><p></p></div>
         <div class="wt-go"><button class="wt-race" data-wt="race">RACE</button><button class="wt-drive" data-wt="drive">Free drive</button></div>
@@ -114,7 +114,7 @@ export class WorldTour {
   /** Redraw the top links (the sound was switched, or phone pairing became available). */
   drawNav(): void {
     const nav = this.el.querySelector('nav')!, on = this.soundOn();
-    nav.innerHTML = `<button data-wt="formula">Formula</button><button data-wt="settings">Race settings</button>
+    nav.innerHTML = `<button data-wt="settings">Race settings</button>
       ${this.onPhone ? '<button class="wt-extra" data-wt="phone">Phone controller</button>' : ''}<button data-wt="sound" aria-pressed="${on}">${on ? 'Sound on' : 'Sound off'}</button>`;
   }
 
