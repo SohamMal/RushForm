@@ -4,8 +4,9 @@ import {
 } from '../sim/commands';
 
 const STORAGE_KEY = 'apexgp.assists.v1';
+const REJOIN_KEY = 'rushform.autoRejoin.v1';
 
-type LevelKey = 'braking' | 'abs' | 'tractionControl' | 'steering';
+export type LevelKey = 'braking' | 'abs' | 'tractionControl' | 'steering';
 
 const ROWS: { key: LevelKey; label: string; help: string }[] = [
   { key: 'braking', label: 'Braking assist', help: 'Brakes for you when you are too fast for the corner ahead. High = brakes into every corner.' },
@@ -42,10 +43,13 @@ export class AssistsMenu {
   private readonly assists: Assists;
   private readonly onChange: () => void;
   visible = false;
+  /** Put a stranded car back on the track by itself (sim/autoRejoin.ts). On unless switched off. */
+  autoRejoin = true;
 
   constructor(assists: Assists, onChange: () => void) {
     this.assists = assists;
     this.onChange = onChange;
+    try { this.autoRejoin = localStorage.getItem(REJOIN_KEY) !== '0'; } catch { /* default */ }
     this.root = document.createElement('div');
     this.root.id = 'assists-menu';
     this.root.className = 'overlay menu';
@@ -66,6 +70,12 @@ export class AssistsMenu {
     this.changed();
   }
 
+  /** Apply a whole set of levels. */
+  apply(a: Assists): void {
+    Object.assign(this.assists, a);
+    this.changed();
+  }
+
   setLevel(key: LevelKey, level: AssistLevel): void {
     this.assists[key] = level;
     this.changed();
@@ -81,6 +91,12 @@ export class AssistsMenu {
     this.changed();
   }
 
+  setAutoRejoin(on: boolean): void {
+    this.autoRejoin = on;
+    try { localStorage.setItem(REJOIN_KEY, on ? '1' : '0'); } catch { /* ignore */ }
+    this.render();
+  }
+
   private changed(): void {
     saveAssists(this.assists);
     this.onChange();
@@ -90,10 +106,11 @@ export class AssistsMenu {
   private onClick(e: Event): void {
     const b = (e.target as HTMLElement).closest('button');
     if (!b) return;
-    const { preset, key, level, gearbox, close } = b.dataset;
+    const { preset, key, level, gearbox, rejoin, close } = b.dataset;
     if (close !== undefined) { this.setVisible(false); return; }
     if (preset) this.preset(preset as AssistPreset);
     else if (key && level) this.setLevel(key as LevelKey, level as AssistLevel);
+    else if (rejoin) this.setAutoRejoin(rejoin === 'on');
     else if (gearbox) this.setAutoShift(gearbox === 'auto');
   }
 
@@ -114,6 +131,8 @@ export class AssistsMenu {
       ${rows}
       <div class="menu-row"><div class="menu-label">Gearbox<small>Manual: E / Q to shift.</small></div>
         <div class="seg">${btn('data-gearbox="auto"', 'Auto', a.autoShift)}${btn('data-gearbox="manual"', 'Manual', !a.autoShift)}</div></div>
+      <div class="menu-row"><div class="menu-label">Auto rejoin<small>Puts your car back on the track after 5 seconds stopped off the road.</small></div>
+        <div class="seg">${btn('data-rejoin="off"', 'Off', !this.autoRejoin)}${btn('data-rejoin="on"', 'On', this.autoRejoin)}</div></div>
       <p>Assists change only your inputs and the engine/brake torque, never the car's physics. Settings are saved in this browser.
       Keys: 1 ABS · 2 TC · 3 gearbox · 4 steering · 5 braking assist · O this menu.</p>
       <div class="menu-foot"><button data-close>Close (O)</button></div>`;

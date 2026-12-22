@@ -76,6 +76,14 @@ import { aiLapEstimate, countsInQualifying, entrants, gridOrder, qualifying, typ
 import { CAREER_OPEN, FORMATION_OPEN, MainMenu, Modal, RaceHud, creditsHtml, qualiTable, raceTable, standingsTable, shortTrackName } from './ui/raceUi';
 import { AUTO_FLAG_KEY, AutoQualityProbe, OLD_AUTO_FLAG_KEY, QUALITY_KEY, isIntegratedGpu, needsAutoQuality } from './ui/autoQuality';
 import type { VehicleSnapshot } from './sim/world';
+import { isTouchDevice } from './input/mobileDrive';
+import { PHONE_SHADOWS, phoneShadows } from './mobile/phoneShadows';
+import { PhoneResolution } from './mobile/phoneResolution';
+import { AutoRejoin } from './sim/autoRejoin';
+import { RejoinCard } from './ui/rejoinCard';
+import { MobileScreen } from './mobile/mobileScreen';
+import { PHONE_CAR_DETAIL, joinParts, lightenScenery } from './mobile/phoneGraphics';
+import { fitPhone, matchPhonePreset, phonePreset } from './mobile/phoneAssists';
 import { CRAZYGAMES, initPlatform, platformLoaded, setPlaying } from './platform/crazygames';
 
 type Mode = 'menu' | 'practice' | 'qualifying' | 'race';
@@ -84,6 +92,10 @@ const NO_YELLOW: readonly boolean[] = [false, false, false];
 const QUALI_LAPS = 3;
 
 const PRESET_ORDER: QualityPreset[] = ['low', 'medium', 'high'];
+/** Phones and tablets: the touch layout (src/mobile) and the Low preset. Never true on a computer. */
+const TOUCH = isTouchDevice();
+/** Low draws one pixel per CSS pixel, which is blurry on a phone's dense screen. */
+const PHONE_PIXELS = { pixelRatioCap: 2.25 };
 
 function readQuality(): QualityPreset {
   const fromUrl = new URLSearchParams(location.search).get('quality');
@@ -92,6 +104,7 @@ function readQuality(): QualityPreset {
     const v = localStorage.getItem(QUALITY_KEY);
     if (v && (PRESET_ORDER as string[]).includes(v)) return v as QualityPreset;
   } catch { /* storage unavailable */ }
+  if (TOUCH) return 'low';
   return isIntegratedGpu(gpuName()) ? 'low' : 'medium';
 }
 
@@ -107,6 +120,7 @@ function gpuName(): string {
 
 async function boot(): Promise<void> {
   const assists = loadAssists(); // shared, mutated in place by the menu; the sim reads it every step
+  if (TOUCH) fitPhone(assists);
   const trackId = readTrack(); // ?track= or the stored choice; changing track reloads the page
   document.getElementById('loading-stage')!.textContent = 'Preparing ' + trackName(trackId) + '…';
   prepareLoader(trackId);
@@ -131,11 +145,13 @@ async function boot(): Promise<void> {
   const params = sim.vehicle.p;
   const quality = readQuality();
 
-  const rig = new SceneRig(document.getElementById('game') as HTMLElement, quality, specOverrides(location.search), sim.track.def.id);
+  const rig = new SceneRig(document.getElementById('game') as HTMLElement, quality, { ...(TOUCH && quality === 'low' ? { ...PHONE_PIXELS, ...(phoneShadows() ? PHONE_SHADOWS : {}) } : {}), ...specOverrides(location.search) }, sim.track.def.id);
   // Dynamic resolution (all presets): trims the render resolution while below ~57 FPS. ?dynres=0 turns it off.
-  const dynres = new URLSearchParams(location.search).get('dynres') === '0' ? null : new DynamicResolution((s) => rig.setDynamicScale(s));
+  const dynres = new URLSearchParams(location.search).get('dynres') === '0' ? null
+    : TOUCH ? new PhoneResolution((s) => rig.setDynamicScale(s)) : new DynamicResolution((s) => rig.setDynamicScale(s));
   const aniso = Math.min(8, rig.maxAnisotropy);
   const trackView = new TrackView(sim.track, aniso);
+  if (TOUCH) lightenScenery(trackView.group);
   rig.scene.add(trackView.group);
   const safetyCar = new SafetyCar();
   rig.scene.add(safetyCar.root);
@@ -183,6 +199,7 @@ async function boot(): Promise<void> {
     poles.push(new THREE.Vector3(p.x, 9.5, -p.y)); // TV platform above the 4.2 m catch fence
   }
   const cameras = new CameraRig(rig.camera, poles, driverEye(params));
+  cameras.close = TOUCH;
   // The chosen view is kept between visits (before: every visit started in chase view).
   const CAMERA_KEY = 'rushform.camera.v1';
   try { const c = localStorage.getItem(CAMERA_KEY) as CameraMode | null; if (c && CAMERA_MODES.includes(c)) cameras.mode = c; } catch { /* default view */ }
@@ -297,8 +314,7 @@ async function boot(): Promise<void> {
   const guide = document.querySelector<HTMLDialogElement>('#driver-guide')!;
   function openGuide(): void {
     const gamepad = Array.from(navigator.getGamepads?.() ?? []).some(Boolean);
-    const bindings = input.mobile ? ['Gas', 'Brake', 'Arrows or calibrated tilt', 'Pause button']
-      : gamepad ? ['Right trigger', 'Left trigger', 'Left stick', 'Start']
+    const bindings = gamepad ? ['Right trigger', 'Left trigger', 'Left stick', 'Start']
       : ['W or ↑', 'S or ↓', 'A / D or ← / →', CRAZYGAMES ? 'P' : 'P or Esc'];
     const list = document.getElementById('guide-bindings')!;
     list.replaceChildren();
@@ -308,7 +324,7 @@ async function boot(): Promise<void> {
       control.textContent = bindings[i];
       list.append(action, control);
     });
-    document.getElementById('guide-help')!.textContent = input.mobile || gamepad
+    document.getElementById('guide-help')!.textContent = gamepad
       ? 'More views, assists and the racing line: in the pause menu, or as tips while you drive.' : 'More views, assists and the racing line: in Pause (P), or as tips while you drive.';
     guide.showModal();
   }
@@ -326,6 +342,7 @@ async function boot(): Promise<void> {
       v = new CarView(params, aniso, { template: car, livery: { team: TEAMS[d.team], number: d.number }, cockpit: false, liveryRes: 1024 });
       rig.scene.add(v.root);
       if (carLods) v.attachLods(carLods, car.shadowGeometry);
+      if (TOUCH) v.dropFullModel();
       aiViews.set(key, v);
       shadowRoots.push(v.root);
     }
@@ -334,7 +351,7 @@ async function boot(): Promise<void> {
   // Opponent levels of detail: simplified once from the player's car, shared by every opponent.
   let carLods: Awaited<ReturnType<CarView['buildLods']>> | null = null;
   // ?lod=0 keeps every opponent on the full model (for matched performance comparisons).
-  if (new URLSearchParams(location.search).get('lod') !== '0') car.buildLods().then((l) => { carLods = l; for (const v of aiViews.values()) v.attachLods(l, car.shadowGeometry); })
+  if (new URLSearchParams(location.search).get('lod') !== '0') car.buildLods().then((l) => { carLods = l; if (TOUCH) car.eachWheelPart(joinParts); for (const v of aiViews.values()) { v.attachLods(l, car.shadowGeometry); if (TOUCH) v.dropFullModel(); } })
     .catch((e: unknown) => console.warn('Car LODs unavailable, opponents use the full model:', e));
   /** Camera distance (m) beyond which an opponent drops to LOD1 / LOD2. */
   // Distances (m) at which opponents drop to LOD1 and LOD2. ?lodd=a,b overrides them for performance experiments.
@@ -368,7 +385,7 @@ async function boot(): Promise<void> {
     // In a race: not before 1.5 km (start and first corner), not on the last lap.
     const racing = mode === 'race' && !!r && r.started && r.phase === 'racing' && !r.player.finished && !r.player.retired
       && r.player.classDist > 1500 && r.lapOf(r.player) < r.config.laps;
-    if (frozen || autopilot || !(mode === 'practice' || racing) || quickCard.visible) return;
+    if (frozen || autopilot || !(mode === 'practice' || racing) || quickCard.visible || phone?.coaching) return;
     tipDriveTime += dt;
     if (sim.offTrack && !wasOffTrack) offTrackTimes.push(tipDriveTime);
     wasOffTrack = sim.offTrack;
@@ -420,6 +437,7 @@ async function boot(): Promise<void> {
     paused = requested || rig.contextLost;
     audio.setPaused(paused || blocked());
     pausedEl.classList.toggle('show', paused && !menu.visible && !blocked());
+    phone?.setPaused(paused && !menu.visible && !blocked());
     retireButton.hidden = mode !== 'qualifying' && mode !== 'race';
     quickButton.hidden = mode !== 'practice' || !!careerPractice;
     if (paused) pauseDriving.render();
@@ -523,7 +541,7 @@ async function boot(): Promise<void> {
     lastOrder = order;
     raceStartedAt = performance.now();
     resetLines();
-    race = new Race({ startingSlick: slick, laps: w.laps, drivers, player: careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined, teamSpecs: careerRound && careerUi.career ? careerTeamSpecs(careerUi.career) : undefined, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: 'normal', penalties: w.penalties, formationLap: FORMATION_OPEN && w.formation === true }, sim);
+    race = new Race({ startingSlick: slick, laps: w.laps, drivers, player: careerRound && careerUi.career ? careerPlayer(careerUi.career) : undefined, teamSpecs: careerRound && careerUi.career ? careerTeamSpecs(careerUi.career) : undefined, difficulty: w.difficulty, gridOrder: order, seed, trackId, incidents: 'normal', penalties: w.penalties, formationLap: FORMATION_OPEN && w.formation === true, pitApproach: !!input.mobile, lightPhysics: TOUCH }, sim);
     for (const c of race.cars) if (!c.isPlayer) aiView(c.driver).root.visible = true;
     mode = 'race';
     lastPos = race.player.position;
@@ -949,6 +967,7 @@ async function boot(): Promise<void> {
     // Not on the key press that started the race: only once the lap has been running for a moment.
     if (e.code === 'Enter' && !e.repeat && race?.phase === 'formation' && !blocked() && performance.now() - raceStartedAt > 1500) { e.preventDefault(); race.skipFormation(); }
   });
+  const press = (act: string) => pausedEl.querySelector<HTMLButtonElement>(`button[data-pause="${act}"]`)!.click();
   pausedEl.querySelectorAll<HTMLButtonElement>('button[data-pause]').forEach((b) => b.addEventListener('click', () => {
     const act = b.dataset.pause;
     if (act === 'resume') setPaused(false);
@@ -968,6 +987,45 @@ async function boot(): Promise<void> {
       else startPractice();
     }
   }));
+
+  /** Back on the road where the car is, facing the right way. False while cars are passing. */
+  const rejoinHere = (): boolean => {
+    if (race) { if (!race.started || !race.rejoin(race.player)) return false; }
+    else {
+      sim.placeAt(sim.s, 0, false); // the lap goes on but does not count
+      hud.showFlash('BACK ON TRACK', 1.2);
+    }
+    ghost.reset();
+    afterTeleport();
+    autoRejoin.done();
+    return true;
+  };
+  const autoRejoin = new AutoRejoin();
+  const rejoinCard = TOUCH ? null : new RejoinCard(() => { rejoinHere(); }, () => autoRejoin.cancel());
+
+  const phone = input.mobile ? new MobileScreen(input.mobile, {
+    resume: () => setPaused(false),
+    restart: () => press('restart'),
+    leave: () => { if (mode === 'qualifying') retireFromSession(); else if (careerPractice) { setPaused(false); backToWeekend(); } else showMenu(); },
+    fullScreen: !CRAZYGAMES, // a portal has its own full-screen button
+    leaveLabel: () => mode === 'qualifying' ? 'End session' : careerPractice ? 'To weekend' : 'Leave',
+    rejoin: () => { if (!rejoinHere()) hud.showFlash('CANNOT REJOIN · TRAFFIC', 1.2); },
+    quickRace: () => { quickSeed = (Date.now() % 100000) + 1; startQuickRace(); },
+    assists: () => matchPhonePreset(assists),
+    setAssists: (p) => { menu.apply(phonePreset(p)); tips.used('assists'); },
+    levels: () => assists,
+    setLevel: (key, level) => { menu.setLevel(key, level); tips.used('assists'); },
+    autoRejoin: () => menu.autoRejoin,
+    setAutoRejoin: (on) => menu.setAutoRejoin(on),
+    camera: () => cameras.mode,
+    setCamera: (id) => setCamera(id as CameraMode, false),
+    line: () => racingLine.mode,
+    setLine: (id) => setLine(id as (typeof LINE_MODES)[number]),
+    confirmBox: () => {
+      const stint = race?.player.stint;
+      if (race && stint) radio.say(engineerLines.boxConfirm(race.lapOf(race.player), stint.next), 'urgent');
+    },
+  }) : null;
 
   const resetCar = () => {
     autopilotUsedOnLap = false;
@@ -1047,7 +1105,9 @@ async function boot(): Promise<void> {
     if (fpsAcc > 0.5) { fps = fpsFrames / fpsAcc; fpsAcc = 0; fpsFrames = 0; }
 
     uiSound.update(mainMenu.visible || careerUi.visible);
-    input.mobile?.setActive(!paused && !blocked() && !input.mobile.configuring);
+    // An upright phone shows "turn your phone": the drive waits behind it.
+    const sideways = !!phone?.upright;
+    input.mobile?.setActive(!paused && !blocked() && mode !== 'menu' && !flyover.active && !finishShow.active && !sideways && input.source !== 'gamepad');
     input.beginFrame();
     const a = input.takeActions();
     if (a.menu && !blocked()) toggleMenu(!menu.visible);
@@ -1079,7 +1139,7 @@ async function boot(): Promise<void> {
 
     let alpha = 1;
     const finishingField = !!race && race.player.finished && race.phase !== 'complete' && modal.visible;
-    const frozen = paused || flyover.active || (blocked() && !finishingField) || input.mobile?.configuring;
+    const frozen = paused || flyover.active || (blocked() && !finishingField) || sideways;
     const sim0 = performance.now();
     if (!frozen) {
       alpha = loop.advance(frameTime, (dt) => {
@@ -1119,7 +1179,8 @@ async function boot(): Promise<void> {
     frameCpu.simMs = performance.now() - sim0;
     practiceBanner.hidden = !(mode === 'practice' && careerPractice);
     circuitMap.hidden = mode === 'menu';
-    if (!circuitMap.hidden && now >= nextMapTime) {
+    // The phone layout has no map, radar, road strip or name tags: do not work on what is not shown.
+    if (!TOUCH && !circuitMap.hidden && now >= nextMapTime) {
       nextMapTime = now + 100;
       const pos = outline.getPointAtLength(mapLength * sim.s / sim.track.length);
       marker.setAttribute('cx', String(pos.x));
@@ -1140,20 +1201,21 @@ async function boot(): Promise<void> {
     rain.update(race?.water ?? 0, race?.time ?? 0, rig.camera);
     trackView.setWater(race?.water ?? 0);
     trackView.update(rig.camera.position.x, rig.camera.position.z);
-    radar.update(frozen || modal.visible ? null : race, now);
-    roadStrip.update(mode !== 'race' || modal.visible || mainMenu.visible ? null : race, now);
+    radar.update(TOUCH || frozen || modal.visible ? null : race, now);
+    roadStrip.update(TOUCH || mode !== 'race' || modal.visible || mainMenu.visible ? null : race, now);
     frameCpu.steps = frozen ? 0 : loop.stepsLastFrame;
     if (race) {
       for (const c of race.cars) {
         if (c.isPlayer) continue;
         const v = aiView(c.driver);
-        interpolateSnapshot(c.sim.prev, c.sim.curr, alpha, aiSnap);
+        interpolateSnapshot(c.sim.prev, c.sim.curr, race.drawAt(c, alpha), aiSnap);
         v.setCompound(c.stint?.compound ?? 'soft');
         v.lift = crew?.lift(c.index) ?? 0;
         v.update(aiSnap);
         const dx = aiSnap.x - rig.camera.position.x, dz = -aiSnap.y - rig.camera.position.z;
         const d2 = dx * dx + dz * dz;
-        v.setDetail(d2 < LOD_DIST[0] ** 2 ? 0 : d2 < LOD_DIST[1] ** 2 ? 1 : 2);
+        if (TOUCH) v.setDetail(d2 < PHONE_CAR_DETAIL ** 2 ? 1 : 2);
+        else v.setDetail(d2 < LOD_DIST[0] ** 2 ? 0 : d2 < LOD_DIST[1] ** 2 ? 1 : 2);
         const cv = c.sim.vehicle;
         if (!frozen) v.setRearLight(cv.speed > 28 && (cv.brake > 0.05 || cv.throttle < 0.02), frameTime);
       }
@@ -1190,7 +1252,9 @@ async function boot(): Promise<void> {
     car.update(view);
     contactShadows.update(shadowRoots);
     racingLine.update(sim.s, sim.vehicle.speed);
-    car.steeringWheel?.update(view.steerInput, sim.vehicle.rpm / params.engine.limiterRpm, sim.vehicle.gear, sim.vehicle.speed * 3.6, paused ? 0 : frameTime);
+    // From behind the car its ~50 parts cannot be seen.
+    if (TOUCH && car.steeringWheel) car.steeringWheel.root.visible = cameras.mode !== 'chase';
+    if (car.steeringWheel?.root.visible) car.steeringWheel.update(view.steerInput, sim.vehicle.rpm / params.engine.limiterRpm, sim.vehicle.gear, sim.vehicle.speed * 3.6, paused ? 0 : frameTime);
     if (!frozen) effects.update(frameTime, view, sim.vehicle, rig.camera, rig.renderer);
     if (!paused) {
       // Camera shake: kerbs and bumps through the suspension, plus a light buffet at high speed.
@@ -1252,7 +1316,7 @@ async function boot(): Promise<void> {
     }
     rig.render(paused ? 0 : frameTime, car.root);
     const screen = rig.renderer.domElement;
-    nameTags.update(modal.visible || mainMenu.visible || mode !== 'race' ? null : race, rig.camera,
+    if (!TOUCH) nameTags.update(modal.visible || mainMenu.visible || mode !== 'race' ? null : race, rig.camera,
       screen.clientWidth, screen.clientHeight, (c) => aiView(c.driver).root.position);
     if (!paused) {
       const v = sim.vehicle;
@@ -1276,6 +1340,15 @@ async function boot(): Promise<void> {
     stewardPopup.update(frameTime, paused || modal.visible || mode !== 'race' || !race);
     hud.forgiveTrackLimits = mode === 'qualifying' && weekend?.penalties !== 'strict';
       hud.update(sim, assists, { camera: lookingBack ? "rear view" : CAMERA_LABEL[cameras.mode], quality: qualityLabel, fps, input: autopilot ? 'autopilot' : input.source, brakingActive: sim.brakingAssist.active > 0.02 }, frameTime);
+    const me = race?.player;
+    const mayRejoin = menu.autoRejoin && mode !== 'menu' && !frozen && !blocked() && !finishShow.active && !autopilot
+      && (!race || !me || (race.started && !me.finished && !me.retired && !me.inPit && !me.stint?.active && !me.stint?.guiding));
+    if (autoRejoin.update(frozen ? 0 : frameTime, sim, mayRejoin)) rejoinHere();
+    rejoinCard?.show(autoRejoin.left);
+    phone?.update({
+      rejoin: autoRejoin.left, cancelRejoin: () => autoRejoin.cancel(), mode, sim, race, driving: mode !== 'menu' && !frozen && !blocked() && !finishShow.active,
+      qualiLap: sim.timing.timing ? `Lap ${Math.min(QUALI_LAPS, sim.timing.completedLaps.length - qualiFrom + 1)} / ${QUALI_LAPS}` : 'Out lap',
+    }, frameTime, now);
     overlay.draw(sim);
     frameCpu.renderMs = rig.frameStats.cpuMs;
     frameCpu.totalMs = performance.now() - cpu0;
@@ -1284,9 +1357,10 @@ async function boot(): Promise<void> {
   platformLoaded();
   let seenGuide = false;
   try { seenGuide = localStorage.getItem('rushform.v4.guideSeen') === '1'; } catch { /* First visit. */ }
+  const firstVisit = phone ? phone.coaching : !seenGuide;
   const pendingStart = takePendingStart();
   // Straight into a session (a circuit change, a portal's first drive, ?mode=practice): no ending to watch.
-  const direct = !!pendingStart || new URLSearchParams(location.search).get('mode') === 'practice' || (CRAZYGAMES && !seenGuide);
+  const direct = !!pendingStart || new URLSearchParams(location.search).get('mode') === 'practice' || ((CRAZYGAMES || TOUCH) && firstVisit);
   const skipped = import.meta.env.DEV && skipJuniors((c) => careerUi.set(c));
   if (skipped) {
     showMenu();
@@ -1294,7 +1368,7 @@ async function boot(): Promise<void> {
     careerUi.open();
   } else if (new URLSearchParams(location.search).get('mode') === 'practice' || pendingStart === 'practice'
     // A portal visitor's first screen is the track: one click (the guide) from driving.
-    || (CRAZYGAMES && !seenGuide && !pendingStart)) startPractice();
+    || ((CRAZYGAMES || TOUCH) && firstVisit && !pendingStart)) startPractice();
   else if (pendingStart === 'grandprix') startWeekend(mainMenu.settings);
   else if (pendingStart === 'career' && CAREER_OPEN && careerUi.nextTrack() === trackId) {
     showMenu();
@@ -1306,7 +1380,7 @@ async function boot(): Promise<void> {
   } else showMenu();
   // Straight into a session the wipe runs while the first frames draw; to the menu it is waited for.
   if (direct) void finishLoader(true, pendingStart ? 2200 : 0); else await finishLoader(false, 2200);
-  if (!seenGuide) {
+  if (!seenGuide && !phone) { // a phone teaches while driving (mobile/mobileScreen.ts)
     openGuide();
     await new Promise<void>(resolve => guide.addEventListener('close', () => resolve(), { once: true }));
   }

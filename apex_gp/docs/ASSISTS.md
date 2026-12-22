@@ -12,6 +12,10 @@ Assists only change the driver's inputs and the engine and brake torque. The tyr
 | **Medium** | Low | Medium | Medium | Medium | Auto |
 | **Pro** | Off | Off | Off | Off | Manual |
 
+**On a phone** the gearbox is always automatic, steering assist is never below Low, and Pro is braking Off with ABS, traction control and steering at Medium (`src/mobile/phoneAssists.ts`).
+
+**Auto rejoin** (`src/sim/autoRejoin.ts`, on by default, computer and phone): a car that has stood still for 5 seconds off the road or facing the wrong way is put back on the track where it is. In a race it waits for a gap. The lap in progress does not count. Driving away or Cancel stops the countdown; it never runs in the pit lane, before the start or after the finish.
+
 ## What each level does
 
 **Braking assist** (`src/sim/brakingAssist.ts`)

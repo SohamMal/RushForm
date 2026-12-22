@@ -1,125 +1,204 @@
 import type { DigitalKeys } from './keyboardShaper';
-import './mobile.css';
+import { slideCentre, slideSteer, tiltSteer } from './touchModel';
+import '../mobile/mobile.css';
 
-type Steering = 'buttons' | 'tilt';
-const choiceKey = 'apexgp.mobileSteering';
+export type TouchSteering = 'slide' | 'tilt' | 'buttons';
+export type ButtonSize = 'small' | 'medium' | 'large';
+export interface TouchSettings {
+  steering: TouchSteering;
+  /** The car accelerates by itself; the right thumb only brakes. */
+  autoGas: boolean;
+  /** Steering on the right, pedals on the left. */
+  swap: boolean;
+  size: ButtonSize;
+}
 
+const STORE = 'rushform.touch.v1';
+/** The choice saved by the first phone version ('buttons' or 'tilt'). */
+const OLD_STORE = 'apexgp.mobileSteering';
+const SCALE: Record<ButtonSize, number> = { small: 0.85, medium: 1, large: 1.18 };
+/** Thumb travel (CSS px) from straight to full steering. */
+const REACH = 58;
+
+/** Phones and tablets get the touch layout. `?mobile=1` / `?mobile=0` force it, for testing. */
+export function isTouchDevice(): boolean {
+  const forced = new URLSearchParams(location.search).get('mobile');
+  if (forced) return forced === '1';
+  return navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
+}
+
+function load(): TouchSettings {
+  const s: TouchSettings = { steering: 'slide', autoGas: true, swap: false, size: 'medium' };
+  try {
+    if (localStorage.getItem(OLD_STORE) === 'tilt') s.steering = 'tilt';
+    const raw = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Partial<TouchSettings> | null;
+    if (raw && typeof raw === 'object') {
+      if (raw.steering === 'slide' || raw.steering === 'tilt' || raw.steering === 'buttons') s.steering = raw.steering;
+      if (typeof raw.autoGas === 'boolean') s.autoGas = raw.autoGas;
+      if (typeof raw.swap === 'boolean') s.swap = raw.swap;
+      if (raw.size && raw.size in SCALE) s.size = raw.size;
+    }
+  } catch { /* storage unavailable: defaults */ }
+  return s;
+}
+
+/** On-screen steering and pedals, and the tilt sensor. Says what the thumbs ask for; input.ts turns it into a command. */
 export class MobileDrive {
+  readonly settings = load();
   readonly keys: DigitalKeys = { left: false, right: false, throttle: false, brake: false };
-  mode: Steering = 'buttons';
+  /** Thumb or tilt steering, -1 right .. +1 left. */
   steer = 0;
-  private centre: number | null = null;
-  private calibrating = false;
-  private attempt = 0;
+  /** The look-behind button is held. */
+  rear = false;
+  /** Automatic gas waits: before the lights go out, or until the first touch of a practice session. */
+  wait = false;
+  /** Speed (m/s) automatic gas keeps to under a caution. */
+  speedCap = Infinity;
+  /** A thumb has touched the driving controls since this was last cleared. */
+  touched = false;
+  /** Tilt was chosen but the phone gives no readings. */
+  onTiltFailed: () => void = () => {};
+  readonly el = document.createElement('section');
+  private readonly stick = document.createElement('div');
+  private readonly knob = document.createElement('i');
   private readonly fingers = new Map<number, keyof DigitalKeys>();
-  private readonly controls = document.createElement('section');
-  private readonly setup = document.createElement('dialog');
-  private readonly status: HTMLElement;
+  private thumb: number | null = null;
+  private centre = 0;
+  private lastTilt = -Infinity;
+  private tiltAsked = false;
 
-  constructor(action: (name: 'camera' | 'pause') => void) {
+  constructor(action: (name: 'pause') => void) {
     document.body.classList.add('mobile-drive');
-    this.controls.id = 'mobile-drive';
-    this.controls.hidden = true;
-    this.controls.innerHTML = `<div class="drive-tools"><button data-action="camera">Camera</button><button data-action="pause">Pause</button></div>
-      <div class="drive-arrows"><button data-key="left" aria-label="Steer left">◀</button><button data-key="right" aria-label="Steer right">▶</button></div>
-      <div class="drive-pedals"><button data-key="brake">Brake</button><button data-key="throttle">Gas</button></div>`;
-    this.setup.id = 'drive-setup';
-    this.setup.innerHTML = `<h2>Driving controls</h2><p>Hold your phone in landscape. Choose how to steer.</p>
-      <button data-mode="buttons">Left / right buttons</button><button data-mode="tilt">Tilt · set centre</button><p role="status"></p>`;
-    document.body.append(this.controls, this.setup);
-    this.status = this.setup.querySelector('[role=status]')!;
-    this.setup.oncancel = event => event.preventDefault();
-    this.setup.querySelector<HTMLButtonElement>('[data-mode=buttons]')!.onclick = () => this.choose('buttons');
-    this.setup.querySelector<HTMLButtonElement>('[data-mode=tilt]')!.onclick = () => void this.enableTilt();
-    const settings = document.createElement('button');
-    settings.textContent = 'Driving controls';
-    settings.onclick = () => this.configure();
-    document.querySelector('#paused .menu-foot')?.prepend(settings);
-    this.controls.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(button => {
-      button.onclick = () => action(button.dataset.action as 'camera' | 'pause');
-    });
-    this.controls.querySelectorAll<HTMLButtonElement>('[data-key]').forEach(button => {
-      const key = button.dataset.key as keyof DigitalKeys;
-      button.onpointerdown = event => {
-        event.preventDefault();
-        button.setPointerCapture(event.pointerId);
-        this.fingers.set(event.pointerId, key);
-        this.keys[key] = true;
-        button.classList.add('held');
-      };
-      const release = (event: PointerEvent) => {
-        this.fingers.delete(event.pointerId);
-        this.keys[key] = [...this.fingers.values()].includes(key);
-        button.classList.toggle('held', this.keys[key]);
-      };
-      button.onpointercancel = button.onpointerup = button.onlostpointercapture = release;
-    });
+    this.el.id = 'm-drive';
+    this.el.hidden = true;
+    this.el.innerHTML = `<div class="m-zone m-steer-zone"></div><div class="m-zone m-brake-zone"></div>
+      <div class="m-arrows"><button data-key="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-key="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="m-pedals"><button data-key="brake">Brake</button><button data-key="throttle">Gas</button></div>
+      <div class="m-tools"><button class="m-round m-rear" aria-label="Hold to look behind"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="9" rx="3"/><path d="M12 16v4M9 10l3 3 3-3"/></svg></button><button class="m-round m-pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>`;
+    this.stick.className = 'm-stick';
+    this.stick.append(this.knob);
+    this.el.append(this.stick);
+    document.body.append(this.el);
+
+    const zone = this.el.querySelector<HTMLElement>('.m-steer-zone')!;
+    zone.onpointerdown = (e) => {
+      if (this.thumb !== null) return;
+      e.preventDefault();
+      zone.setPointerCapture(e.pointerId);
+      this.thumb = e.pointerId;
+      this.centre = e.clientX;
+      this.touched = true;
+      // The slider comes to the thumb: there is no spot to find without looking.
+      const w = this.stick.offsetWidth / 2, h = this.stick.offsetHeight / 2;
+      this.stick.style.left = `${Math.max(w, Math.min(innerWidth - w, e.clientX))}px`;
+      this.stick.style.top = `${Math.max(h, Math.min(innerHeight - h, e.clientY))}px`;
+      this.stick.classList.add('held');
+      this.slide(e.clientX);
+    };
+    zone.onpointermove = (e) => { if (e.pointerId === this.thumb) this.slide(e.clientX); };
+    zone.onpointerup = zone.onpointercancel = zone.onlostpointercapture = (e) => { if (e.pointerId === this.thumb) this.releaseThumb(); };
+
+    // With automatic gas the whole lower right side brakes; the button only shows where.
+    this.hold(this.el.querySelector<HTMLElement>('.m-brake-zone')!, 'brake', this.el.querySelector<HTMLElement>('[data-key=brake]')!);
+    this.el.querySelectorAll<HTMLElement>('[data-key]').forEach((b) => this.hold(b, b.dataset.key as keyof DigitalKeys, b));
+
+    const rear = this.el.querySelector<HTMLElement>('.m-rear')!;
+    rear.onpointerdown = (e) => { e.preventDefault(); rear.setPointerCapture(e.pointerId); this.rear = true; rear.classList.add('held'); };
+    rear.onpointerup = rear.onpointercancel = rear.onlostpointercapture = () => { this.rear = false; rear.classList.remove('held'); };
+    this.el.querySelector<HTMLElement>('.m-pause')!.onclick = () => action('pause');
+
+    this.el.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('blur', () => this.clear());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear(); });
-    window.addEventListener('devicemotion', e => {
-      if (document.hidden || (!this.calibrating && (this.controls.hidden || this.mode !== 'tilt'))) return;
+    window.addEventListener('devicemotion', (e) => {
+      if (this.settings.steering !== 'tilt') return;
       const g = e.accelerationIncludingGravity;
-      if (!g || g.x === null || g.y === null || !Number.isFinite(g.x) || !Number.isFinite(g.y) || Math.hypot(g.x, g.y) < 3) return;
-      const angle = Math.atan2(g.x, g.y);
-      if (this.calibrating) { this.centre = angle; this.choose('tilt'); }
-      if (this.centre === null) return;
-      const delta = angle - this.centre;
-      const roll = Math.atan2(Math.sin(delta), Math.cos(delta)) * 180 / Math.PI;
-      this.steer = Math.sign(roll) * Math.min(1, Math.max(0, (Math.abs(roll) - 3) / 45)) ** 1.5;
+      if (!g || g.x === null || g.y === null) return;
+      this.lastTilt = performance.now();
+      const s = tiltSteer(g.x, g.y);
+      if (s !== null && !this.el.hidden) this.steer = s;
     });
-    let saved = '';
-    try { saved = localStorage.getItem(choiceKey) ?? ''; } catch { /* Storage is optional. */ }
-    if (saved !== 'buttons') {
-      this.configure();
-      if (saved === 'tilt') this.status.textContent = 'Tilt selected. Hold your driving position and tap Set centre.';
-    }
+    // iPhones give motion readings only after being asked from a tap, once per visit.
+    window.addEventListener('click', () => { if (this.settings.steering === 'tilt' && !this.tiltAsked) void this.askTilt(); });
+    this.apply();
   }
 
-  private configure() {
+  private hold(target: HTMLElement, key: keyof DigitalKeys, shown: HTMLElement): void {
+    target.onpointerdown = (e) => {
+      e.preventDefault();
+      target.setPointerCapture(e.pointerId);
+      this.fingers.set(e.pointerId, key);
+      this.keys[key] = true;
+      this.touched = true;
+      shown.classList.add('held');
+    };
+    target.onpointerup = target.onpointercancel = target.onlostpointercapture = (e) => {
+      if (!this.fingers.delete(e.pointerId)) return;
+      this.keys[key] = [...this.fingers.values()].includes(key);
+      shown.classList.toggle('held', this.keys[key]);
+    };
+  }
+
+  private slide(x: number): void {
+    const reach = REACH * SCALE[this.settings.size];
+    this.centre = slideCentre(this.centre, x, reach);
+    this.steer = slideSteer(x - this.centre, reach);
+    this.knob.style.transform = `translateX(${(x - this.centre).toFixed(1)}px)`;
+  }
+
+  private releaseThumb(): void {
+    this.thumb = null;
+    this.steer = 0;
+    this.stick.classList.remove('held');
+    this.stick.style.left = this.stick.style.top = this.knob.style.transform = '';
+  }
+
+  /** Change a setting, keep it for the next visit and redraw the controls. */
+  set<K extends keyof TouchSettings>(key: K, value: TouchSettings[K]): void {
+    this.settings[key] = value;
+    try { localStorage.setItem(STORE, JSON.stringify(this.settings)); } catch { /* this visit only */ }
     this.clear();
-    this.status.textContent = '';
-    this.setup.showModal();
+    this.apply();
+    if (key === 'steering' && value === 'tilt') void this.askTilt();
   }
 
-  private async enableTilt() {
-    const token = ++this.attempt;
-    this.calibrating = false;
-    try {
+  /** Ask for the motion sensor. Back to the slider when the phone or the page does not allow it. */
+  private async askTilt(): Promise<void> {
+    this.tiltAsked = true;
+    const asked = performance.now();
+    let ok = window.isSecureContext && 'DeviceMotionEvent' in window;
+    if (ok) {
       const motion = window.DeviceMotionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> };
-      if (!window.isSecureContext || !motion || (motion.requestPermission && await motion.requestPermission() !== 'granted')) throw Error();
-      if (token !== this.attempt) return;
-      this.calibrating = true;
-      this.status.textContent = 'Hold still in your driving position.';
-      window.setTimeout(() => {
-        if (token === this.attempt && this.calibrating) this.status.textContent = 'No tilt reading yet. Lift the screen toward you or choose buttons.';
-      }, 1800);
-    } catch {
-      if (token === this.attempt) this.status.textContent = 'Motion unavailable. Choose buttons or allow motion on HTTPS.';
+      try { ok = !motion.requestPermission || (await motion.requestPermission()) === 'granted'; } catch { ok = false; }
     }
+    if (ok) {
+      await new Promise((r) => setTimeout(r, 1500));
+      ok = this.lastTilt >= asked;
+    }
+    if (ok || this.settings.steering !== 'tilt') return;
+    this.set('steering', 'slide');
+    this.onTiltFailed();
   }
 
-  private choose(mode: Steering) {
-    this.attempt++;
-    this.calibrating = false;
-    this.mode = mode;
-    this.clear();
-    this.controls.querySelector<HTMLElement>('.drive-arrows')!.hidden = mode === 'tilt';
-    try { localStorage.setItem(choiceKey, mode); } catch { /* Storage is optional. */ }
-    this.setup.close();
+  private apply(): void {
+    const s = this.settings;
+    for (const m of ['slide', 'tilt', 'buttons']) this.el.classList.toggle(`m-${m}`, s.steering === m);
+    this.el.classList.toggle('m-auto', s.autoGas);
+    document.body.classList.toggle('m-swap', s.swap);
+    this.el.style.setProperty('--ms', String(SCALE[s.size]));
   }
 
-  get configuring() { return this.setup.open; }
-
-  setActive(active: boolean) {
-    if (this.controls.hidden === !active) return;
-    this.controls.hidden = !active;
+  setActive(active: boolean): void {
+    if (this.el.hidden === !active) return;
+    this.el.hidden = !active;
     if (!active) this.clear();
   }
 
-  private clear() {
+  private clear(): void {
     this.fingers.clear();
     this.keys.left = this.keys.right = this.keys.throttle = this.keys.brake = false;
-    this.steer = 0;
-    this.controls.querySelectorAll('.held').forEach(button => button.classList.remove('held'));
+    this.rear = false;
+    this.releaseThumb();
+    this.el.querySelectorAll('.held').forEach((b) => b.classList.remove('held'));
   }
 }

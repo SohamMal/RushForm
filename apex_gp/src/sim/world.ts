@@ -139,22 +139,25 @@ export class Simulation {
     this.lateral = this.proj.lateral;
   }
 
-  /** Advance one fixed step with the given command. */
-  step(cmd: DriverCommand): void {
+  /**
+   * Advance one fixed step with the given command. `steps` = 2 covers two in one, for a car nobody is close enough
+   * to check (RaceConfig.lightPhysics); it must start on an even step.
+   */
+  step(cmd: DriverCommand, steps = 1): void {
     copyCommand(cmd, this.command);
     this.brakingAssist.level = this.vehicle.assists.braking;
     this.brakingAssist.apply(this.command);
     copySnapshotFast(this.curr, this.prev);
     const v = this.vehicle;
-    v.step(this.dt, this.command, this.track);
+    v.step(this.dt * steps, this.command, this.track);
     this.resolveBarriers();
-    this.stepCount++;
+    this.stepCount += steps;
     this.time = this.stepCount * this.dt;
     this.updateTrackPosition();
     let off = 0;
     for (const w of v.wheels) if (w.surface.surface !== SurfaceId.Asphalt && w.surface.surface !== SurfaceId.Kerb) off++;
     this.offTrack = off === 4;
-    this.timing.update(this.s, this.time, this.dt, this.offTrack);
+    this.timing.update(this.s, this.time, this.dt * steps, this.offTrack);
     this.writeSnapshot(this.curr);
     if (this.stepCount % this.telemetryEvery === 0) this.recordTelemetry();
     if (!Number.isFinite(v.x) || !Number.isFinite(v.vx) || !Number.isFinite(v.r)) {
