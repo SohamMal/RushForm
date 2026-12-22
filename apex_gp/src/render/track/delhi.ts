@@ -9,7 +9,7 @@ import type { Footprint } from './scenery';
 import { broadleafCrown, treeMaterials } from './trees';
 
 /**
- * Delhi campus, PROTOTYPE (visual only). Every building stands on its real OpenStreetMap outline
+ * IIT Delhi campus, PROTOTYPE (visual only). Every building stands on its real OpenStreetMap outline
  * (© OpenStreetMap contributors, ODbL), nudged back where the racing road needs the room.
  * Built in detail: the main building with the Wind Tunnel and the café, Dogra Hall, the Central Library
  * with its footbridge over the road, Red Square with the Amul and Nescafe kiosks. Everything else is a plain block.

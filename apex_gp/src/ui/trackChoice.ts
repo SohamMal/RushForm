@@ -26,7 +26,7 @@ export function readTrack(search = location.search): TrackId {
  * Switch to another circuit: store it and reload. A ?track= in the URL would override the stored
  * choice after the reload, so it is removed. `then` starts a session right after the reload.
  */
-export type PendingStart = 'championship' | 'grandprix' | 'practice' | 'career';
+export type PendingStart = 'championship' | 'grandprix' | 'practice' | 'career' | 'quick';
 
 export function switchTrack(id: TrackId, then: PendingStart | null = null): void {
   try {
@@ -43,7 +43,7 @@ export function takePendingStart(): PendingStart | null {
   try {
     const v = sessionStorage.getItem(PENDING_KEY);
     sessionStorage.removeItem(PENDING_KEY);
-    return v === 'championship' || v === 'grandprix' || v === 'practice' || v === 'career' ? v : null;
+    return v === 'championship' || v === 'grandprix' || v === 'practice' || v === 'career' || v === 'quick' ? v : null;
   } catch { return null; }
 }
 

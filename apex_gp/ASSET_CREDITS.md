@@ -36,6 +36,8 @@
 | Lalbaugcha Raja idol (`public/assets/ganpati.bin`), crown, throne and pandal (`src/render/track/lalbaugRaja.ts`) | 3D model, geometry and canvas textures | Original, sculpted in code by `tools/raja/` (2026-12-22); public photos of the idol were looked at for pose, colours and ornaments only | Project-owned | Mumbai draft |
 | IIT Delhi campus road layout and building outlines (`src/render/track/delhiMap.json`, `src/content/tracks/delhi.json`) | Map data | © OpenStreetMap contributors, extracted by `tools/build-delhi.mjs` and `tools/delhi-map.mjs` | ODbL 1.0, attribution required | In use |
 | Favicon (`public/favicon.svg`) | SVG | Original | Project-owned | In use |
-| Fonts | System font stack only (no web fonts) | — | — | — |
+| Anek Latin, small text on the World Tour screen (`public/assets/worldtour/anek-latin.woff2`) | Font | © 2021 The Anek Project Authors (Ek Type), from Google Fonts | SIL OFL 1.1 (`public/LICENSE-anek.txt`) | In use |
+| World Tour pictures (`public/assets/worldtour/*.webp`) and city lettering (`src/ui/worldTourArt.ts`) | Pictures and vector drawings | Original: taken in this game and drawn in code by `tools/worldtour/` | Project-owned | In use |
+| Other fonts | System font stack only | — | — | — |
 
 Third-party code: three.js (MIT). Dev tooling: Vite, TypeScript, Vitest, ESLint, typescript-eslint, Playwright (all MIT or Apache-2.0).

@@ -1,6 +1,6 @@
 /**
  * Writes src/content/tracks/delhi.json: an original street circuit (not a surveyed road), drawn as straight
- * streets joined by round corners along real roads of a south Delhi campus (OpenStreetMap), with corners rounded for racing.
+ * streets joined by round corners along real roads of the IIT Delhi campus (OpenStreetMap), with corners rounded for racing.
  * Run: node tools/build-delhi.mjs
  */
 import { writeFileSync } from 'node:fs';

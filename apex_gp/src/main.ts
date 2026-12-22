@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import './ui/hud.css';
 import './ui/normal.css';
 import './ui/menus.css';
+import './ui/worldTour.css';
 import { UiSound } from './audio/uiSound';
 import { Flyover } from './ui/flyover';
 import { onEnter } from './ui/enter';
@@ -918,6 +919,11 @@ async function boot(): Promise<void> {
     startRace({ ...weekend }, gridOrder(weekend.grid, weekendDrivers(weekend.opponents), weekend.difficulty, seed));
   };
   mainMenu.onTrack = (id, then) => switchTrack(id, then);
+  mainMenu.onTourStart = (id, what) => {
+    if (id !== trackId) switchTrack(id, what);
+    else if (what === 'practice') startPractice();
+    else mainMenu.onQuickRace(mainMenu.settings);
+  };
   mainMenu.onNewChampionship = (w, calendar) => {
     championship = newChampionship(w, calendar);
     saveChampionship(championship);
@@ -1296,6 +1302,7 @@ async function boot(): Promise<void> {
     // A portal visitor's first screen is the track: one click (the guide) from driving.
     || (CRAZYGAMES && !seenGuide && !pendingStart)) startPractice();
   else if (pendingStart === 'grandprix') startWeekend(mainMenu.settings);
+  else if (pendingStart === 'quick') mainMenu.onQuickRace(mainMenu.settings);
   else if (pendingStart === 'career' && CAREER_OPEN && careerUi.nextTrack() === trackId) {
     showMenu();
     mainMenu.setVisible(false);
