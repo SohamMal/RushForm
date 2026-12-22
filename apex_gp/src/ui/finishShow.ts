@@ -15,6 +15,9 @@ export interface FinishHooks {
   results(): void;
 }
 
+/** The player's race on the finish card: up to three figures, each with its label. */
+export interface FinishCard { track: string; stats: readonly (readonly [string, string])[] }
+
 export interface PodiumCard { position: number; name: string; team: string; colour: string; me: boolean }
 
 export class FinishShow {
@@ -29,10 +32,14 @@ export class FinishShow {
 
   get active(): boolean { return this.stage !== 'off'; }
 
-  start(position: number, hooks: FinishHooks): void {
+  start(position: number, hooks: FinishHooks, card?: FinishCard): void {
     this.hooks = hooks;
     this.stage = 'cooldown'; this.time = 0;
-    this.draw(`<div class="fs-flag">CHEQUERED FLAG · P${position}</div><button type="button">Skip ⏎</button>`);
+    const result = !card ? `<div class="fs-flag">CHEQUERED FLAG · P${position}</div>` : `<div class="fs-result"><i class="fs-chequer"></i>
+      <span>Chequered flag · ${card.track}</span><b>P${position}</b>
+      <h2>${position === 1 ? 'Race win' : position <= 3 ? 'Podium finish' : position <= 10 ? 'In the points' : 'Finished'}</h2>
+      <div>${card.stats.map(([value, label]) => `<p><strong>${value}</strong><small>${label}</small></p>`).join('')}</div></div>`;
+    this.draw(`${result}<button type="button">Skip ⏎</button>`);
   }
 
   /** The names under the podium. */

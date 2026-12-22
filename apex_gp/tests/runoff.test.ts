@@ -5,7 +5,7 @@ import { TrackModel } from '../src/sim/track/trackModel';
 import { validateTrackDefinition } from '../src/sim/track/trackDefinition';
 import { ASSISTS, flat, makeVehicle, run, setRolling } from './helpers';
 
-// Plain run-off rules first: no gravel apron (Parco Reale has one; tested separately below).
+// Plain run-off rules first: no gravel apron (Brianza Park has one; tested separately below).
 const track = new TrackModel({ ...testTrack().def, gravelApron: 0 });
 const half = track.def.width / 2, kerbOuter = half + track.def.kerb.width;
 

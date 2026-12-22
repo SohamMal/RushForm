@@ -34,7 +34,7 @@ export function defaultCarParams(): VehicleParams {
 }
 
 const TRACKS = {
-  /** Real-world Monza layout (TUMFTM data), shipped as "Parco Reale". The game's track. */
+  /** Real-world Monza layout (TUMFTM data), shipped as "Brianza Park". The game's track. */
   monza: monzaJson,
   /** Real-world layouts (TUMFTM data, flat), shipped under original names. */
   mexico: mexicoJson,

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RUSHFORM simple menus: mock-up</title>
+<!-- Mock-up only, not part of the game. Open through the dev server:
+     /docs/design/simple-menus-concept.html?screen=menu | continue | circuit | settings -->
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#090b0d; color:#fff2dc; font-family:system-ui,sans-serif; height:100vh; overflow:hidden; }
+  .screen { position:relative; height:100vh; display:flex; flex-direction:column; padding:18px 3vw; isolation:isolate; }
+  .art { position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#090b0d 8%,#090b0d00 48%), linear-gradient(0deg,#090b0d 6%,#090b0d00 40%), url('/assets/paddock-studio.webp') right 40%/82% no-repeat; }
+  header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #fff2dc33; padding-bottom:10px; min-height:52px; }
+  .logo, h1, h2, .go, .tile b, .big { font-family:'Segoe UI Black',system-ui,sans-serif; font-style:italic; font-weight:900; text-transform:uppercase; }
+  .logo { font-size:34px; letter-spacing:-.03em; }
+  .back, .link { background:none; border:0; color:#fff2dc; font:800 italic 13px system-ui; text-transform:uppercase; cursor:pointer; }
+  .links { display:flex; gap:22px; }
+  .kicker { font:800 11px system-ui; letter-spacing:.16em; text-transform:uppercase; color:#d4ed00; }
+  .panel { background:#14171df2; border:1px solid #2a2f39; border-radius:10px; }
+  .go { background:#d4ed00; color:#0b0d0f; border:0; transform:skewX(-10deg); padding:15px 40px; font-size:20px; cursor:pointer; white-space:nowrap; }
+
+  /* Main menu */
+  .menu-body { flex:1; display:flex; flex-direction:column; justify-content:flex-end; gap:14px; }
+  .hero { width:470px; padding:22px 24px; border:2px solid #d4ed00; }
+  .hero h1 { font-size:54px; line-height:1; margin:6px 0 4px; }
+  .hero p { color:#c9ccd3; font-size:15px; margin-bottom:18px; }
+  .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .tile { padding:16px 18px; min-height:92px; text-align:left; color:#fff2dc; cursor:pointer; }
+  .tile b { display:block; font-size:26px; }
+  .tile span { display:block; font-size:13px; color:#9aa0ab; margin-top:4px; }
+
+  /* Circuit screen */
+  .title { margin-top:12px; }
+  h2 { font-size:38px; line-height:1.05; }
+  .stage { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:24px; align-items:center; }
+  .info h3 { font:italic 900 56px/1 'Segoe UI Black',system-ui; text-transform:uppercase; margin:6px 0 8px; }
+  .info p { color:#c9ccd3; font-size:15px; }
+  .facts { display:flex; gap:28px; margin-top:20px; }
+  .facts b { display:block; font:italic 900 28px 'Segoe UI Black',system-ui; }
+  .facts span { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#9aa0ab; }
+  .map { height:100%; min-height:0; position:relative; }
+  .map svg { position:absolute; inset:0; width:100%; height:100%; }
+  svg path { vector-effect:non-scaling-stroke; }
+  .strip { display:flex; gap:10px; align-items:stretch; margin-bottom:14px; }
+  .arrow { width:40px; border-radius:10px; background:#14171df2; border:1px solid #2a2f39; color:#fff; font-size:20px; cursor:pointer; }
+  .cards { flex:1; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; }
+  .card { padding:8px 10px 10px; text-align:left; color:#fff2dc; cursor:pointer; }
+  .card .thumb { height:56px; } .card .thumb svg { width:100%; height:100%; } .card .thumb circle, .card .thumb line { display:none; }
+  .card b { display:block; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card span { font-size:11px; color:#9aa0ab; }
+  .card.on { border-color:#d4ed00; background:#1b2010f2; }
+  footer { display:flex; align-items:center; justify-content:space-between; gap:20px; border-top:1px solid #fff2dc33; padding-top:12px; }
+  .setup { display:flex; align-items:center; gap:14px; padding:11px 16px; color:#fff2dc; cursor:pointer; text-align:left; }
+  .setup b { font:800 13px system-ui; text-transform:uppercase; color:#d4ed00; }
+  .setup span { font-size:14px; color:#c9ccd3; }
+
+  /* Race settings drawer */
+  .shade { position:fixed; inset:0; background:#05070acc; }
+  .drawer { position:fixed; top:0; right:0; bottom:0; width:520px; background:#101216; border-left:2px solid #d4ed00; padding:22px 26px; display:flex; flex-direction:column; gap:10px; }
+  .drawer h2 { font-size:32px; margin-bottom:4px; }
+  .row { padding:10px 14px; }
+  .row label { display:block; font:800 13px system-ui; margin-bottom:7px; }
+  .seg { display:flex; gap:4px; }
+  .seg i { flex:1; text-align:center; font-style:normal; font-size:13px; font-weight:700; padding:7px 4px; background:#ffffff0d; border-radius:4px; }
+  .seg i.on { background:#d4ed00; color:#0b0d0f; }
+  .drawer .go { margin-top:auto; align-self:flex-end; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+
+<div class="screen" id="menu" hidden>
+  <div class="art"></div>
+  <header><span class="logo">RUSHFORM</span><div class="links"><button class="link">Phone controller</button><button class="link">Sound on</button><button class="link">Credits</button></div></header>
+  <div class="menu-body">
+    <div class="panel hero">
+      <span class="kicker" id="hero-kicker">Quick race</span>
+      <h1 id="hero-title">Brianza Park</h1>
+      <p id="hero-text">5 laps · 9 rivals · Medium</p>
+      <button class="go" id="hero-go">Race ⏎</button>
+    </div>
+    <div class="tiles">
+      <button class="panel tile"><b>Grand Prix</b><span>Qualify, then race</span></button>
+      <button class="panel tile"><b>Championship</b><span>A season of 4–18 rounds</span></button>
+      <button class="panel tile"><b>Career</b><span>Academy to champion</span></button>
+      <button class="panel tile"><b>Practice</b><span>Learn a circuit</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="circuit" hidden>
+  <header><button class="back">← Back</button><span class="logo">RUSHFORM</span></header>
+  <div class="title"><span class="kicker">Grand Prix</span><h2>Select circuit</h2></div>
+  <div class="stage">
+    <div class="info">
+      <span class="kicker" id="country"></span>
+      <h3 id="name"></h3>
+      <p id="summary"></p>
+      <div class="facts"><div><b id="km"></b><span>km</span></div><div><b id="turns"></b><span>corners</span></div><div><b id="diff"></b><span>difficulty</span></div></div>
+    </div>
+    <div class="map" id="map"></div>
+  </div>
+  <div class="strip"><button class="arrow" aria-label="Previous circuits">‹</button><div class="cards" id="cards"></div><button class="arrow" aria-label="More circuits">›</button></div>
+  <footer>
+    <button class="panel setup"><b>⚙ Race settings</b><span>5 laps · 9 rivals · Medium · Qualifying · Standard penalties</span></button>
+    <button class="go">Start Grand Prix ⏎</button>
+  </footer>
+</div>
+
+<div id="drawer" hidden>
+  <div class="shade"></div>
+  <div class="drawer">
+    <h2>Race settings</h2>
+    <div class="panel row"><label>Race distance</label><div class="seg"><i>3 laps</i><i class="on">5 laps</i><i>10 laps</i><i>20 laps</i></div></div>
+    <div class="panel row"><label>Opponents</label><div class="seg"><i>3</i><i>5</i><i class="on">9</i><i>19</i></div></div>
+    <div class="panel row"><label>AI difficulty</label><div class="seg"><i>Easy</i><i class="on">Medium</i><i>Hard</i><i>Expert</i></div></div>
+    <div class="panel row"><label>Starting grid</label><div class="seg"><i class="on">Qualifying</i><i>Back</i><i>Random</i><i>Pole</i></div></div>
+    <div class="panel row"><label>Penalties</label><div class="seg"><i>Off</i><i class="on">Standard</i><i>Strict</i></div></div>
+    <button class="go">Done</button>
+  </div>
+</div>
+
+<script type="module">
+  import { TRACK_META, trackMapSvg, trackLengthKm } from '/src/ui/trackMeta.ts';
+  import { RACE_TRACKS, trackName } from '/src/sim/factory.ts';
+  const short = (id) => trackName(id).replace(/\s+(Grand Prix |International )?Circuit$/i, '');
+  const screen = new URLSearchParams(location.search).get('screen') || 'menu';
+  const $ = (id) => document.getElementById(id);
+  if (screen === 'menu' || screen === 'continue') {
+    $('menu').hidden = false;
+    if (screen === 'continue') {
+      $('hero-kicker').textContent = 'Career · season 1, round 3';
+      $('hero-title').textContent = short(RACE_TRACKS[2]);
+      $('hero-text').textContent = 'Qualifying is next';
+      $('hero-go').textContent = 'Continue ⏎';
+    }
+  } else {
+    $('circuit').hidden = false;
+    $('drawer').hidden = screen !== 'settings';
+    const id = RACE_TRACKS[0], m = TRACK_META[id];
+    $('country').textContent = m.country; $('name').textContent = short(id); $('summary').textContent = m.summary;
+    $('km').textContent = trackLengthKm(id); $('turns').textContent = m.turns; $('diff').textContent = m.difficulty;
+    $('map').innerHTML = trackMapSvg(id);
+    $('cards').innerHTML = RACE_TRACKS.slice(0, 6).map((t, i) => `<button class="panel card ${i ? '' : 'on'}"><div class="thumb">${trackMapSvg(t)}</div><b>${short(t)}</b><span>${TRACK_META[t].difficulty}</span></button>`).join('');
+  }
+</script>
+</body>
+</html>

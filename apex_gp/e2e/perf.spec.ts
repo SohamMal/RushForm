@@ -77,7 +77,7 @@ test('M2 performance profile', async ({ page }) => {
       await page.evaluate((n) => {
         const a = (window as unknown as { __apex: Apex }).__apex;
         a.startWeekend({ laps: 3, opponents: n, difficulty: 'medium', grid: 'pole', penalties: 'standard' });
-        // Parco Reale asks for the opening slick first; choose the usual Soft to Hard.
+        // Brianza Park asks for the opening slick first; choose the usual Soft to Hard.
         [...document.querySelectorAll('button')].find((b) => /Soft → Hard/.test(b.textContent ?? ''))?.click();
         a.setAutopilot(true); a.setPaused(false);
       }, opponents);

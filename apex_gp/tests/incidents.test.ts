@@ -23,7 +23,7 @@ function incidentRace(cars: number, laps: number, seed: number, incidents: 'off'
   return { race, flags, events };
 }
 
-describe('race incidents (Parco Reale)', () => {
+describe('race incidents (Brianza Park)', () => {
   it('a race with incidents off stays green', () => {
     const r = incidentRace(10, 3, 11, 'off');
     expect(r.race.incidents.incidents.length).toBe(0);

@@ -25,7 +25,7 @@ function tex(c: HTMLCanvasElement, aniso: number, srgb = true, repeat = true): T
 const FONT = 'Arial Black, Arial, sans-serif';
 
 /** The circuit's own name on the boards and banners; set before the track is built. */
-export let venueName = 'Parco Reale';
+export let venueName = 'Brianza Park';
 export function setVenueName(circuit: string): void {
   venueName = circuit.replace(/ (Grand Prix |Test )?(Circuit|International)$/, '');
 }

@@ -42,15 +42,17 @@ export function sanitizeWeekend(raw: unknown): WeekendSettings {
 }
 
 /** Entry order that spreads a small field across teams: teammate first, then one per team, then the rest. */
-const ENTRY_ORDER = ['VAN', 'ILV', 'KAD', 'OKA', 'DUR', 'HAL', 'FEL', 'VAR', 'QUI', 'ARR', 'RES', 'SOR', 'BRA', 'CAS', 'LUN', 'MAR', 'NOV', 'WAL', 'TSA'];
+const ENTRY_ORDER: readonly Driver[] = [
+  ...AI_DRIVERS.filter((d, i) => AI_DRIVERS.findIndex((o) => o.team === d.team) === i),
+  ...AI_DRIVERS.filter((d, i) => AI_DRIVERS.findIndex((o) => o.team === d.team) !== i),
+];
 
 export function entrants(opponents: number): Driver[] {
-  const byCode = new Map(AI_DRIVERS.map((d) => [d.code, d]));
-  return ENTRY_ORDER.slice(0, Math.min(opponents, ENTRY_ORDER.length)).map((c) => byCode.get(c) as Driver);
+  return ENTRY_ORDER.slice(0, Math.min(opponents, ENTRY_ORDER.length));
 }
 
 /**
- * Solo flying-lap times of this AI on each circuit against its pace setting (first: Parco Reale, Monza layout),
+ * Solo flying-lap times of this AI on each circuit against its pace setting (first: Brianza Park, Monza layout),
  * measured with tools/ai-lap.ts (2026-12-05, 500 Hz, AI assists ABS/TC Medium; second timed lap).
  * Used for AI qualifying times. tests/ai.test.ts re-measures two points to keep this honest.
  */

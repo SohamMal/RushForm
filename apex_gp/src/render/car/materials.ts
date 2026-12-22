@@ -82,7 +82,7 @@ export function bodyLivery(aniso: number, lv: Livery = DEFAULT_LIVERY, res = 409
   for (const left of [false, true]) {
     const v = left ? 0.75 : 0.25;
     sideText(p, num, -0.75, left ? 0.665 : 0.335, 88, WHITE, left);
-    sideText(p, lv.team.name.split(' ')[0], 1.55, v + (left ? -0.06 : 0.06), 70, WHITE, left);
+    sideText(p, lv.team.name, 1.55, v + (left ? -0.06 : 0.06), 70, WHITE, left);
   }
   // Number on top of the nose, reading from the front.
   ctx.save();

@@ -25,7 +25,7 @@ describe('AI driver (same physics as the player)', () => {
     for (const c of race.cars) expect(c.sim.vehicle.p).toBe(p);
   });
 
-  it.each([0.85, 1.0])('laps Parco Reale cleanly at pace %s and matches the qualifying table', (pace) => {
+  it.each([0.85, 1.0])('laps Brianza Park cleanly at pace %s and matches the qualifying table', (pace) => {
     const sim = solo(pace);
     const laps = sim.timing.completedLaps;
     expect(laps.length).toBe(2);

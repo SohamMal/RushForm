@@ -24,7 +24,7 @@ function follow(sim: Simulation, speed: number, cmd = createCommand()) {
 }
 
 describe('pit lane geometry', () => {
-  it('Parco Reale has a pit lane with a wall between the track and the fast lane', () => {
+  it('Brianza Park has a pit lane with a wall between the track and the fast lane', () => {
     const pit = pitOf(sim0());
     expect(pit.wallS0).toBeLessThan(pit.def.firstBoxS);
     expect(pit.boxS(pit.def.boxCount - 1)).toBeLessThan(pit.wallS1);

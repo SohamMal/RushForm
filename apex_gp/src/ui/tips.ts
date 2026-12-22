@@ -4,7 +4,7 @@
  * one tip at a time, at most one every 45 s, each tip at most twice ever, never again once the
  * player has used the feature. Counts live in the browser, like the other settings.
  */
-export type TipId = 'camera' | 'rear' | 'assists' | 'line';
+export type TipId = 'camera' | 'rear' | 'assists' | 'line' | 'corner';
 
 export interface Tip {
   /** Key shown on the key cap (keyboard players only). */

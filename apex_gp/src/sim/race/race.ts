@@ -562,7 +562,7 @@ export class Race {
    * the time its pace needs for the distance it has left (no further stops or incidents).
    */
   estimateResult(): void {
-    if (this.phase === 'complete' || !this.player.retired) return;
+    if (this.phase === 'complete' || !(this.player.retired || this.player.finished)) return;
     const raceTime = this.raceTime, full = this.length * this.config.laps;
     for (const c of this.cars) {
       if (c.finished || c.retired) continue;

@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Renders the loading-screen sprites from the game's own car model. Open through the dev server;
+     window.render() returns { name: webp data URL }. All layers share one camera, so they stack. -->
+<meta charset="utf-8">
+<body style="margin:0;background:#333">
+<script type="module">
+  import * as THREE from 'three';
+  import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+  import { buildAgp26 } from '../src/render/car/agp26Model.ts';
+  import { createCarMaterials } from '../src/render/car/materials.ts';
+  import { TEAMS } from '../src/sim/race/roster.ts';
+  import { defaultCarParams } from '../src/sim/factory.ts';
+
+  const W = 1800, H = 700;
+  // With a team index: just that team's whole car, small, for the career cards.
+  window.render = async (teamIndex) => {
+    await document.fonts.ready;
+    const p = defaultCarParams();
+    const team = teamIndex === undefined ? { ...TEAMS[0], name: 'RUSHFORM', base: '#1a2bd8', dark: '#0d1668', accent: '#d4ed00', stripe: '#ff5a1f' } : TEAMS[teamIndex];
+    const mats = createCarMaterials(8, { team, number: teamIndex === undefined ? 26 : 10 + teamIndex });
+    const car = buildAgp26(p, mats);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setSize(teamIndex === undefined ? W : 720, teamIndex === undefined ? H : 280, false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.82;
+    renderer.domElement.style.width = '100%';
+    document.body.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.02).texture;
+    scene.environmentIntensity = 0.55;
+    const light = (colour, strength, x, y, z) => { const l = new THREE.DirectionalLight(colour, strength); l.position.set(x, y, z); scene.add(l); };
+    light('#ffffff', 2.2, 3, 6, 5);
+    light('#5a6cff', 3.5, -6, 2, -3);   // blue rim from behind
+    light('#d4ed00', 1.6, 6, 1, -4);    // lime rim on the nose
+
+    const group = (name) => { const g = new THREE.Group(); g.userData.name = name; scene.add(g); return g; };
+    const bodyParts = [
+      ['floor', /^(floor|plank|diffuser)/], ['suspension', /^suspension/], ['rearwing', /^(rw_|drs_|beam_wing|exhaust|rain_light)/],
+      ['frontwing', /^fw_/], ['engine', /^(airbox|t_cam)/], ['sidepods', /^sidepod/], ['halo', /^(halo|mirror)/],
+      ['driver', /^(helmet|visor|driver_)/], ['chassis', /./],
+    ];
+    const groups = new Map(bodyParts.map(([n]) => [n, group(n)]));
+    car.body.updateMatrixWorld(true);
+    for (const mesh of [...car.body.children]) groups.get(bodyParts.find(([, re]) => re.test(mesh.name))[0]).add(mesh);
+    const a = p.wheelbase * (1 - p.weightFront), b = p.wheelbase * p.weightFront;
+    // Same corner order as buildAgp26: front left, front right, rear left, rear right (+Z is the right side).
+    [['wheel-front-far', a, -p.trackFront / 2, p.tyreFront.radius], ['wheel-front', a, p.trackFront / 2, p.tyreFront.radius],
+      ['wheel-rear-far', -b, -p.trackRear / 2, p.tyreRear.radius], ['wheel-rear', -b, p.trackRear / 2, p.tyreRear.radius]]
+      .forEach(([name, x, z, r], i) => {
+        const g = group(name);
+        for (const half of [car.wheels[i].spin, car.wheels[i].fixed]) { half.position.set(x, r, z); g.add(half); }
+      });
+
+    // A long lens from the right side, turned a little towards the nose, so the car faces right.
+    const camera = new THREE.PerspectiveCamera(10, W / H, 0.1, 100);
+    const yaw = THREE.MathUtils.degToRad(24), pitch = THREE.MathUtils.degToRad(9), dist = 16.5;
+    const look = new THREE.Vector3((a - b) / 2 + 0.1, 0.42, 0);
+    camera.position.set(look.x + dist * Math.sin(yaw) * Math.cos(pitch), look.y + dist * Math.sin(pitch), look.z + dist * Math.cos(yaw) * Math.cos(pitch));
+    camera.lookAt(look);
+
+    const out = {};
+    const all = scene.children.filter((o) => o.isGroup);
+    const snap = (name, show) => {
+      for (const g of all) g.visible = show === null || g === show;
+      renderer.render(scene, camera);
+      out[name] = renderer.domElement.toDataURL('image/webp', 0.9);
+    };
+    // Textures are canvases: one throwaway frame uploads them.
+    renderer.render(scene, camera);
+    if (teamIndex !== undefined) {
+      renderer.render(scene, camera);
+      const url = renderer.domElement.toDataURL('image/webp', 0.86);
+      renderer.dispose(); renderer.domElement.remove();
+      return url;
+    }
+    for (const g of all) snap(g.userData.name, g);
+    snap('whole', null);
+    // The car without its wheels, for the pit stop.
+    for (const g of all) g.visible = !g.userData.name.startsWith('wheel');
+    renderer.render(scene, camera);
+    out.body = renderer.domElement.toDataURL('image/webp', 0.9);
+    // Where each part's middle lands on screen, in percent: the animation turns it about that point.
+    const origins = {};
+    for (const g of all) {
+      g.visible = true;
+      const c = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()).project(camera);
+      origins[g.userData.name] = [+((c.x + 1) * 50).toFixed(1), +((1 - c.y) * 50).toFixed(1)];
+    }
+    return { out, origins };
+  };
+</script>
+</body>
