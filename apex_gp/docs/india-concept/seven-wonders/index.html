@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RUSHFORM: Seven Wonders Grand Prix, proposal</title>
+<style>
+  :root { --bg: #0d1014; --panel: #161b21; --line: #262e37; --text: #e9edf1; --dim: #9aa6b2; --lime: #c8f53a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 34px; margin: 0 0 6px; } h1 span { color: var(--lime); }
+  h2 { font-size: 24px; margin: 44px 0 10px; border-left: 4px solid var(--lime); padding-left: 12px; }
+  .dim { color: var(--dim); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; }
+  .map { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .map svg { width: 100%; display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure svg, figure img { width: 100%; display: block; }
+  figcaption { padding: 10px 14px; font-size: 14px; color: var(--dim); }
+  figcaption b { color: var(--text); }
+  .n { display: inline-block; width: 24px; height: 24px; border-radius: 50%; background: var(--lime); color: #111; text-align: center; font-weight: 700; font-size: 14px; line-height: 24px; margin-right: 6px; }
+  ol li, ul li { margin: 5px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>One lap, <span>all Seven Wonders</span></h1>
+  <p class="dim">Proposal, 2026-12-21. Nothing is built yet. The sketches below show the idea; the real thing would be made in the game like Mumbai and Jaipur.</p>
+
+  <div class="card"><b>The idea:</b> a single 7 to 8 km fantasy circuit, the "Seven Wonders Grand Prix". Each Wonder gets its own stretch of road, and you drive <b>through</b> each one, not past it. You go <b>under the Taj Mahal</b> in a marble tunnel, <b>inside the Colosseum</b> round the arena floor, <b>along the top of the Great Wall</b>, through Petra's canyon, round the pyramid at Chichén Itzá, past Machu Picchu's terraces, and down to Rio's beach under Christ the Redeemer. It is one evening, with the sun going down, so every Wonder glows warm.</div>
+
+  <h2>Built: first drivable version (2026-12-21)</h2>
+  <p class="dim">Game pictures, not sketches. Drive it: <code>http://localhost:5201/?mode=practice&amp;track=wonders</code></p>
+  <div class="grid"><figure><img src="w_tunnelin.jpg" alt=""><figcaption><b>Into the tunnel under the Taj.</b> The Taj stands on a red sandstone terrace above the road.</figcaption></figure><figure><img src="w_tunnel.jpg" alt=""><figcaption><b>Inside:</b> white marble arches, lamps, lights across the ceiling.</figcaption></figure><figure><img src="w_tajout.jpg" alt=""><figcaption><b>Out the far side</b>, the Taj above the portal.</figcaption></figure><figure><img src="w_start.jpg" alt=""><figcaption><b>The grid on the Rio beach front</b>, the Taj on the horizon.</figcaption></figure><figure><img src="w_beach.jpg" alt=""><figcaption><b>Copacabana:</b> wave paving, sand, umbrellas, the sea.</figcaption></figure><figure><img src="w_christnear.jpg" alt=""><figcaption><b>Christ the Redeemer</b> on his hill, seen on the road down to the beach.</figcaption></figure><figure><img src="w_col.jpg" alt=""><figcaption><b>Inside the Colosseum:</b> the S-bend on the arena floor.</figcaption></figure><figure><img src="w_colhigh.jpg" alt=""><figcaption><b>The Colosseum from above</b>, the road passing through.</figcaption></figure><figure><img src="w_wall.jpg" alt=""><figcaption><b>On the Great Wall:</b> parapets, a watchtower ahead.</figcaption></figure><figure><img src="w_wallhigh.jpg" alt=""><figcaption><b>The Wall from above</b>, carrying on over the hills.</figcaption></figure><figure><img src="w_canyon.jpg" alt=""><figcaption><b>Petra's canyon.</b></figcaption></figure><figure><img src="w_treasury.jpg" alt=""><figcaption><b>The Treasury</b> at the canyon mouth.</figcaption></figure><figure><img src="w_pyrnear.jpg" alt=""><figcaption><b>Chichén Itzá</b> from its plaza.</figcaption></figure><figure><img src="w_machu.jpg" alt=""><figcaption><b>Machu Picchu:</b> terraces and the peak.</figcaption></figure></div>
+
+  <h2>The lap from above</h2>
+  <div class="map">
+  <svg viewBox="0 0 1100 640" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, sans-serif">
+    <defs>
+      <linearGradient id="sea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2d6f9e"/><stop offset="1" stop-color="#1c4a6e"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#ffd28a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd28a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1100" height="640" fill="#3a4a30"/>
+    <!-- zones -->
+    <path d="M0 470 Q300 430 560 520 L560 640 L0 640Z" fill="url(#sea)"/>
+    <path d="M0 470 Q300 430 560 520" stroke="#e9d9a8" stroke-width="10" fill="none"/>
+    <circle cx="150" cy="330" r="90" fill="#4a5d38"/><circle cx="150" cy="330" r="40" fill="#5c7040"/>
+    <rect x="120" y="60" width="230" height="170" rx="40" fill="#2f5a2c"/>
+    <rect x="420" y="40" width="200" height="140" rx="30" fill="#b9855a"/>
+    <rect x="690" y="40" width="380" height="150" rx="30" fill="#6b6a52"/>
+    <rect x="840" y="250" width="240" height="190" rx="30" fill="#8c7b62"/>
+    <rect x="600" y="430" width="470" height="190" rx="30" fill="#6f7f58"/>
+    <path d="M600 470 Q830 505 1070 470" stroke="#3b6f9a" stroke-width="22" fill="none" opacity=".85"/>
+    <!-- road -->
+    <path id="lap" d="M120 505 Q330 470 520 540 Q600 570 640 520 L700 440 Q760 380 830 420 L1000 520 Q1060 560 1060 480 L1060 320 Q1060 250 1000 240 L900 230 Q860 225 860 190 L880 110 Q890 70 850 70 L720 75 Q680 78 670 110 L620 180 Q600 210 560 200 L480 120 Q450 90 410 110 L330 150 Q290 170 250 150 L200 120 Q150 95 130 140 L90 300 Q70 360 80 430 Q90 500 120 505Z" fill="none" stroke="#1d1f22" stroke-width="16" stroke-linejoin="round"/>
+    <use href="#lap" stroke="#e9edf1" stroke-width="2" stroke-dasharray="10 12" fill="none"/>
+    <!-- landmarks -->
+    <g>
+      <circle cx="150" cy="330" r="60" fill="url(#glow)"/>
+      <path d="M150 300 v60 M128 315 h44" stroke="#f2efe6" stroke-width="7" stroke-linecap="round"/>
+      <path d="M200 160 l25 -40 l25 40 l-12 0 l0 0 z" fill="#3f6b33"/>
+      <path d="M160 200 h150 M170 185 h130 M180 170 h110" stroke="#9a8f74" stroke-width="5"/>
+      <path d="M470 150 h100 l-10 -22 h-80z" fill="#d39a68"/><rect x="495" y="95" width="50" height="33" fill="#c98b5a"/>
+      <g stroke="#cfc3a0" stroke-width="5"><path d="M700 130 L760 105 L830 125 L900 100 L980 120 L1050 95"/></g>
+      <g fill="#cfc3a0"><rect x="752" y="94" width="16" height="16"/><rect x="892" y="89" width="16" height="16"/><rect x="1042" y="84" width="16" height="16"/></g>
+      <ellipse cx="960" cy="330" rx="70" ry="50" fill="none" stroke="#d6b57e" stroke-width="12"/><ellipse cx="960" cy="330" rx="48" ry="30" fill="#c2a06a"/>
+      <rect x="770" y="470" width="80" height="60" fill="#f4f0e8"/><circle cx="810" cy="465" r="22" fill="#f4f0e8"/><g fill="#f4f0e8"><rect x="760" y="440" width="6" height="90"/><rect x="854" y="440" width="6" height="90"/></g>
+      
+    </g>
+    <!-- Chichen Itza placed between Machu Picchu and Petra -->
+    <path d="M300 225 h80 l-12 -16 h-56z M312 209 h56 l-10 -14 h-36z M322 195 h36 l-8 -12 h-20z" fill="#b8a986"/>
+    <!-- labels -->
+    <g font-size="17" font-weight="700" fill="#fff">
+      <g><circle cx="180" cy="520" r="14" fill="#c8f53a"/><text x="180" y="526" text-anchor="middle" fill="#111">1</text><text x="200" y="560">Rio beach: start, Christ above</text></g>
+      <text x="100" y="420" font-size="14" fill="#e6efe0">Christ the Redeemer on Corcovado hill</text>
+      <g><circle cx="200" cy="120" r="14" fill="#c8f53a"/><text x="200" y="126" text-anchor="middle" fill="#111">2</text><text x="130" y="85">Machu Picchu terraces</text></g>
+      <g><circle cx="330" cy="150" r="14" fill="#c8f53a" /><text x="330" y="156" text-anchor="middle" fill="#111">3</text><text x="290" y="250">Chichén Itzá</text></g>
+      <g><circle cx="480" cy="120" r="14" fill="#c8f53a"/><text x="480" y="126" text-anchor="middle" fill="#111">4</text><text x="435" y="205">Petra canyon</text></g>
+      <g><circle cx="720" cy="75" r="14" fill="#c8f53a"/><text x="720" y="81" text-anchor="middle" fill="#111">5</text><text x="760" y="170">On top of the Great Wall</text></g>
+      <g><circle cx="1060" cy="330" r="14" fill="#c8f53a"/><text x="1060" y="336" text-anchor="middle" fill="#111">6</text><text x="880" y="415">Inside the Colosseum</text></g>
+      <g><circle cx="830" cy="420" r="14" fill="#c8f53a"/><text x="830" y="426" text-anchor="middle" fill="#111">7</text><text x="700" y="610">Under the Taj Mahal, by the river</text></g>
+    </g>
+    <text x="20" y="30" font-size="15" fill="#e6efe0">Clockwise. Grey band = road. Sketch, not to scale.</text>
+  </svg>
+  </div>
+
+  <h2>What you see from the cockpit</h2>
+  <p class="dim">Rough sketches of the idea at each Wonder, not game pictures.</p>
+  <div class="grid" id="scenes"></div>
+
+  <h2>How it works in the game</h2>
+  <ul>
+    <li><b>The road stays flat</b> (the game's cars drive on flat ground). On the Great Wall, the ground beside the wall drops away and the wall's top is level with the road, so it <i>looks and feels</i> like driving along the top, with drops on both sides behind barriers.</li>
+    <li><b>Under the Taj:</b> the garden and marble plinth are built over the road, and you drive through a lit marble tunnel about 300 m long. You come out on the river terrace with the Taj right above you, then drive along the river with it in your mirrors.</li>
+    <li><b>Inside the Colosseum:</b> in through one arch, round the arena floor between the stands, out through the arch on the far side. Slow and twisty, very loud.</li>
+    <li><b>Petra:</b> a narrow, winding rock canyon (the slowest part of the lap) that suddenly opens on the carved Treasury front.</li>
+    <li><b>Machu Picchu and Chichén Itzá:</b> green terraces stepping up beside the road with the peak behind, then a jungle road round the stepped pyramid.</li>
+    <li><b>Rio:</b> start and pits on the beach front, with Christ the Redeemer lit on his hill, high above the grid.</li>
+    <li>I reuse the Taj Mahal and fort already built, plus the hills, walls and domes from Jaipur, so the build is faster than starting fresh.</li>
+    <li>It must still run on your laptop: each Wonder sits in its own area, and the far ones are drawn simply.</li>
+  </ul>
+
+  <h2>Also fixed today: Jaipur pits</h2>
+  <div class="grid">
+    <figure><img src="jaipur_pits_after.jpg" alt=""><figcaption><b>Before:</b> the pit entry and the pit building began inside the fast corner before the start straight, and the garages stood on empty grey ground. <b>Now:</b> that corner is 150 m further back, so the whole pit lane is on the straight, and a row of havelis stands behind the garages.</figcaption></figure>
+    <figure><img src="jaipur_pits_lane.jpg" alt=""><figcaption><b>The pit lane</b> from the driver's seat.</figcaption></figure>
+  </div>
+
+  <h2>Questions for you</h2>
+  <ol>
+    <li>Is this the lap you want: the seven Wonders in this order, Rio for the start?</li>
+    <li>Should the Seven Wonders lap <b>replace</b> the separate Taj Mahal circuit? (I'd reuse its Taj and fort.)</li>
+    <li>One sunset for the whole lap, or night with every Wonder lit up?</li>
+  </ol>
+</main>
+<script>
+// Quick cockpit sketches: a road going away and the Wonder drawn over it.
+const W = 640, H = 360;
+const sky = (a, b) => `<defs><linearGradient id="g${a.slice(1)}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g${a.slice(1)})"/>`;
+const road = (ground = '#5d6b44', hz = 230) => `<rect y="${hz}" width="${W}" height="${H - hz}" fill="${ground}"/><path d="M${W / 2 - 8} ${hz} L${W / 2 + 8} ${hz} L${W - 60} ${H} L60 ${H}Z" fill="#33363b"/><path d="M${W / 2} ${hz + 6} L${W / 2} ${H}" stroke="#ddd" stroke-width="3" stroke-dasharray="14 16"/><path d="M${W / 2 - 8} ${hz} L60 ${H} M${W / 2 + 8} ${hz} L${W - 60} ${H}" stroke="#eee" stroke-width="4"/><path d="M${W / 2 - 30} ${H - 40} h60 l10 40 h-80z" fill="#101214"/><rect x="${W / 2 - 50}" y="${H - 22}" width="100" height="22" fill="#c8f53a"/>`;
+const scenes = [
+  ['Rio beach, the start', 'The grid on the beach front. Christ the Redeemer lit up on his mountain, sea on the left, palms.', () => sky('#f0a46a', '#ffd9a0') + '<path d="M380 230 L470 70 L560 230Z" fill="#3c5a3a"/><path d="M470 70 v-38 M452 48 h36" stroke="#f6f2e8" stroke-width="6" stroke-linecap="round"/><rect y="200" width="250" height="40" fill="#2d6f9e"/>' + road('#d8c48e')],
+  ['Machu Picchu', 'Green stone terraces stepping up beside the road, the sharp peak behind, cloud on its top.', () => sky('#b9c6cf', '#e8d9c0') + '<path d="M330 230 L420 40 L500 230Z" fill="#36583a"/><ellipse cx="430" cy="60" rx="60" ry="14" fill="#fff" opacity=".7"/>' + [0, 1, 2, 3, 4].map((i) => `<rect x="${450 + i * 10}" y="${190 - i * 22}" width="${190 - i * 10}" height="22" fill="${i % 2 ? '#6c8a4e' : '#7b9a58'}" stroke="#8e8670" stroke-width="3"/>`).join('') + road()],
+  ['Chichén Itzá', 'A jungle road round the stepped pyramid with its temple on top.', () => sky('#9ec4e0', '#f2dcae') + '<path d="M200 230 L250 120 L390 120 L440 230Z" fill="#b8a986"/>' + [0, 1, 2, 3, 4, 5].map((i) => `<path d="M${205 + i * 8} ${218 - i * 18} H${435 - i * 8}" stroke="#9a8c6c" stroke-width="3"/>`).join('') + '<rect x="290" y="95" width="60" height="25" fill="#a8997a"/><path d="M305 230 L320 120 L335 230Z" fill="#a39373"/><rect y="190" width="160" height="40" fill="#2f5a2c"/><rect x="480" y="185" width="160" height="45" fill="#2f5a2c"/>' + road('#47683b')],
+  ['Petra canyon', 'A narrow winding gap in red rock. It opens suddenly on the carved Treasury.', () => sky('#e7b07a', '#f6d4a6') + '<path d="M0 0 H250 L270 230 L0 360Z" fill="#a4553a"/><path d="M640 0 H390 L370 230 L640 360Z" fill="#9a4c33"/><rect x="270" y="110" width="100" height="120" fill="#c98a5f"/><g fill="#b4744c"><rect x="280" y="150" width="8" height="80"/><rect x="304" y="150" width="8" height="80"/><rect x="328" y="150" width="8" height="80"/><rect x="352" y="150" width="8" height="80"/></g><path d="M270 150 h100 l-50 -22z" fill="#b4744c"/>' + road('#b77a52')],
+  ['On top of the Great Wall', 'The road runs along the wall top. Battlements, watchtowers ahead, valleys dropping away on both sides.', () => sky('#c4cfd8', '#eadfcf') + '<path d="M0 230 Q160 150 320 200 T640 170 V360 H0Z" fill="#6f7b5c"/><path d="M0 250 Q120 200 250 230 L320 230" stroke="#cfc3a0" stroke-width="10" fill="none"/><rect x="300" y="150" width="40" height="80" fill="#bfb390"/><rect x="295" y="145" width="50" height="10" fill="#a9a07c"/>' + road('#6f7b5c') + '<g fill="#bfb390">' + [0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${10 + i * 14}" y="${300 - i * 10}" width="10" height="${30 - i * 3}"/><rect x="${620 - i * 14}" y="${300 - i * 10}" width="10" height="${30 - i * 3}"/>`).join('') + '</g>'],
+  ['Inside the Colosseum', 'Through an arch and round the arena floor, with tiers of arches all around you.', () => sky('#e9a56d', '#ffd8a8') + '<path d="M0 60 Q320 10 640 60 V230 H0Z" fill="#c9a874"/>' + [0, 1, 2].map((r) => Array.from({ length: 16 }, (_, i) => `<path d="M${10 + i * 40} ${200 - r * 50} v-26 a10 10 0 0 1 20 0 v26z" fill="#6e5136"/>`).join('')).join('') + road('#c7a46e')],
+  ['Under the Taj Mahal', 'A lit white-marble tunnel under the garden, then out on the river terrace with the Taj right above.', () => sky('#ef9f74', '#ffd7a6') + '<rect y="0" width="640" height="360" fill="#f1ebe0"/><path d="M80 360 V170 Q320 20 560 170 V360Z" fill="#30333a"/><path d="M200 230 Q320 150 440 230" fill="#ffd6a0"/><g fill="#d4a96a">' + [0, 1, 2, 3, 4].map((i) => `<circle cx="${130 + i * 95}" cy="${115 - (i === 2 ? 30 : Math.abs(i - 2) * -8 + 10)}" r="5"/>`).join('') + '</g><path d="M250 225 q70 -70 140 0z" fill="#fff"/><path d="M300 190 v-14" stroke="#fff" stroke-width="3"/>' + road('#30333a', 230)],
+];
+document.getElementById('scenes').innerHTML = scenes.map(([t, c, f], i) => `<figure><svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${f()}</svg><figcaption><span class="n">${i + 1}</span><b>${t}.</b> ${c}</figcaption></figure>`).join('');
+</script>
+</body>
+</html>

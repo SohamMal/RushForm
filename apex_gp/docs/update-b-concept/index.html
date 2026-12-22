@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RUSHFORM Update B concept: show players what the game can do</title>
+<style>
+  :root { --lime:#d7ff3f; --line:rgba(255,255,255,.14); --text:#eef3f6; --muted:#98a7b4; }
+  body { margin:0; padding:28px; background:#05080b; color:var(--text); font-family:system-ui,'Segoe UI',Roboto,Arial,sans-serif; }
+  h1 { font:italic 900 28px 'Segoe UI',system-ui; letter-spacing:1px; margin:0 0 4px; }
+  h1 span { color:var(--lime); }
+  .lede { color:var(--muted); margin:0 0 12px; max-width:900px; line-height:1.5; }
+  .rules { max-width:900px; margin:0 0 30px; padding:12px 16px; border:1px solid var(--line); border-left:3px solid var(--lime); font-size:13.5px; line-height:1.55; color:#cfd8de; }
+  .rules b { color:var(--text); }
+  .concept { display:flex; gap:28px; align-items:flex-start; margin-bottom:40px; flex-wrap:wrap; }
+  .frame { position:relative; width:800px; height:450px; flex:none; overflow:hidden; border:1px solid #222; border-radius:6px; background:#0b1117 center/cover no-repeat; }
+  .notes { width:340px; line-height:1.5; font-size:14px; }
+  .notes h2 { font:italic 800 18px system-ui; color:var(--lime); letter-spacing:1px; margin:0 0 8px; }
+  .notes .tag { display:inline-block; font:700 11px system-ui; letter-spacing:1px; padding:3px 7px; border:1px solid var(--lime); color:var(--lime); border-radius:3px; margin-bottom:10px; }
+  .notes ul { padding-left:18px; margin:8px 0; } .notes li { margin-bottom:6px; }
+  .notes .when { color:#ffcf5a; }
+  /* The new in-game tip: left side, middle height, clear of speedo, map, timing and flashes. */
+  .tip { position:absolute; right:18px; top:42%; display:flex; align-items:center; gap:10px; max-width:330px; padding:9px 12px 9px 9px; background:rgba(7,12,18,.92); border:1px solid var(--line); border-left:3px solid var(--lime); border-radius:4px; font-size:13px; line-height:1.35; }
+  .tip small { display:block; color:var(--muted); font-size:11.5px; }
+  .key { flex:none; min-width:30px; height:30px; display:grid; place-items:center; padding:0 6px; box-sizing:border-box; font:800 14px Consolas,monospace; color:#0b1117; background:var(--lime); border-radius:4px; box-shadow:0 3px 0 #7c9622; }
+  .key.long { font-size:11px; }
+  .tip .act { margin-left:4px; padding:5px 9px; font:700 11px system-ui; color:#0b1117; background:var(--lime); border-radius:3px; white-space:nowrap; }
+  .tip .x { color:var(--muted); font-size:11px; margin-left:2px; }
+  .badge { position:absolute; top:58px; left:50%; transform:translateX(-50%); padding:6px 14px; background:rgba(5,10,15,.85); border:1px solid rgba(215,255,63,.5); color:var(--lime); font:italic 800 15px system-ui; letter-spacing:2px; white-space:nowrap; }
+  .badge small { color:var(--muted); font:600 11px system-ui; letter-spacing:.5px; margin-left:8px; font-style:normal; }
+  .ring { position:absolute; border:2px dashed #ffcf5a; border-radius:6px; }
+  .callout { position:absolute; font:700 11px system-ui; color:#ffcf5a; background:rgba(0,0,0,.75); padding:3px 7px; border-radius:3px; }
+  /* Pause menu redraw */
+  .pause { position:absolute; inset:0 auto 0 0; width:520px; background:linear-gradient(90deg,#05080b 0%,#05080b 88%,rgba(5,8,11,.85)); padding:34px 24px 0; box-sizing:border-box; }
+  .pause h3 { font:italic 900 26px 'Segoe UI'; margin:0 0 6px; padding-bottom:6px; border-bottom:2px solid var(--lime); width:240px; }
+  .pause .cols { display:flex; gap:22px; }
+  .pause .btns i { display:block; width:190px; padding:7px 10px; margin-bottom:6px; font:italic 800 11px system-ui; letter-spacing:1px; border:1px solid var(--line); background:rgba(255,255,255,.04); }
+  .pause .btns i.on { background:var(--lime); color:#0b1117; border-color:var(--lime); }
+  .pause .drv { flex:1; padding-top:2px; }
+  .pause .drv h4 { margin:0 0 8px; font:800 10px system-ui; letter-spacing:2px; color:var(--lime); }
+  .pause .row { margin-bottom:11px; }
+  .pause .row span { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .pause .row span em { font-style:normal; color:#6f7d88; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:3px; overflow:hidden; }
+  .seg b { padding:5px 8px; font:700 10.5px system-ui; border-left:1px solid var(--line); background:rgba(255,255,255,.04); }
+  .seg b:first-child { border-left:0; }
+  .seg b.on { background:var(--lime); color:#0b1117; }
+  .pause .all { font-size:11px; color:var(--muted); margin-top:4px; }
+  .pause .all u { color:var(--text); text-decoration:none; border-bottom:1px solid var(--muted); }
+  .new { margin-left:6px; font:800 9px system-ui; letter-spacing:0; background:#ffcf5a; color:#0b1117; padding:2px 6px; border-radius:2px; }
+  .missing { display:grid; place-items:center; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<h1>RUSH<span>FORM</span> · Update B concept</h1>
+<p class="lede">New players play the default setup only: chase camera, default assists, never a look behind. All of it exists, but it hides behind keys (C, O, V, L, H) that the first-lap guide names once, before the player has driven a metre. Update B shows each feature at the moment it is useful, and puts the main ones in the pause menu where a mouse or touch player can see them.</p>
+<div class="rules"><b>Rules for every tip:</b> one at a time · never during the start lights, the first corner or the last lap · at most one every 45 s · each tip shown at most twice, ever (saved in the browser), and never again once the player has used that feature · hides after 6 s or when used · on touch screens the whole tip is a button (no key shown) · Esc or ✕ hides it.</div>
+
+<div class="concept">
+  <div class="frame" style="background-image:url(practice.jpg)">
+    <div class="tip"><span class="key">C</span><div>Try another view<small>Chase · TV pod · cockpit · trackside</small></div><span class="x">✕</span></div>
+  </div>
+  <div class="notes">
+    <span class="tag">1 · CAMERA</span>
+    <h2>On the first long straight</h2>
+    <p class="when">When: first time above 200 km/h on a straight, in practice or a race (after the first corner).</p>
+    <ul>
+      <li>A straight is the safe moment to try something new. In a corner the player has no attention left for it.</li>
+      <li>Gone as soon as C is pressed. The player found it, so it never shows again.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="frame" id="f-cockpit" style="background-image:url(race-cockpit.png)">
+    <div class="badge">COCKPIT VIEW<small>C · next view</small></div>
+  </div>
+  <div class="notes">
+    <span class="tag">2 · AFTER PRESSING C</span>
+    <h2>Name the view</h2>
+    <ul>
+      <li>Today the camera changes with no name on screen. The name shows only in the small grey line top right.</li>
+      <li>New: a short label for 1.5 s, "COCKPIT VIEW · C · next view", so the player knows there are more and how to get them.</li>
+      <li>Today every visit starts in chase view again. New: the chosen view is remembered.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="frame" id="f-race" style="background-image:url(race-chase.png)">
+    <div class="tip"><span class="key">V</span><div>Car close behind<small>Hold V to look back</small></div><span class="x">✕</span></div>
+  </div>
+  <div class="notes">
+    <span class="tag">3 · REAR VIEW</span>
+    <h2>When someone attacks</h2>
+    <p class="when">When: in a race, a car stays within 0.6 s behind for 3 s.</p>
+    <ul>
+      <li>This is the moment a look back matters: defending a place.</li>
+      <li>The existing on-screen "Rear view" button stays for mouse and touch. The tip points at the key.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="frame" style="background-image:url(practice.jpg)">
+    <div class="tip" style="max-width:420px"><span class="key">O</span><div>Corners hard to hold?<small>Assists can brake and catch slides for you</small></div><span class="act">Easy assists</span><span class="x">✕</span></div>
+  </div>
+  <div class="notes">
+    <span class="tag">4 · ASSISTS</span>
+    <h2>After the third time off track</h2>
+    <p class="when">When: 3 off-tracks or spins within 2 laps, and assists are not already on Easy.</p>
+    <ul>
+      <li>This is the player most likely to quit: the car feels hard, and they don't know help exists.</li>
+      <li><b>Easy assists</b> switches to the existing Easy setup in one click (braking, ABS, traction, steering all High). O still opens the full menu.</li>
+      <li>A short flash confirms it: "ASSISTS: EASY · O to change".</li>
+    </ul>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="frame" style="background-image:url(practice.jpg)">
+    <div class="tip"><span class="key">L</span><div>Show the racing line<small>Green = go, red = brake</small></div><span class="x">✕</span></div>
+  </div>
+  <div class="notes">
+    <span class="tag">5 · RACING LINE</span>
+    <h2>When braking points are missed</h2>
+    <p class="when">When: the racing line is off and the player runs wide at 2 corners in one lap.</p>
+    <ul>
+      <li>Only if the player turned the line off. It is on (Full) by default, so most players never see this tip.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="frame" style="background-image:url(pause.png)">
+    <div class="pause">
+      <h3>PAUSED</h3>
+      <div class="cols">
+        <div class="btns"><i class="on">RESUME</i><i>QUICK RACE · 3 LAPS</i><i>DRIVING GUIDE</i><i>RESTART</i><i>MAIN MENU</i></div>
+        <div class="drv">
+          <h4>DRIVING <span class="new">NEW</span></h4>
+          <div class="row"><span>Camera <em>· C</em></span><div class="seg"><b class="on">Chase</b><b>TV pod</b><b>Cockpit</b><b>Trackside</b></div></div>
+          <div class="row"><span>Assists <em>· O for each one</em></span><div class="seg"><b>Easy</b><b class="on">Medium</b><b>Pro</b><b>Custom…</b></div></div>
+          <div class="row"><span>Racing line <em>· L</em></span><div class="seg"><b>Off</b><b>Corners</b><b class="on">Full</b></div></div>
+          <div class="row"><span>Ghost car (practice)</span><div class="seg"><b class="on">On</b><b>Off</b></div></div>
+          <div class="all">All keys: <u>Shortcuts (H)</u></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="notes">
+    <span class="tag">6 · PAUSE MENU</span>
+    <h2>Everything in one place</h2>
+    <ul>
+      <li>A <b>Driving</b> column next to the buttons, so the pause menu becomes the place to find settings.</li>
+      <li>Every row shows its key (C, O, L), so players learn the shortcut while clicking.</li>
+      <li>Assists presets reuse the existing Easy / Medium / Pro setups. <b>Custom…</b> opens today's full assists menu.</li>
+      <li>Rows that don't apply hide themselves (ghost outside practice).</li>
+      <li>On a phone the column sits under the buttons instead of beside them.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="notes" style="width:800px">
+    <span class="tag">7 · FIRST-LAP GUIDE</span>
+    <h2>Shorter guide, one new line</h2>
+    <ul>
+      <li>The guide keeps its four controls (accelerate, brake, steer, pause) and drops the paragraph about O and H.</li>
+      <li>One new line instead: "More views, assists and the racing line: in Pause, or as tips while you drive." The tips then teach the rest in context.</li>
+    </ul>
+    <p style="color:var(--muted)">Not in Update B: pit and tyre keys (B, N) already show on the race screen as buttons; volume (M, +, −) is in the shortcuts list.</p>
+  </div>
+</div>
+</body>
+</html>

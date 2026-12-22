@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="1600" height="900"></canvas>
+<script>
+// Concept paintings for the Seven Wonders landscape. ?scene=name
+const W = 1600, H = 900, cv = document.getElementById('c');
+let g = cv.getContext('2d');
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+function sky(stops) { const s = g.createLinearGradient(0, 0, 0, H); stops.forEach(([t, c]) => s.addColorStop(t, c)); g.fillStyle = s; g.fillRect(0, 0, W, H); }
+function glow(x, y, r, color, a = 1) { const s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, rgba(color, a)); s.addColorStop(1, rgba(color, 0)); g.fillStyle = s; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+function sun(x, y, r) { g.save(); g.globalCompositeOperation = 'screen'; glow(x, y, r * 14, '#ff8a4a', 0.55); glow(x, y, r * 5, '#ffc070', 0.8); glow(x, y, r * 1.6, '#fff3d0', 1); g.restore(); g.fillStyle = '#fffbe8'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+function stars(n, maxY, a = 1) { for (let i = 0; i < n; i++) { const x = rnd() * W, y = rnd() * maxY, r = rnd() * 1.4 + 0.2; g.fillStyle = `rgba(255,250,235,${a * (0.3 + rnd() * 0.7) * (1 - y / maxY)})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
+
+/** Jagged silhouette: peaks [[x, height, halfWidth, power]] each with smaller shoulders, fractal crest. */
+let SUMMITS = [];
+function profile(peaks, base, jag = 10) {
+  const all = []; SUMMITS = [];
+  for (const [px, ph, w, p = 1.3] of peaks) {
+    all.push([px, ph, w, p]); SUMMITS.push([px, base - ph, w]);
+    for (let k = 0; k < 4; k++) { const s = rnd() < 0.5 ? -1 : 1, d = w * (0.25 + rnd() * 0.5); all.push([px + s * d, ph * (0.35 + rnd() * 0.45), w * (0.25 + rnd() * 0.3), 1.1]); }
+  }
+  const n = 512, j = new Array(n + 1).fill(0);
+  let step = n / 2, amp = jag * 2.2;
+  while (step >= 1) { for (let i = step; i < n; i += 2 * step) j[i] = (j[i - step] + j[i + step]) / 2 + (rnd() - 0.5) * amp; step /= 2; amp *= 0.72; }
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const x = (i / n) * (W + 200) - 100; let h = 0;
+    for (const [px, ph, w, p] of all) h = Math.max(h, ph * Math.max(0, 1 - Math.abs(x - px) / w) ** p);
+    pts.push([x, base - h - j[i] * Math.min(1, h / 60)]);
+  }
+  for (const s of SUMMITS) { let b = pts[0]; for (const q of pts) if (Math.abs(q[0] - s[0]) < 20 && q[1] < b[1]) b = q; if (Math.abs(b[0] - s[0]) < 20) s[1] = b[1]; }
+  return pts;
+}
+function range(pts, base, top, bottom, light, lightX, rim = 0.4) {
+  const summits = SUMMITS.slice();
+  g.save(); g.beginPath(); g.moveTo(-100, H + 10); pts.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(W + 100, H + 10); g.closePath();
+  const minY = Math.min(...pts.map((p) => p[1]));
+  const f = g.createLinearGradient(0, minY, 0, base + 40); f.addColorStop(0, top); f.addColorStop(1, bottom); g.fillStyle = f; g.fill();
+  g.clip();
+  if (light) {
+    // faces turned from the sun in shade: split down a jagged ridge from each summit
+    for (const [sx, sy, w] of summits) {
+      const dir = sx < lightX ? -1 : 1;
+      g.fillStyle = 'rgba(25,10,45,0.32)'; g.beginPath(); g.moveTo(sx, sy - 5);
+      let x = sx, y = sy; while (y < base + 60) { y += 10 + rnd() * 14; x += dir * (2 + rnd() * 9) * (w / 200); g.lineTo(x, y); }
+      g.lineTo(sx + dir * w * 1.6, base + 80); g.lineTo(sx + dir * w * 1.6, sy - 40); g.closePath(); g.fill();
+      // smaller ribs on the lit face
+      for (let k = 0; k < 4; k++) { g.strokeStyle = 'rgba(30,15,45,0.18)'; g.lineWidth = 2 + rnd() * 2; g.beginPath(); let xx = sx - dir * w * (0.1 + rnd() * 0.5), yy = sy + 20 + rnd() * 60; g.moveTo(xx, yy); for (let q = 0; q < 10; q++) { yy += 12; xx -= dir * (3 + rnd() * 5); g.lineTo(xx, yy); } g.stroke(); }
+    }
+    const s = g.createLinearGradient(lightX - 700, 0, lightX + 700, 0); s.addColorStop(0, rgba(light, 0)); s.addColorStop(0.5, rgba(light, rim)); s.addColorStop(1, rgba(light, 0));
+    g.globalCompositeOperation = 'screen'; g.fillStyle = s; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    // haze at the foot
+    const hz = g.createLinearGradient(0, base - 120, 0, base + 20); hz.addColorStop(0, rgba(light, 0)); hz.addColorStop(1, rgba(light, 0.25)); g.fillStyle = hz; g.fillRect(0, base - 120, W, 200);
+  }
+  g.restore();
+  // a bright rim along the crest on the sun side
+  if (light) { g.save(); g.globalCompositeOperation = 'screen'; g.strokeStyle = rgba(light, 0.5); g.lineWidth = 1.6; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y + 1) : g.moveTo(x, y + 1))); g.stroke(); g.restore(); }
+}
+/** A leafy tree crown: clumps lit from the sun side. */
+function crown(x, y, r, light, dark, sunX = 800) {
+  const d = Math.sign(sunX - x) || 1;
+  g.fillStyle = rgba('#000000', 0.25); g.beginPath(); g.ellipse(x, y + r * 0.7, r * 1.1, r * 0.35, 0, 0, 7); g.fill();
+  for (let k = 0; k < 9; k++) { const a = rnd() * Math.PI * 2, rr = r * (0.35 + rnd() * 0.3), cx = x + Math.cos(a) * r * 0.55, cy = y + Math.sin(a) * r * 0.45 - r * 0.1; const f = g.createRadialGradient(cx + d * rr * 0.4, cy - rr * 0.5, rr * 0.1, cx, cy, rr); f.addColorStop(0, light); f.addColorStop(1, dark); g.fillStyle = f; g.beginPath(); for (let q = 0; q <= 14; q++) { const b = (q / 14) * Math.PI * 2, R = rr * (0.85 + rnd() * 0.2); g.lineTo(cx + Math.cos(b) * R, cy + Math.sin(b) * R); } g.fill(); }
+}
+function mist(y, h, color, a, blur = 24) { g.save(); g.filter = `blur(${blur}px)`; for (let i = 0; i < 18; i++) { g.fillStyle = rgba(color, a * (0.5 + rnd() * 0.5)); g.beginPath(); g.ellipse(rnd() * W, y + (rnd() - 0.5) * h, 160 + rnd() * 260, h * (0.3 + rnd() * 0.3), 0, 0, 7); g.fill(); } g.restore(); }
+function cloudSea(y0, y1, top, mid, low, sunX, from = 0, to = 16, fill = true) {
+  if (fill) { const f = g.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, top); f.addColorStop(0.4, mid); f.addColorStop(1, low); g.fillStyle = f; g.fillRect(0, y0, W, H - y0); }
+  const main = g, oc = document.createElement('canvas'); oc.width = W; oc.height = H; g = oc.getContext('2d');
+  // rows of billowing cumulus, small and far at the horizon, big and near at the bottom; tops lit by the sun
+  for (let r = from; r < to; r++) {
+    const t = r / 15, y = lerp(y0 + 4, y1 + 40, t ** 1.7), s = lerp(0.12, 1.5, t ** 1.4);
+    for (let i = 0; i < 34; i++) {
+      const x = rnd() * (W + 300) - 150, R = (30 + rnd() * 70) * s, d = Math.min(1, Math.abs(x - sunX) / 900);
+      const lit = `rgb(255,${Math.round(lerp(226, 196, d))},${Math.round(lerp(190, 214, d))})`, shade = `rgb(${Math.round(lerp(196, 130, d))},${Math.round(lerp(126, 104, d))},${Math.round(lerp(150, 168, d))})`;
+      for (let k = 0; k < 4; k++) {
+        const cx = x + (k - 1.5) * R * (0.5 + rnd() * 0.5), cy = y - Math.sin(((k + 0.5) / 4) * Math.PI) * R * (0.15 + rnd() * 0.35), rr = R * (0.35 + rnd() * 0.45);
+        const gr = g.createRadialGradient(cx + (sunX - cx) * 0.0005 * rr, cy - rr * 0.6, rr * 0.05, cx, cy, rr); gr.addColorStop(0, lit); gr.addColorStop(0.55, lit); gr.addColorStop(1, shade);
+        g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, rr, Math.PI, 0); g.lineTo(cx + rr, cy + rr * 0.3); g.lineTo(cx - rr, cy + rr * 0.3); g.fill();
+      }
+    }
+    // soft haze between rows so they melt into each other
+    g.fillStyle = rgba('#c890b8', 0.1 * (1 - t)); g.fillRect(0, y, W, H - y);
+  }
+  g = main; g.save(); g.filter = 'blur(2.5px)'; g.drawImage(oc, 0, 0); g.restore();
+  g.save(); g.globalCompositeOperation = 'screen'; glow(sunX, y0 + 10, 620, '#ffb070', 0.45); g.restore();
+}
+function waterfall(x, y0, y1, w, color = '#eaf6ff') {
+  g.save(); g.filter = 'blur(1.2px)';
+  for (let i = 0; i < 22; i++) { const xx = x + (rnd() - 0.5) * w, ww = 1 + rnd() * w * 0.12, f = g.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, rgba(color, 0.95)); f.addColorStop(0.75, rgba(color, 0.6)); f.addColorStop(1, rgba(color, 0)); g.strokeStyle = f; g.lineWidth = ww; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(xx, y0 + rnd() * 10); g.bezierCurveTo(xx + w * 0.1, lerp(y0, y1, 0.3), xx - w * 0.1, lerp(y0, y1, 0.6), xx + (rnd() - 0.5) * w * 0.6, y1); g.stroke(); }
+  g.filter = 'blur(16px)'; g.fillStyle = rgba(color, 0.6); g.beginPath(); g.ellipse(x, y1, w * 2.6, w * 0.9, 0, 0, 7); g.fill();
+  g.restore();
+}
+function rainbow(x, y, r, a = 0.35) { g.save(); g.globalCompositeOperation = 'screen'; g.filter = 'blur(3px)'; ['#ff3b3b', '#ff9a2b', '#ffe83b', '#4bdc5a', '#3bb0ff', '#6a5bff', '#c04bff'].forEach((c, i) => { g.strokeStyle = rgba(c, a); g.lineWidth = r * 0.022; g.beginPath(); g.arc(x, y, r - i * r * 0.02, Math.PI, 2 * Math.PI); g.stroke(); }); g.restore(); }
+
+/** A road in perspective along a quadratic curve from the bottom to the vanishing point. */
+function roadPath(p0, p1, p2, w0) {
+  const P = (t) => [(1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]];
+  const out = []; for (let i = 0; i <= 120; i++) { const t = (i / 120) ** 0.6, [x, y] = P(t), w = w0 * (1 - t) ** 1.7 + 3; out.push({ x, y, w, t }); } return out;
+}
+function road(path, asphalt = '#2a2530', edge = '#f4efe6', kerb = true) {
+  g.beginPath(); path.forEach((p, i) => (i ? g.lineTo(p.x - p.w / 2, p.y) : g.moveTo(p.x - p.w / 2, p.y))); for (let i = path.length - 1; i >= 0; i--) g.lineTo(path[i].x + path[i].w / 2, path[i].y); g.closePath();
+  const f = g.createLinearGradient(0, path[path.length - 1].y, 0, H); f.addColorStop(0, '#6a5870'); f.addColorStop(1, asphalt); g.fillStyle = f; g.fill();
+  for (const side of [-1, 1]) for (let i = 0; i + 1 < path.length; i++) { const a = path[i], b = path[i + 1]; g.strokeStyle = kerb && i % 2 ? '#d8303a' : edge; g.lineWidth = Math.max(1, a.w * 0.02); g.beginPath(); g.moveTo(a.x + side * a.w * 0.48, a.y); g.lineTo(b.x + side * b.w * 0.48, b.y); g.stroke(); }
+}
+function lanterns(path, color, every = 2, lift = 0.05, size = 1) {
+  g.save(); g.globalCompositeOperation = 'screen';
+  for (let i = 0; i < path.length; i += every) { const p = path[i]; for (const side of [-1, 1]) { const x = p.x + side * p.w * (0.58 + rnd() * 0.05), y = p.y - p.w * lift, r = Math.max(1.2, p.w * 0.012 * size); glow(x, y, r * 8, color, 0.5); g.fillStyle = '#fff2c8'; g.beginPath(); g.arc(x, y, r * 0.55, 0, 7); g.fill(); } }
+  g.restore();
+}
+function fireflies(n, x0, x1, y0, y1, color = '#d8ff7a') { g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < n; i++) { const x = lerp(x0, x1, rnd()), y = lerp(y0, y1, rnd()), r = 1 + rnd() * 2.2; glow(x, y, r * 7, color, 0.7); } g.restore(); }
+function rays(x, y, n, color, a = 0.12) { g.save(); g.globalCompositeOperation = 'screen'; g.filter = 'blur(10px)'; for (let i = 0; i < n; i++) { const ang = Math.PI * (0.25 + rnd() * 0.5), l = 1400, w = 0.02 + rnd() * 0.05; g.fillStyle = rgba(color, a * (0.5 + rnd())); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang - w) * l, y + Math.sin(ang - w) * l); g.lineTo(x + Math.cos(ang + w) * l, y + Math.sin(ang + w) * l); g.fill(); } g.restore(); }
+let AVOID = null; // [x0, x1]: keep trees off the road
+function jungle(y, h, c1, c2, n = 70, s = 1) { const L = []; for (let i = 0; i < n; i++) { const x = rnd() * (W + 100) - 50; if (AVOID && x > AVOID[0] && x < AVOID[1]) { rnd(); rnd(); continue; } L.push([x, y + rnd() * h, (26 + rnd() * 40) * s]); } if (0) 0; L.sort((a, b) => a[1] - b[1]).forEach(([x, yy, r]) => crown(x, yy, r, c1, c2)); }
+function label(t, sub) { g.save(); g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 18; g.fillStyle = '#fff6e2'; g.font = '600 54px Georgia, serif'; g.fillText(t, 60, 96); g.font = 'italic 26px Georgia, serif'; g.fillStyle = '#ffe2b0'; g.fillText(sub, 62, 136); g.restore(); }
+function vignette() { const s = g.createRadialGradient(W / 2, H * 0.55, H * 0.4, W / 2, H * 0.55, W * 0.75); s.addColorStop(0, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(10,0,20,0.55)'); g.fillStyle = s; g.fillRect(0, 0, W, H); }
+
+/* ------------------------------------------------------------- scenes */
+const scenes = {};
+
+scenes.clouds = () => { // Great Wall above a sea of clouds
+  sky([[0, '#1d1640'], [0.25, '#4a2a6a'], [0.42, '#b0507e'], [0.52, '#ff8f5a'], [0.6, '#ffd08a']]);
+  stars(160, 260, 0.8);
+  sun(1060, 470, 30);
+  range(profile([[180, 180, 260], [520, 120, 200], [1350, 230, 240], [1560, 150, 200], [900, 70, 160]], 520, 28), 520, '#c88aa8', '#e8a898', '#ffd0a0', 1060, 0.5);
+  cloudSea(500, 900, '#ffd2a6', '#f0a0a8', '#8a6aa8', 1060, 0, 9);
+  // island ridges rising from the clouds, the wall winding over them
+  const isl = profile([[260, 330, 330, 1.2], [620, 210, 230], [1380, 300, 260, 1.3]], 640, 36);
+  range(isl, 640, '#6a4a70', '#3a2a4a', '#ffb070', 1060, 0.55);
+  g.save(); g.strokeStyle = '#d9b48a'; g.lineCap = 'round';
+  const wallLine = isl.filter((_, i) => i % 3 === 0 && isl[i][0] > 20 && isl[i][0] < 760);
+  g.lineWidth = 7; g.beginPath(); wallLine.forEach(([x, y], i) => (i ? g.lineTo(x, y + 6) : g.moveTo(x, y + 6))); g.stroke();
+  g.fillStyle = '#e8c89a'; wallLine.forEach(([x, y], i) => { if (i % 2) g.fillRect(x - 2, y - 2, 3, 5); if (i % 14 === 7) { g.fillRect(x - 9, y - 20, 18, 22); g.fillStyle = '#7a4a3a'; g.fillRect(x - 11, y - 24, 22, 5); g.fillStyle = '#e8c89a'; } });
+  g.restore();
+  waterfall(1330, 420, 650, 22, '#ffeedd');
+  waterfall(560, 470, 655, 12, '#ffeedd');
+  cloudSea(500, 900, '', '', '', 1060, 7, 16, false);
+  // our road: the top of the wall, going off into the sunset
+  const P = roadPath([760, 900], [900, 640], [1010, 560], 1300);
+  // the wall body falling away into the clouds
+  g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(p.x - p.w * 0.62, p.y) : g.moveTo(p.x - p.w * 0.62, p.y))); for (let i = P.length - 1; i >= 0; i--) g.lineTo(P[i].x - P[i].w * 0.62, P[i].y + P[i].w * 0.9); g.closePath();
+  let f = g.createLinearGradient(0, 560, 0, 900); f.addColorStop(0, '#9a6a6a'); f.addColorStop(1, '#4a3040'); g.fillStyle = f; g.fill();
+  road(P, '#7a6250', '#e8d0a8', false);
+  // stone paving lines
+  g.strokeStyle = 'rgba(60,40,30,0.25)'; g.lineWidth = 1; for (let i = 0; i < P.length; i += 3) { const p = P[i]; g.beginPath(); g.moveTo(p.x - p.w / 2, p.y); g.lineTo(p.x + p.w / 2, p.y); g.stroke(); }
+  for (const side of [-1, 1]) for (let i = 0; i < P.length; i++) { const p = P[i], h = p.w * 0.06, x = p.x + side * p.w * 0.52; g.fillStyle = side < 0 ? '#c9a07a' : '#a87a62'; g.fillRect(x - p.w * 0.02, p.y - h, p.w * 0.04, h); if (i % 2 === 0) g.fillRect(x - p.w * 0.02, p.y - h * 1.6, p.w * 0.04, h * 0.6); }
+  lanterns(P, '#ffb050', 4, 0.1);
+  g.save(); g.globalCompositeOperation = 'screen'; glow(1010, 560, 260, '#ffc080', 0.35); g.restore();
+  vignette(); label('Above the Clouds', 'The Great Wall rides the ridges — the valleys below are a glowing sea of cloud');
+};
+
+scenes.waterfalls = () => { // Machu Picchu: emerald spires, falls, rainbow
+  sky([[0, '#3a5a8a'], [0.3, '#8aa8c8'], [0.5, '#f0c8a0'], [0.6, '#ffe0b0']]);
+  sun(1240, 300, 26);
+  range(profile([[300, 300, 140, 1.1], [520, 220, 160], [1500, 260, 180]], 560, 20), 560, '#8aa0b0', '#c8d0c8', '#fff0d0', 1240, 0.4);
+  mist(540, 60, '#ffffff', 0.5, 26);
+  rainbow(760, 640, 520, 0.42);
+  const mid = profile([[180, 420, 150, 1.05], [440, 300, 180], [1150, 380, 140, 1.05], [1400, 460, 170, 1.0]], 640, 32);
+  range(mid, 640, '#3a7a4a', '#24502e', '#ffe0a0', 1240, 0.45);
+  for (const [x, y0, y1, w] of [[190, 300, 600, 34], [1160, 330, 620, 40], [1410, 260, 610, 46], [470, 380, 620, 24]]) waterfall(x, y0, y1, w);
+  mist(640, 70, '#ffffff', 0.55, 30);
+  // terraces of the citadel on the near shoulder
+  for (let r = 0; r < 9; r++) { const y = 560 + r * 16, x0 = 520 - r * 26, x1 = 980 + r * 30; g.fillStyle = r % 2 ? '#5f9a46' : '#6aaa50'; g.fillRect(x0, y, x1 - x0, 12); g.fillStyle = '#9a9282'; g.fillRect(x0, y + 12, x1 - x0, 4); }
+  for (let i = 0; i < 12; i++) { const x = 600 + i * 30, y = 540 - (i % 3) * 6; g.fillStyle = '#a8a08e'; g.fillRect(x, y, 22, 16); g.fillStyle = '#6a5030'; g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 11, y - 12); g.lineTo(x + 25, y); g.fill(); }
+  AVOID = [640, 960]; jungle(700, 120, '#6ab04a', '#1e4a22', 60, 1.2); AVOID = null;
+  const P = roadPath([820, 900], [700, 760], [800, 690], 1150);
+  road(P);
+  AVOID = [430, 1180]; jungle(760, 140, '#7ac050', '#1a4020', 26, 1.8); AVOID = null;
+  rays(1240, 300, 9, '#fff0c0', 0.08);
+  // orchids along the verge
+  for (let i = 0; i < 80; i++) { const x = rnd() * W, y = 820 + rnd() * 80; if (Math.abs(x - 800) < 330) continue; g.fillStyle = ['#ff5ab0', '#ffd24a', '#ffffff', '#c05aff'][i % 4]; g.beginPath(); g.arc(x, y, 3 + rnd() * 4, 0, 7); g.fill(); }
+  vignette(); label('The Valley of Falls', 'Emerald spires, waterfalls into the mist, a rainbow over Machu Picchu');
+};
+
+scenes.candles = () => { // Petra by night
+  sky([[0, '#060a1e'], [0.5, '#1a1a40'], [1, '#2a1a30']]);
+  stars(600, 420, 1);
+  g.save(); g.globalCompositeOperation = 'screen'; g.filter = 'blur(30px)'; g.fillStyle = 'rgba(150,120,220,0.25)'; g.beginPath(); g.ellipse(800, 140, 700, 60, -0.35, 0, 7); g.fill(); g.restore(); // milky way
+  // the Treasury at the end of the Siq, glowing
+  const tx = 800, ty = 640;
+  glow(tx, ty - 80, 380, '#ff9a4a', 0.55);
+  g.fillStyle = '#e08a5a'; g.fillRect(tx - 110, ty - 250, 220, 250);
+  g.fillStyle = '#f2b07a'; for (let i = 0; i < 6; i++) g.fillRect(tx - 100 + i * 38, ty - 120, 10, 120); for (let i = 0; i < 2; i++) g.fillRect(tx - 100 + i * 190, ty - 240, 10, 90);
+  g.beginPath(); g.moveTo(tx - 80, ty - 128); g.lineTo(tx, ty - 160); g.lineTo(tx + 80, ty - 128); g.fill();
+  g.fillRect(tx - 28, ty - 240, 56, 90); g.beginPath(); g.moveTo(tx - 34, ty - 240); g.lineTo(tx, ty - 270); g.lineTo(tx + 34, ty - 240); g.fill();
+  g.fillStyle = '#5a2a1a'; g.fillRect(tx - 22, ty - 90, 44, 90);
+  // canyon walls, lit warm from below
+  for (const side of [-1, 1]) {
+    g.beginPath(); const x0 = side < 0 ? 0 : W; g.moveTo(x0, 0);
+    for (let i = 0; i <= 60; i++) { const y = (i / 60) * H, base = side < 0 ? lerp(180, 700, (y / H) ** 0.9) : lerp(1420, 900, (y / H) ** 0.9); g.lineTo(base + side * (rnd() * 26 + Math.sin(y / 40) * 14) * -1, y); }
+    g.lineTo(x0, H); g.closePath();
+    const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#2a1018'); f.addColorStop(0.5, '#7a3424'); f.addColorStop(1, '#d8703a'); g.fillStyle = f; g.fill();
+    g.save(); g.clip(); for (let b = 0; b < 40; b++) { g.strokeStyle = rgba(['#ff9a6a', '#a03a2a', '#ffcf9a', '#6a1a1a'][b % 4], 0.18); g.lineWidth = 6 + rnd() * 14; g.beginPath(); const y = rnd() * H; g.moveTo(side < 0 ? 0 : 900, y); g.bezierCurveTo(400, y + 30, 1100, y - 40, side < 0 ? 800 : W, y + 20); g.stroke(); } g.restore();
+  }
+  const P = roadPath([800, 900], [790, 720], [800, 650], 1000);
+  road(P, '#3a2420', '#f0d8b0', false);
+  lanterns(P, '#ffae4a', 1, 0.02, 1.1);
+  // second, inner row of candles on the road edges
+  g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < P.length; i += 1) for (const s of [-1, 1]) { const p = P[i]; glow(p.x + s * p.w * 0.7, p.y + p.w * 0.01, Math.max(4, p.w * 0.05), '#ff8a3a', 0.6); } g.restore();
+  vignette(); label('Petra by Candlelight', 'A thousand lanterns line the canyon to the glowing Treasury, under the Milky Way');
+};
+
+scenes.cenote = () => { // Chichén Itzá: jungle, cenote, fireflies, serpent of light
+  sky([[0, '#2a2050'], [0.3, '#8a4a7a'], [0.48, '#ff8a4a'], [0.56, '#ffc070']]);
+  sun(300, 430, 34);
+  rays(300, 430, 12, '#ffcf80', 0.1);
+  jungle(470, 60, '#4a6a4a', '#1a3020', 90, 0.8);
+  // the pyramid, big, with the serpent of light on the stair
+  const px = 1040, py = 600, b = 560, t = 190, h = 330, n = 9;
+  for (let i = 0; i < n; i++) { const w = lerp(b, t, i / (n - 1)), y = py - (i + 1) * (h / n); const f = g.createLinearGradient(px - w / 2, 0, px + w / 2, 0); f.addColorStop(0, '#f0c890'); f.addColorStop(1, '#8a6a5a'); g.fillStyle = f; g.fillRect(px - w / 2, y, w, h / n - 4); g.fillStyle = '#5a4040'; g.fillRect(px - w / 2, y + h / n - 4, w, 4); }
+  g.fillStyle = '#d8b080'; g.beginPath(); g.moveTo(px - 40, py); g.lineTo(px - 26, py - h); g.lineTo(px + 26, py - h); g.lineTo(px + 40, py); g.fill();
+  g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < 7; i++) { const y = py - 20 - i * 44; g.fillStyle = 'rgba(255,220,120,0.6)'; g.beginPath(); g.moveTo(px - 52, y); g.lineTo(px - 40, y - 34); g.lineTo(px - 28, y); g.fill(); } g.restore();
+  g.fillStyle = '#c8a070'; g.fillRect(px - 72, py - h - 70, 144, 70); g.fillStyle = '#3a2a2a'; g.fillRect(px - 18, py - h - 50, 36, 50);
+  glow(px, py - h - 40, 120, '#ffb060', 0.3);
+  AVOID = [720, 1330]; jungle(560, 120, '#5a8a4a', '#183018', 80, 1.1); AVOID = null;
+  // the cenote: a turquoise pool in a sinkhole, a fall pouring in, light glowing up from the water
+  g.save(); g.fillStyle = '#3a2a20'; g.beginPath(); g.ellipse(360, 740, 300, 90, 0, 0, 7); g.fill();
+  const f = g.createRadialGradient(360, 750, 10, 360, 750, 280); f.addColorStop(0, '#9affef'); f.addColorStop(0.6, '#1ab0b0'); f.addColorStop(1, '#0a4a5a'); g.fillStyle = f; g.beginPath(); g.ellipse(360, 750, 270, 72, 0, 0, 7); g.fill();
+  g.globalCompositeOperation = 'screen'; glow(360, 740, 300, '#4affe0', 0.3); g.restore();
+  waterfall(250, 560, 740, 30);
+  for (let i = 0; i < 10; i++) { g.strokeStyle = 'rgba(40,90,40,0.8)'; g.lineWidth = 3; g.beginPath(); const x = 120 + rnd() * 500; g.moveTo(x, 640); g.quadraticCurveTo(x + 20, 700, x + (rnd() - 0.5) * 40, 690 + rnd() * 60); g.stroke(); } // vines
+  const P = roadPath([980, 900], [1040, 720], [760, 640], 1100);
+  road(P);
+  AVOID = [560, 1400]; jungle(830, 90, '#6aa04a', '#163016', 20, 2.2); AVOID = null;
+  fireflies(220, 0, W, 520, 880);
+  vignette(); label('The Jungle Cenote', 'A glowing turquoise sinkhole, fireflies, and the serpent of light down the pyramid');
+};
+
+scenes.mirror = () => { // Taj: out of the tunnel to the reflecting pool
+  sky([[0, '#4a3a7a'], [0.3, '#c87aa0'], [0.45, '#ffb08a'], [0.5, '#ffd8a8']]);
+  sun(1380, 380, 24);
+  // the Taj, glowing pink-white
+  const cx = 800, by = 430;
+  const taj = (flip) => {
+    g.save(); if (flip) { g.translate(0, 2 * by); g.scale(1, -1); g.globalAlpha = 0.45; }
+    const f = g.createLinearGradient(cx - 200, 0, cx + 200, 0); f.addColorStop(0, '#ffe8ea'); f.addColorStop(1, '#e8b8c8'); g.fillStyle = f;
+    g.fillRect(cx - 170, by - 130, 340, 130); g.fillRect(cx - 200, by - 12, 400, 12);
+    g.beginPath(); g.ellipse(cx, by - 190, 82, 95, 0, Math.PI, 0); g.lineTo(cx + 72, by - 130); g.lineTo(cx - 72, by - 130); g.fill(); g.fillRect(cx - 72, by - 190, 144, 60);
+    g.beginPath(); g.moveTo(cx - 6, by - 284); g.lineTo(cx, by - 320); g.lineTo(cx + 6, by - 284); g.fill();
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 110, by - 150, 28, 30, 0, Math.PI, 0); g.fill(); g.fillRect(cx + s * 270 - 9, by - 230, 18, 230); g.beginPath(); g.ellipse(cx + s * 270, by - 232, 14, 16, 0, Math.PI, 0); g.fill(); }
+    g.fillStyle = '#c890a8'; g.beginPath(); g.moveTo(cx - 36, by); g.lineTo(cx - 36, by - 80); g.quadraticCurveTo(cx, by - 120, cx + 36, by - 80); g.lineTo(cx + 36, by); g.fill();
+    g.restore();
+  };
+  jungle(by - 70, 60, '#4a5a4a', '#22302a', 40, 0.9);
+  taj(false);
+  // the reflecting pool, with the Taj upside down in it, and floating lotus lamps
+  const f = g.createLinearGradient(0, by, 0, H); f.addColorStop(0, '#d89ab0'); f.addColorStop(1, '#4a3a6a'); g.fillStyle = f; g.beginPath(); g.moveTo(cx - 240, by); g.lineTo(cx + 240, by); g.lineTo(cx + 760, H); g.lineTo(cx - 760, H); g.fill();
+  g.save(); g.beginPath(); g.moveTo(cx - 240, by); g.lineTo(cx + 240, by); g.lineTo(cx + 760, H); g.lineTo(cx - 760, H); g.clip(); taj(true); g.strokeStyle = 'rgba(255,255,255,0.12)'; for (let i = 0; i < 40; i++) { const y = by + 10 + i * 12; g.beginPath(); g.moveTo(cx - 200 - i * 14, y); g.lineTo(cx + 200 + i * 14, y); g.stroke(); } g.restore();
+  for (let i = 0; i < 46; i++) { const t = rnd() ** 1.6, y = lerp(by + 10, H - 10, t), x = cx + (rnd() - 0.5) * lerp(400, 1300, t), r = lerp(2, 16, t); g.save(); g.globalCompositeOperation = 'screen'; glow(x, y, r * 6, '#ffb060', 0.6); g.restore(); g.fillStyle = '#ff9ab8'; g.beginPath(); g.ellipse(x, y, r * 1.3, r * 0.5, 0, 0, 7); g.fill(); g.fillStyle = '#fff3c0'; g.beginPath(); g.arc(x, y - r * 0.4, r * 0.3, 0, 7); g.fill(); }
+  // the marble tunnel mouth framing the view (we drive out of it)
+  g.fillStyle = '#f2ece6'; g.beginPath(); g.rect(0, 0, W, H); g.moveTo(cx - 520, H); g.lineTo(cx - 520, 330); g.bezierCurveTo(cx - 520, 60, cx - 120, 30, cx, -20); g.bezierCurveTo(cx + 120, 30, cx + 520, 60, cx + 520, 330); g.lineTo(cx + 520, H); g.fill('evenodd');
+  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.moveTo(cx - 520, H); g.lineTo(cx - 520, 330); g.bezierCurveTo(cx - 520, 60, cx - 120, 30, cx, -20); g.bezierCurveTo(cx + 120, 30, cx + 520, 60, cx + 520, 330); g.lineTo(cx + 520, H); g.clip('evenodd');
+  const sh = g.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, 'rgba(60,40,60,0.6)'); sh.addColorStop(0.3, 'rgba(0,0,0,0)'); sh.addColorStop(0.7, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(60,40,60,0.6)'); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  // pietra dura inlay: vines and flowers in the marble
+  g.strokeStyle = '#2a7a5a'; g.lineWidth = 3; for (const s of [-1, 1]) { g.beginPath(); for (let y = 60; y < H; y += 6) { const x = cx + s * (560 + Math.sin(y / 30) * 14); y === 60 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); for (let y = 80; y < H; y += 60) { g.fillStyle = ['#c0304a', '#e8a030', '#3a5ab0'][(y / 60) % 3 | 0]; g.beginPath(); g.arc(cx + s * (560 + Math.sin(y / 30) * 14) + s * 16, y, 7, 0, 7); g.fill(); } }
+  g.restore();
+  // our road on the causeway beside the pool
+  const P = roadPath([560, 900], [520, 620], [620, 440], 620);
+  road(P, '#3a3040', '#f6eee6', false);
+  lanterns(P, '#ffc070', 5, 0.08);
+  vignette(); label('The Marble Mirror', 'Burst out of the marble tunnel beside the pool — the Taj glowing, and again upside down');
+};
+
+scenes.bay = () => { // Rio: golden bay, Sugarloaf, Christ against the sunset
+  sky([[0, '#2a2a6a'], [0.3, '#a04a8a'], [0.47, '#ff7a4a'], [0.55, '#ffcf6a']]);
+  sun(820, 470, 36);
+  rays(820, 470, 14, '#ffd080', 0.08);
+  // Sugarloaf and the far mountains
+  range(profile([[260, 260, 110, 0.7], [420, 110, 110, 0.8], [1180, 160, 260], [1500, 120, 220]], 500, 12), 500, '#5a3a6a', '#8a4a6a', '#ff9a6a', 820, 0.35);
+  // cable car line with little lit cars
+  g.strokeStyle = 'rgba(40,20,40,0.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(420, 392); g.quadraticCurveTo(340, 300, 262, 244); g.stroke(); for (const t of [0.3, 0.7]) { const x = lerp(420, 262, t), y = lerp(392, 244, t) + 12 * Math.sin(t * Math.PI); g.save(); g.globalCompositeOperation = 'screen'; glow(x, y, 14, '#ffd080', 0.8); g.restore(); }
+  // Corcovado with Christ, haloed by the sun
+  range(profile([[1240, 380, 230, 1.0]], 560, 16), 560, '#3a2440', '#5a2a4a', '#ff9a6a', 820, 0.3);
+  g.save(); g.globalCompositeOperation = 'screen'; glow(1240, 150, 130, '#ffe0a0', 0.6); g.restore();
+  g.fillStyle = '#2a1830'; g.fillRect(1228, 196, 24, 14); g.beginPath(); g.moveTo(1234, 196); g.lineTo(1236, 160); g.lineTo(1244, 160); g.lineTo(1247, 196); g.fill(); g.beginPath(); g.moveTo(1196, 161); g.lineTo(1236, 157); g.lineTo(1244, 157); g.lineTo(1284, 161); g.lineTo(1284, 166); g.lineTo(1244, 168); g.lineTo(1236, 168); g.lineTo(1196, 166); g.fill(); g.beginPath(); g.arc(1240, 151, 5.5, 0, 7); g.fill();
+  // the sea: a road of gold to the sun
+  const f = g.createLinearGradient(0, 500, 0, H); f.addColorStop(0, '#ff9a6a'); f.addColorStop(0.4, '#8a4a7a'); f.addColorStop(1, '#2a2050'); g.fillStyle = f; g.fillRect(0, 500, W, 400);
+  g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < 260; i++) { const t = rnd(), y = lerp(502, H, t ** 1.5), w = lerp(4, 60, t) * (0.4 + rnd()), x = 820 + (rnd() - 0.5) * lerp(40, 600, t ** 1.2); g.fillStyle = `rgba(255,${200 + rnd() * 50 | 0},140,${0.5 + rnd() * 0.4})`; g.fillRect(x - w / 2, y, w, lerp(1, 3, t)); } g.restore();
+  // the beach, palms and the promenade road with the wave pavement
+  g.fillStyle = '#e8c08a'; g.beginPath(); g.moveTo(0, 760); g.quadraticCurveTo(600, 700, W, 720); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= W; x += 8) { const y = 760 - (x / W) * 40 + Math.sin(x / 30) * 4; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  const P = roadPath([1250, 900], [1300, 820], [1600, 770], 900);
+  road(P);
+  for (const [x, y, s] of [[140, 820, 1.4], [400, 790, 1], [1520, 700, 0.9], [960, 770, 0.8]]) { g.strokeStyle = '#2a1820'; g.lineWidth = 6 * s; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 20 * s, y - 120 * s, x + 10 * s, y - 200 * s); g.stroke(); const tx = x + 10 * s, ty = y - 200 * s; g.strokeStyle = '#2a1828'; g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, L = (70 + rnd() * 30) * s, ex = tx + Math.cos(a) * L, ey = ty + Math.abs(Math.sin(a)) * 18 * s + 35 * s * (0.6 + rnd() * 0.4) - (Math.sin(a) < 0 ? 30 * s : 0); for (let w = 7; w > 0; w -= 2) { g.lineWidth = w * s; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + Math.cos(a) * L * 0.5, ty - 30 * s, ex, ey); g.stroke(); } for (let q = 1; q < 9; q++) { const u = q / 9, px = lerp(lerp(tx, tx + Math.cos(a) * L * 0.5, u), lerp(tx + Math.cos(a) * L * 0.5, ex, u), u), py = lerp(lerp(ty, ty - 30 * s, u), lerp(ty - 30 * s, ey, u), u); g.lineWidth = 1.5 * s; g.beginPath(); g.moveTo(px, py); g.lineTo(px + 6 * s, py + 14 * s * (1 - u * 0.3)); g.moveTo(px, py); g.lineTo(px - 6 * s, py + 14 * s * (1 - u * 0.3)); g.stroke(); } } }
+  vignette(); label('The Golden Bay', 'Start under Sugarloaf — a path of gold on the sea, Christ haloed by the setting sun');
+};
+
+scenes.map = async () => { // hand-sketched lap map with the moments
+  const pts = await (await fetch('lap.json')).json();
+  g.fillStyle = '#f3e6c8'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(120,90,50,${rnd() * 0.06})`; g.fillRect(rnd() * W, rnd() * H, 2, 2); }
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min(1000 / (x1 - x0), 680 / (y1 - y0)), X = (x) => 330 + (x - x0) * k, Y = (y) => 120 + (y1 - y) * k;
+  const zones = [
+    ['Golden Bay', 7600, '#e88a3a', 'path of gold on the sea'], ['Marble Mirror', 1300, '#d880a8', 'Taj + reflecting pool'], ['Colosseum', 2700, '#c8a070', 'lanterns in the arches'],
+    ['Above the Clouds', 4100, '#9a7ac8', 'sea of cloud, wall on the ridges'], ['Petra by Candlelight', 5200, '#d8603a', '1000 lanterns, Milky Way'], ['Jungle Cenote', 5650, '#2aa89a', 'turquoise pool, fireflies'], ['Valley of Falls', 6150, '#4a9a4a', 'waterfalls, rainbow']];
+  const at = (s) => { let b = pts[0]; for (const p of pts) if (Math.abs(p[2] - s) < Math.abs(b[2] - s)) b = p; return b; };
+  // watercolour washes for each zone
+  g.save(); g.filter = 'blur(18px)'; for (const [, s, c] of zones) { const p = at(s); g.fillStyle = rgba(c, 0.35); g.beginPath(); g.arc(X(p[0]), Y(p[1]), 90, 0, 7); g.fill(); } g.restore();
+  // the cloud sea and the falls as pencil hatching
+  g.strokeStyle = '#3a2a1a'; g.lineWidth = 9; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.closePath(); g.stroke();
+  g.strokeStyle = '#f3e6c8'; g.lineWidth = 3; g.setLineDash([10, 10]); g.stroke(); g.setLineDash([]);
+  g.font = 'bold 26px Georgia, serif'; g.textAlign = 'center';
+  zones.forEach(([n, s, c, d], i) => { const p = at(s), x = X(p[0]), y = Y(p[1]); const ox = Math.min(W - 190 - x, x < 900 ? -170 : 170), oy = (i % 2 ? 1 : -1) * 70; g.strokeStyle = '#3a2a1a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + ox * 0.6, y + oy * 0.8); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); g.strokeStyle = '#3a2a1a'; g.stroke(); g.fillStyle = '#3a2a1a'; g.font = 'bold 26px Georgia, serif'; g.fillText(`${i + 1}. ${n}`, x + ox, y + oy); g.font = 'italic 19px Georgia, serif'; g.fillText(d, x + ox, y + oy + 24); });
+  g.textAlign = 'left'; g.fillStyle = '#3a2a1a'; g.font = '600 46px Georgia, serif'; g.fillText('One Lap Around the World', 50, 80); g.font = 'italic 22px Georgia, serif'; g.fillText('seven wonders, seven moments — start/finish on the Golden Bay', 52, 114);
+  // compass
+  g.save(); g.translate(1480, 780); g.strokeStyle = '#3a2a1a'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 40, 0, 7); g.stroke(); g.beginPath(); g.moveTo(0, -55); g.lineTo(8, 0); g.lineTo(0, 55); g.lineTo(-8, 0); g.closePath(); g.fillStyle = '#3a2a1a'; g.fill(); g.font = 'bold 20px Georgia'; g.textAlign = 'center'; g.fillText('N', 0, -62); g.restore();
+};
+
+(async () => { const name = new URLSearchParams(location.search).get('scene') || 'clouds'; seed = 7 + name.length * 31; await scenes[name](); document.title = 'done'; })();
+</script></body></html>

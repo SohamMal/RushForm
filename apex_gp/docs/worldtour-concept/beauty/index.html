@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RUSHFORM World Tour, picture first</title>
+<style>
+:root{--lime:#d4ed00;--cream:#fff6e8;--light:'Segoe UI Light','Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b0a10;overflow:hidden}
+body{color:var(--cream);font:400 15px/1.4 'Segoe UI',system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:2px solid var(--cream);outline-offset:5px}
+#view{position:fixed;inset:0;overflow:hidden;container-type:size}
+/* Each scene is a 16:9 plate that covers the window: picture, name, then the skyline again in front of the name. */
+.scene{position:absolute;left:50%;top:50%;width:max(100cqw,177.78cqh);aspect-ratio:16/9;translate:-50% -50%;opacity:0;transition:opacity 1.1s;container-type:inline-size}
+.scene.on{opacity:1}
+.cam{position:absolute;inset:0;transform-origin:50% 62%}
+.scene.on .cam,.scene.off .cam{animation:push 12s linear both}
+@keyframes push{from{transform:scale(1.005)}to{transform:scale(1.05)}}
+.cam img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.name{position:absolute;left:var(--x);top:var(--y);translate:-50% -50%;margin:0;font:300 var(--s)/1 var(--light);letter-spacing:-.045em;white-space:nowrap;color:var(--ink,var(--cream))}
+.name.hi{font-family:'Nirmala UI Semilight','Nirmala UI',sans-serif;letter-spacing:0;line-height:1.3}
+.name span{display:block}
+.scene.on .name span{animation:rise 1.7s cubic-bezier(.16,.8,.24,1) .15s both}
+@keyframes rise{from{transform:translateY(62%);opacity:0}35%{opacity:1}to{transform:none;opacity:1}}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#09070ee8 0,#09070ea6 17%,#09070e00 42%),radial-gradient(70% 46% at 0 100%,#09070ea6,#09070e00),linear-gradient(180deg,#09070e8c 0,#09070e00 14%)}
+.bar{position:absolute;left:4cqw;right:4cqw;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.top{top:3.6cqh}.word{font:italic 900 clamp(20px,2.3cqw,30px)/1 'Segoe UI Black','Arial Black',system-ui,sans-serif;letter-spacing:-.06em}
+.worlds{display:flex;gap:30px;font-size:17px}.worlds button{padding:6px 0;opacity:.8}.worlds .on{opacity:1;box-shadow:0 2px var(--cream)}.worlds button:hover{opacity:1}
+.side{display:flex;gap:22px;opacity:.85}
+.foot{bottom:15.5cqh;align-items:flex-end}
+.place{font:300 clamp(28px,3.5cqw,46px)/1.08 var(--light);letter-spacing:-.02em;margin:0 0 6px}.facts{margin:0;font-size:16px;color:#fff6e8d9}
+.acts{display:flex;align-items:center;gap:30px;flex:none}
+.race{background:var(--lime);color:#0d0e08;transform:skewX(-10deg);padding:15px 44px;font:italic 900 21px/1 'Segoe UI Black','Arial Black',system-ui,sans-serif}.race:hover{background:#e8ff3d}
+.free{font-size:17px;padding:8px 0}.free:hover{box-shadow:0 1px var(--cream)}
+/* The tour as one route: the city you are in opens up and shows its places. */
+.route{bottom:4.6cqh;gap:14px;align-items:flex-start}
+.stop{flex:1 1 0;min-width:0;transition:flex-grow .8s cubic-bezier(.2,.8,.2,1)}.stop.on{flex-grow:4.2}
+.ticks{display:flex;gap:6px;height:22px;align-items:center}.ticks button,.ticks i{flex:1;height:22px;display:flex;align-items:center}
+.ticks button::before,.ticks i::before{content:'';flex:1;height:2px;background:linear-gradient(90deg,var(--cream) var(--p,0%),#fff6e859 var(--p,0%))}
+.ticks button:hover::before{height:4px}.ticks .done{--p:100%}
+.stop>button{font-size:16px;opacity:.78;padding:2px 0;white-space:nowrap}.stop.on>button{opacity:1;font-weight:600}.stop>button:hover{opacity:1}
+@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
+.ticks .now{animation:fill var(--hold) linear both}@keyframes fill{from{--p:0%}to{--p:100%}}
+@container(max-width:760px){.side{display:none}.foot{flex-direction:column;align-items:flex-start;gap:16px;bottom:15cqh}.stop:not(.on)>button{font-size:13px}.route{gap:8px}}
+/* Narrower windows cut the sides off the plate: bring the name to the middle. */
+@media(max-aspect-ratio:8/5){.name{left:50%;font-size:min(var(--s),14cqw)}}
+@media(max-aspect-ratio:1/1){.name{font-size:min(var(--s),6cqw)}}
+@media(prefers-reduced-motion:reduce){.cam,.name span{animation:none!important}.scene{transition:none}}
+</style></head><body><main id="view"><div id="scenes"></div><div class="shade"></div>
+<header class="bar top"><span class="word">RUSHFORM</span><nav class="worlds" aria-label="Game world"><button>Formula</button><button class="on" aria-current="page">World Tour</button></nav><div class="side"><span>Sound on</span><span>Credits</span></div></header>
+<div class="bar foot"><div aria-live="polite"><h1 class="place" id="place"></h1><p class="facts" id="facts"></p></div><div class="acts"><button class="free">Free drive</button><button class="race">Race</button></div></div>
+<nav class="bar route" id="route" aria-label="Tour stops"></nav></main>
+<script>
+const HOLD=9000;
+// name position inside the plate: x %, y %, size (cqw)
+const C=[
+ {id:'mumbai',n:'Mumbai',h:'मुंबई',f:'Evening by the sea, 5.6 km',p:[['Gateway of India',64.5,23,17],['Marine Drive',37,29,16],['The sea bridge',37,25,16],['The old station',63,26,14.5],['Lalbaugcha Raja',69,22,14]]},
+ {id:'jaipur',n:'Jaipur',h:'जयपुर',f:'Golden morning, 4.5 km',p:[['The lake palace',64,21,19],['Palace of winds',50,23.5,17],['The north gate',50,22.5,17]],o:[2,1,3]},
+ {id:'delhi',n:'Delhi',h:'दिल्ली',f:'IIT campus in winter fog, 2.9 km',ink:'#48504d',p:[['The Wind Tunnel',72,20,14],['Himadri Circle',52,22.5,12],['The avenue',50.6,31,7.5]],o:[3,2,1]},
+ {id:'wonders',n:'Wonders',f:'All seven in one sunset lap, 8.2 km',p:[['The Great Wall',50,23,18.5],['The start in Rio',63,26,14.5],['Past the Taj Mahal',50,25,18]]}];
+const $=s=>document.querySelector(s);let c=0,p=0,timer;
+$('#scenes').innerHTML=C.map((k,a)=>k.p.map((q,b)=>{const f=`${k.id}-${(k.o||[1,2,3,4,5])[b]}`,hi=k.h&&b%2;return `<div class="scene" data-k="${a}-${b}" style="--x:${q[1]}%;--y:${q[2]}%;--s:${q[3]}cqw;${k.ink?`--ink:${k.ink}`:''}"><div class="cam"><img src="${f}.jpg" alt=""><p class="name ${hi?'hi':''}" ${hi?'lang="hi"':''} aria-hidden="true"><span>${hi?k.h:k.n}</span></p><img src="${f}-front.webp" alt=""></div></div>`}).join('')).join('');
+function go(a,b,focus){
+ c=(a+C.length)%C.length;p=b;const k=C[c];
+ document.querySelectorAll('.scene').forEach(s=>{const on=s.dataset.k===`${c}-${p}`;s.classList.toggle('off',!on&&s.classList.contains('on'));s.classList.toggle('on',on)});
+ $('#place').textContent=k.p[p][0];$('#facts').textContent=`${k.n==='Wonders'?'Seven Wonders':k.n}. ${k.f}`;
+ $('#route').innerHTML=C.map((x,i)=>`<div class="stop ${i===c?'on':''}"><div class="ticks">${i===c?x.p.map((q,j)=>`<button data-c="${i}" data-p="${j}" aria-label="${q[0]}" class="${j<p?'done':j===p?'now':''}" style="--hold:${HOLD}ms"></button>`).join(''):'<i></i>'}</div><button data-c="${i}" data-p="0">${x.n==='Wonders'?'Seven Wonders':x.n}</button></div>`).join('');
+ if(focus)$(`#route [data-c="${c}"][data-p="${p}"]`)?.focus({preventScroll:true});
+ clearTimeout(timer);if(!location.search.includes('still'))timer=setTimeout(()=>go(c,(p+1)%C[c].p.length),HOLD);
+}
+$('#route').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.c,+b.dataset.p,true)});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(c+1,0);if(e.key==='ArrowLeft')go(c-1,0)});
+window.go=go;go(0,0);
+</script></body></html>

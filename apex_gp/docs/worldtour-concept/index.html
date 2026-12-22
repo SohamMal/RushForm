@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RUSHFORM World Tour menu concept</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090b0d;color:#fff2dc;font:16px/1.5 'Segoe UI',system-ui,sans-serif}
+main{max-width:1320px;margin:auto;padding:32px 20px 80px}h1,h2{font-family:'Segoe UI Black','Arial Black',system-ui,sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4.4vw,48px)}h2{font-size:clamp(21px,2.8vw,30px)}p{max-width:72ch;color:#b4b8c0;margin:8px 0 16px}section{margin-top:60px}b{color:#d4ed00}
+.f{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid #2a2f39}iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;transform:scale(var(--k,1))}
+</style></head><body><main><h1>World Tour on the menu</h1>
+<p>Drawn on the released menu, version 5. Every frame is live: click World Tour, then pick a stop.</p>
+<section><h2>A. Formula / World Tour switch</h2><p><b>Recommended.</b> One switch turns the whole menu into World Tour. The garage becomes the city, and the four modes become the four stops.</p><div class="f"><iframe src="frame.html?o=A" title="Option A" width="1280" height="720"></iframe></div></section>
+<section><h2>A, switched to World Tour</h2><p>Picking a stop changes the picture, the name and the lap. Race and Free Drive are right there, with no extra screen.</p><div class="f"><iframe src="frame.html?o=A&tour" title="Option A in World Tour" width="1280" height="720"></iframe></div></section>
+<section><h2>B. A picture tile in the row</h2><p>World Tour is a fifth tile with its own picture. Pointing at it brings Mumbai up behind the menu.</p><div class="f"><iframe src="frame.html?o=B" title="Option B" width="1280" height="720"></iframe></div></section>
+<section><h2>C. A picture card beside Quick Race</h2><p>World Tour gets a large card of its own. It is hard to miss, but it covers the back of the car.</p><div class="f"><iframe src="frame.html?o=C" title="Option C" width="1280" height="720"></iframe></div></section></main>
+<script>const z=()=>document.querySelectorAll('.f').forEach(f=>f.style.setProperty('--k',f.clientWidth/1280));addEventListener('resize',z);z();</script></body></html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style></head><body><canvas id="c" width="1600" height="900"></canvas><script>
+const W = 1600, H = 900, g = document.getElementById('c').getContext('2d');
+let seed = 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const INFO = {
+  now: { title: 'Today', sub: 'a big box: two long straights and square corners', col: '#888', notes: ['Long, plain straights', 'Square 90° corners', 'Wonders sit beside the road, not around it'],
+    at: [['Golden Bay', 700, -1000], ['Marble Mirror', -410, -1000], ['Colosseum', -960, 100], ['Great Wall', -300, 760], ['Petra', 760, 520], ['Chichén Itzá', 1150, 300], ['Machu Picchu', 1500, 0]] },
+  A: { title: 'A · Switchback Grand Prix', sub: 'climb Machu Picchu on a zig-zag mountain road', col: '#c0503a', notes: ['Three hairpins stacked up the mountain, with green terraces between the legs', 'Fast esses along the Great Wall ridge, above the clouds', 'Twisting Petra canyon, then a long sweeper past the pyramid'],
+    at: [['Golden Bay', 700, -1000], ['Marble Mirror', -410, -1000], ['Colosseum', -1030, 120], ['Great Wall', -250, 760], ['Petra', 780, 600], ['Chichén Itzá', 1150, 330], ['Machu Picchu', 1680, -40]] },
+  B: { title: 'B · Cloud Ridge', sub: 'fast and flowing, like flying', col: '#6a5ac8', notes: ['Huge high-speed curves, almost no braking', 'One long arc along the wall above the sea of clouds', 'A single tight hairpin at the top of Machu Picchu'],
+    at: [['Golden Bay', 700, -1000], ['Marble Mirror', -410, -1000], ['Colosseum', -950, 280], ['Great Wall', -100, 900], ['Petra', 800, 650], ['Chichén Itzá', 1200, 390], ['Machu Picchu', 1500, 860]] },
+  C: { title: 'C · Wonders Ring', sub: 'short and technical, wonders back to back', col: '#2a9a7a', notes: ['Shortest lap: one wonder after another', 'Many slow, tight corners: brakes and skill', 'Shorter straights, so fewer overtaking places'],
+    at: [['Golden Bay', 200, -800], ['Marble Mirror', -250, -800], ['Colosseum', -850, 190], ['Great Wall', 0, 480], ['Petra', 500, 450], ['Chichén Itzá', 950, 450], ['Machu Picchu', 1100, 700]] },
+};
+const COL = ['#e88a3a', '#d880a8', '#c8a070', '#9a7ac8', '#d8603a', '#2aa89a', '#4a9a4a'];
+(async () => {
+  const name = new URLSearchParams(location.search).get('o'), all = await (await fetch('laps.json')).json(), L = all[name], I = INFO[name];
+  g.fillStyle = '#f3e6c8'; g.fillRect(0, 0, W, H); for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(120,90,50,${rnd() * 0.06})`; g.fillRect(rnd() * W, rnd() * H, 2, 2); }
+  const xs = L.control.map((p) => p[0]), ys = L.control.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min(940 / (x1 - x0), 700 / (y1 - y0), 0.36), X = (x) => 80 + (1000 - (x1 - x0) * k) / 2 + (x - x0) * k, Y = (y) => 110 + (y1 - y) * k;
+  const P = L.control.map(([x, y]) => [X(x), Y(y)]);
+  // the land: soft washes for each wonder's zone
+  g.save(); g.filter = 'blur(22px)'; I.at.forEach(([, x, y], i) => { g.fillStyle = COL[i] + '55'; g.beginPath(); g.arc(X(x), Y(y), 85, 0, 7); g.fill(); }); g.restore();
+  // sea under the beach
+  g.fillStyle = 'rgba(70,140,170,0.25)'; g.fillRect(0, Y(y0) + 30, 1120, H);
+  // ink track: shadow, thick ink, dashed centre
+  const path = () => { g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+  g.save(); g.translate(4, 5); path(); g.strokeStyle = 'rgba(60,40,20,0.25)'; g.lineWidth = 13; g.lineJoin = 'round'; g.stroke(); g.restore();
+  path(); g.strokeStyle = '#2e2216'; g.lineWidth = 11; g.lineJoin = 'round'; g.stroke();
+  path(); g.strokeStyle = I.col; g.lineWidth = 5; g.stroke();
+  // start line and direction arrow
+  const [sx, sy] = P[0]; g.fillStyle = '#fff'; g.fillRect(sx - 3, sy - 12, 6, 24); g.fillStyle = '#2e2216'; for (let i = 0; i < 4; i++) g.fillRect(sx - 3 + (i % 2) * 3, sy - 12 + i * 6, 3, 6);
+  const [ax, ay] = P[40]; g.fillStyle = '#2e2216'; g.beginPath(); g.moveTo(ax - 14, ay + 26); g.lineTo(ax + 6, ay + 20); g.lineTo(ax + 6, ay + 32); g.fill();
+  // the seven moments
+  g.textAlign = 'center';
+  I.at.forEach(([n, x, y], i) => { let b = P[0], d = 1e9; P.forEach((p) => { const e = Math.hypot(p[0] - X(x), p[1] - Y(y)); if (e < d) { d = e; b = p; } });
+    const [px, py] = b; g.fillStyle = COL[i]; g.strokeStyle = '#2e2216'; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 15, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 16px Georgia'; g.fillText(i + 1, px, py + 6);
+    const lx = px + (px < 520 ? -30 : 30) * 0, ly = py + (py < 330 ? -26 : 34); g.font = 'bold 17px Georgia'; g.lineWidth = 5; g.strokeStyle = '#f3e6c8'; g.strokeText(i ? n : n + ' · start', Math.max(80, Math.min(1060, lx)), ly); g.fillStyle = '#2e2216'; g.fillText(i ? n : n + ' · start', Math.max(80, Math.min(1060, lx)), ly); });
+  g.textAlign = 'left';
+  // the card on the right
+  g.fillStyle = 'rgba(255,250,236,0.75)'; g.fillRect(1120, 0, 480, H); g.fillStyle = I.col; g.fillRect(1120, 0, 8, H);
+  g.fillStyle = '#2e2216'; g.font = '600 30px Georgia'; g.fillText(I.title, 1155, 90); g.font = 'italic 20px Georgia'; g.fillStyle = '#6a4a30'; g.fillText(I.sub, 1157, 124);
+  g.font = '19px Georgia'; g.fillStyle = '#2e2216'; let y = 190;
+  for (const n of I.notes) { g.fillStyle = I.col; g.beginPath(); g.arc(1162, y - 6, 5, 0, 7); g.fill(); g.fillStyle = '#2e2216'; const words = n.split(' '); let line = ''; for (const w of words) { if (g.measureText(line + w).width > 380) { g.fillText(line, 1178, y); y += 26; line = ''; } line += w + ' '; } g.fillText(line, 1178, y); y += 44; }
+  const corners = { now: '10', A: '19 · 5 hairpins', B: '15 · 1 hairpin', C: '19' }[name];
+  g.font = '600 18px system-ui'; g.fillStyle = '#6a4a30'; g.fillText('LAP LENGTH', 1157, 700); g.fillText('CORNERS', 1157, 780); g.fillText('LONGEST STRAIGHT', 1360, 700);
+  g.font = '600 40px Georgia'; g.fillStyle = '#2e2216'; g.fillText((L.total / 1000).toFixed(1) + ' km', 1157, 745); g.fillText(corners, 1157, 825); g.fillText((Math.round(L.best / 10) * 10 / 1000).toFixed(1) + ' km', 1360, 745);
+  document.title = 'done';
+})();
+</script></body></html>

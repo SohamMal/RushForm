@@ -1,0 +1,60 @@
+--- /d/RUSHFORM/versions/apex_gp_india/apex_gp/src/render/track/mumbai.ts	2026-12-21 04:18:51.523156500 +0530
++++ lab/apex_gp/src/render/track/mumbai.ts	2026-12-21 18:53:34.661961800 +0530
+@@ -1,6 +1,7 @@
+ import * as THREE from 'three';
+ import type { TrackModel } from '../../sim/track/trackModel';
+ import type { Rng } from '../../sim/math/rng';
++import { lalbaugchaRaja } from './lalbaugRaja';
+ import { cruiseShip, spray, swell } from './seaside';
+ import { CityKit, facade, facadeBox, seaMaterial, train, waterSheet, type Facade, type Frame } from './cityKit';
+ import { buildCrowd, type Seat } from './crowd';
+@@ -489,6 +490,8 @@
+ 
+ /* ---------------------------------------------------------------- the city */
+ 
++const RAJA = 1690; // Lalbaugcha Raja's pandal, straight ahead at the end of the old-town straight
++
+ export function buildMumbai(track: TrackModel, footprints: Footprint[], aniso: number, palms: { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry }): THREE.Group {
+   const k = new CityKit(track, footprints, aniso, 1853), w = walls(aniso), B = k.B, rng = k.rng;
+ 
+@@ -534,8 +537,9 @@
+   shivajiStatue(k, 705, 1);
+   mumbaAaiMandir(k, 1200, 1);
+   // Plain stone over the advertising wall in front of the statue and the temple.
+-  for (const [a, b] of [[1168, 1232]]) for (let s = a; s < b; s += 2) { const f = k.frame(s + 1, 1, B - 0.02); k.put(k.paint(0xa89880, 0.95), box(2.02, 1.16, 0.2), f, 0, 0.58, 0, 0, false); k.put(k.paint(0xcbb997, 0.95), box(2.02, 0.14, 0.34), f, 0, 1.16, 0, 0, false); }
++  for (const [a, b] of [[1168, 1232], [RAJA - 34, RAJA + 24]]) for (let s = a; s < b; s += 2) { const f = k.frame(s + 1, 1, B - 0.02); k.put(k.paint(0xa89880, 0.95), box(s > 1300 ? 2.7 : 2.02, 1.16, 0.2), f, 0, 0.58, 0, 0, false); k.put(k.paint(0xcbb997, 0.95), box(s > 1300 ? 2.7 : 2.02, 0.14, 0.34), f, 0, 1.16, 0, 0, false); }
+   vadaPavStall(k, 1560, 1);
++  lalbaugchaRaja(k, RAJA, 1, -0.42);
+   palaceHotel(k, w, 785);
+   stadium(k, -330, 470);
+   seaBridge(k, BRIDGE[0], BRIDGE[1]);
+@@ -570,17 +574,17 @@
+     k.street(a, b, side, { gap: 48, height: [34, 78], styles: [w.glass, w.deco, w.glass], width: [20, 30], depth: 22, leave: 0.3 });
+ 
+   // Traffic, trees and hoardings.
+-  for (const [a, b, side] of [[300, 395, -1], [450, 570, 1], [1030, 1250, -1], [1280, 1990, 1], [1280, 1990, -1], [3950, 4220, -1], [4240, 4420, 1], [4440, 4720, -1], [4440, 4720, 1], [4960, 5060, 1], [5150, 5200, 1]] as const) traffic(k, a, b, side, 2.6);
++  for (const [a, b, side] of [[300, 395, -1], [450, 570, 1], [1030, 1250, -1], [1280, RAJA - 45, 1], [RAJA + 30, 1990, 1], [1280, 1990, -1], [3950, 4220, -1], [4240, 4420, 1], [4440, 4720, -1], [4440, 4720, 1], [4960, 5060, 1], [5150, 5200, 1]] as const) traffic(k, a, b, side, 2.6);
+   traffic(k, BAY[0] + 10, BAY[1] - 10, -1, 5.4, 0.5);
+   for (let s = 20; s < L; s += 17) for (const side of [1, -1] as const) {
+     if ((s > HARBOUR[0] - 20 && s < HARBOUR[1]) || (s > BAY[0] - 20 && s < BRIDGE[1] + 10) || (s > METRO[0] && s < METRO[1]) || s > L - 320 || s < 300 || rng.next() < 0.45) continue;
+-    if (side > 0 && ((s > 1130 && s < 1250) || (s > 1500 && s < 1620))) continue; // keep the mandir and the stall in view
++    if (side > 0 && ((s > 1130 && s < 1250) || (s > 1500 && s < RAJA + 35))) continue; // keep the mandir, the stall and the Raja in view
+     if (side > 0 && s > LOCAL[0] - 40 && s < LOCAL[1] + 30) continue;
+     if (k.front(s, side, 4) === B) stand(leafAt, s, side, B + 4.6, 0.6, 0.95);
+   }
+   for (let s = HARBOUR[0] + 8; s < HARBOUR[1]; s += 15) palm(s, -1, B + 4);
+   // About fifteen, on the street stretches: none along the sea or in front of the Gateway, the statue or the mandir.
+-  hoardings(k, [[285, -1, 0.4], [470, -1, 0.35], [1045, 1, 0.4], [1330, 1, 0.4], [1450, -1, 0.4], [1710, 1, 0.4], [1880, 1, 0.4], [1985, -1, 0.4],
++  hoardings(k, [[285, -1, 0.4], [470, -1, 0.35], [1045, 1, 0.4], [1330, 1, 0.4], [1450, -1, 0.4], [1790, 1, 0.4], [1880, 1, 0.4], [1985, -1, 0.4],
+     [2560, -1, 0.45], [3880, -1, 0.4], [4090, -1, 0.4], [4405, 1, 0.5], [4960, 1, 0.45], [5105, -1, 0.45], [5250, -1, 0.45]]);
+   boats(k, 760, 640, 110, 230, 34, 6);
+   boats(k, -900, 120, 260, 420, 46, 24);
+--- /d/RUSHFORM/versions/apex_gp_india/apex_gp/tools/statue/sculpt.py	2026-12-21 00:37:32.004526000 +0530
++++ lab/apex_gp/tools/statue/sculpt.py	2026-12-21 18:39:38.019699800 +0530
+@@ -632,4 +632,5 @@
+         print(name, c.d.shape, len(p), 'vertices', len(f), 'triangles', flush=True)
+ 
+ 
+-main()
++if __name__ == "__main__":
++    main()

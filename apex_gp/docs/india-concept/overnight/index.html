@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RUSHFORM: overnight report, Jaipur and Taj Mahal</title>
+<style>
+  :root { --bg: #0d1014; --panel: #161b21; --line: #262e37; --text: #e9edf1; --dim: #9aa6b2; --lime: #c8f53a; --pink: #e48a6c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { font-size: 34px; margin: 0 0 6px; letter-spacing: 0.5px; }
+  h1 span { color: var(--lime); }
+  h2 { font-size: 24px; margin: 48px 0 10px; border-left: 4px solid var(--lime); padding-left: 12px; }
+  h3 { font-size: 18px; margin: 26px 0 8px; color: var(--lime); }
+  p, li { color: var(--text); }
+  .dim { color: var(--dim); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure img { width: 100%; display: block; }
+  figcaption { padding: 10px 14px; font-size: 14px; color: var(--dim); }
+  figcaption b { color: var(--text); }
+  .hero img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 600; }
+  code { background: #0a0c0f; padding: 2px 6px; border-radius: 4px; color: var(--lime); }
+  .ok { color: var(--lime); font-weight: 600; }
+  .todo li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Overnight report: <span>Jaipur</span> and the <span>Taj Mahal</span></h1>
+  <p class="dim">Written on 2026-12-21 while you slept. Both are drivable drafts on a new branch. Nothing is merged, pushed or uploaded, and Mumbai is unchanged.</p>
+
+  <div class="card">
+    <b>In one line:</b> two new circuits you can drive now. <b>Jaipur Pink City</b> (4.5 km, golden morning) is the second India city, and the <b>Taj Mahal Riverside</b> circuit (4.7 km, sunrise) is the first of the 7 Wonders and the link between the two universes. Both pass every test, the AI drives clean laps on both, and they run as fast as Mumbai or faster.
+  </div>
+
+  <h2>How to drive them</h2>
+  <div class="card">
+    <p>Start the India draft server (the <code>india-dev</code> entry, port 5201), then open:</p>
+    <p><code>http://localhost:5201/?mode=practice&amp;track=jaipur</code><br><code>http://localhost:5201/?mode=practice&amp;track=taj</code></p>
+    <p class="dim">They are also in the circuit list, next to Mumbai. The draft copy is <code>D:\RUSHFORM\versions\apex_gp_india</code>, branch <code>feature/india-cities</code>, which starts from your committed Mumbai.</p>
+  </div>
+
+  <h2>Jaipur Pink City: golden morning, 4.5 km</h2>
+  <div class="hero"><img src="j_windsfront.jpg" alt="Palace of winds"></div>
+  <p class="dim">The palace of winds from across the road: about 230 small bay windows, each with its own little dome, rising to the crest.</p>
+  <h3>The lap, in order</h3>
+  <ol>
+    <li><b>The boulevard</b> past the museum in its garden (domed tower, arcades, chhatris). Start and pits are here.</li>
+    <li><b>Through the pink city gate</b> into the walled city. The city wall runs off both sides.</li>
+    <li><b>The bazaar:</b> pink arcades with shops in every arch and white line-work round the windows.</li>
+    <li><b>Round the square</b> with its fountain pavilion, then north <b>past the palace of winds</b>.</li>
+    <li><b>West past the observatory</b> (the giant sundial with its stair and quadrants, the sunken bowls, a ring instrument) and the <b>palace gate</b> with its seven-storey tower.</li>
+    <li><b>Out through the north gate</b> and flat out <b>along the lake</b>: the water palace sits in the middle, with rocky hills behind it, two hill forts on top and a long wall running along the ridges.</li>
+    <li><b>Under the painted gate</b> (yellow, with bands of colour) and back to the boulevard.</li>
+  </ol>
+  <p>Extras: kites in the sky over the old city, camel carts parked along the lake road, autos and taxis in the bazaar, and 7 painted boards ("जयपुर Pink City Grand Prix", "पधारो! Welcome, racers", "घेवर: Sweet speed", "नीला: Blue pottery").</p>
+  <div class="grid">
+    <figure><img src="j_lakeview.jpg" alt=""><figcaption><b>The lake:</b> the water palace, the hills, a fort on the summit.</figcaption></figure>
+    <figure><img src="j_lake.jpg" alt=""><figcaption><b>Driver's view on the lake road:</b> railings, so the water stays in sight.</figcaption></figure>
+    <figure><img src="j_gate.jpg" alt=""><figcaption><b>The pink city gate</b> where the bazaar begins.</figcaption></figure>
+    <figure><img src="j_bazaar.jpg" alt=""><figcaption><b>The bazaar:</b> pink arcades on both sides.</figcaption></figure>
+    <figure><img src="j_north.jpg" alt=""><figcaption><b>The north gate</b>, with the hills showing through.</figcaption></figure>
+    <figure><img src="j_painted.jpg" alt=""><figcaption><b>The painted gate</b> on the way home.</figcaption></figure>
+    <figure><img src="j_museum.jpg" alt=""><figcaption><b>The museum</b> in its garden, on the start straight.</figcaption></figure>
+    <figure><img src="j_obs.jpg" alt=""><figcaption><b>The observatory:</b> the great sundial beside the road.</figcaption></figure>
+    <figure><img src="j_high.jpg" alt=""><figcaption><b>From above:</b> the walled city and the lap.</figcaption></figure>
+  </div>
+
+  <h2>Taj Mahal Riverside: sunrise, 4.7 km</h2>
+  <div class="hero"><img src="t_hero.jpg" alt="Taj Mahal from the garden"></div>
+  <p class="dim">Our own model, built to the monument's published proportions: marble plinth with arches, chamfered corners, a great arch on every face, the drum, the onion dome with its gilded finial, four chhatris, and four minarets that lean very slightly outwards. The mosque and its twin flank it in red sandstone.</p>
+  <h3>The lap, in order</h3>
+  <ol>
+    <li><b>Start straight north past the fort:</b> a double ring of red walls with round bastions, a moat, a twin-towered gate facing the road and marble palaces inside.</li>
+    <li><b>Over the river</b> on the first bridge.</li>
+    <li><b>Along the far bank</b> with the Taj straight across the water on your right, for about a kilometre. This is the signature view.</li>
+    <li><b>Back over the second bridge</b>, through the <b>old quarter</b> (sandstone and ochre shops).</li>
+    <li><b>Along the south road past the great gate</b>: red sandstone framed in white, eleven little domes along the top, corner turrets.</li>
+  </ol>
+  <div class="grid">
+    <figure><img src="t_dawn.jpg" alt=""><figcaption><b>From the far bank road</b>, across the river at sunrise.</figcaption></figure>
+    <figure><img src="t_garden.jpg" alt=""><figcaption><b>The garden from above:</b> lawns in fours, water channels, the marble pool and cypress rows.</figcaption></figure>
+    <figure><img src="t_gate.jpg" alt=""><figcaption><b>The great gate</b> from the south road.</figcaption></figure>
+    <figure><img src="t_bridge.jpg" alt=""><figcaption><b>The first bridge</b>, with the Taj and the fort on the right.</figcaption></figure>
+    <figure><img src="t_quarter.jpg" alt=""><figcaption><b>The old quarter</b> between the bridge and the south road.</figcaption></figure>
+    <figure><img src="t_high.jpg" alt=""><figcaption><b>From above:</b> the river, the monument and its grounds, and the lap round them.</figcaption></figure>
+  </div>
+
+  <h2>Checks</h2>
+  <table>
+    <tr><th>Check</th><th>Jaipur</th><th>Taj Mahal</th><th>Mumbai (for comparison)</th></tr>
+    <tr><td>AI laps (3 paces, 3 laps each)</td><td class="ok">Clean, about 66 s</td><td class="ok">Clean, about 64 s</td><td>Clean, 93.9 s</td></tr>
+    <tr><td>Time per picture, Low (this laptop)</td><td>4 to 8 ms</td><td>4 to 10 ms</td><td>6 to 10 ms</td></tr>
+    <tr><td>Time per picture, High</td><td>12 to 16 ms</td><td>13 to 16 ms</td><td>14 to 17 ms</td></tr>
+    <tr><td>Things drawn at once, Low</td><td>180 to 320</td><td>190 to 250</td><td>220 to 810</td></tr>
+  </table>
+  <p class="dim">16 ms per picture is 60 frames a second. Measured in a 1280 x 720 test window on your Radeon 860M laptop. The game's full tests, typecheck, lint and build: see the last line of this page.</p>
+  <p>One fix on the way: at full pace, the AI ran wide at the fast left-hander at the end of Jaipur's lake road (284 km/h into it). I opened that corner up, and it is now clean at every pace.</p>
+
+  <h2>Still rough (honest list)</h2>
+  <ul class="todo">
+    <li><b>Wall boards still say Kestrel Engineering</b> on both new circuits, as you asked ("not now"). The big painted boards on both do show <b>Malvadkar Engineering</b>, because those are new art, not the old boards. Say the word if you want those removed too.</li>
+    <li><b>The Taj garden</b> is a bit plain from the ground: flat lawns, simple cone cypresses, no flower beds yet.</li>
+    <li><b>The Taj's inlay and lettering</b> are thin dark lines, not real patterns. From the road it reads fine; close up it's plain marble.</li>
+    <li><b>Jaipur's far city</b> is scattered plain blocks; from the road you mostly see the first row, which is detailed.</li>
+    <li><b>The observatory</b> is recognisable but simplified.</li>
+    <li><b>Grandstands, pit buildings and catch fences</b> are the standard ones from every circuit.</li>
+    <li><b>Jaipur's hills</b> are a little too peaky in places.</li>
+    <li><b>Names:</b> the laps are "Jaipur Pink City Circuit" and "Taj Mahal Riverside Circuit". The real palaces, gates and monuments are not named on screen, except small Hindi signs. Hawa Mahal has its name on a small plaque (हवा महल).</li>
+    <li><b>No one has driven them yet but the AI.</b> Please drive both and tell me what feels wrong.</li>
+  </ul>
+
+  <h2>What I built so later cities go faster</h2>
+  <ul>
+    <li><code>tools/cityLap.mjs</code>: one shared lap builder. A new city is now a list of corners (see <code>build-jaipur.mjs</code>, <code>build-taj.mjs</code>).</li>
+    <li><code>src/render/track/indiaKit.ts</code>: shared Indian parts: onion domes, chhatris, bay windows (jharokhas), pointed-arch gates and walls, battlements, rocky hills with walls along the ridges, tree planting.</li>
+    <li>Mumbai's traffic, lamps, boats and painted boards are now shared too (Mumbai looks exactly the same).</li>
+    <li>Fixed a trap: the game measures distance from the start line, which sat 300 m after where my lap builder starts counting. The new laps put both at the same point, so landmarks land where they are written.</li>
+  </ul>
+
+  <h2>Next cities and Wonders (proposals, nothing built)</h2>
+  <p class="dim">Same pattern each time: one lap, a time of day of its own, four or five famous places in order. I'd build them in this order, each with pictures for your approval first.</p>
+  <table>
+    <tr><th>Circuit</th><th>Light</th><th>The lap</th></tr>
+    <tr><td><b>Delhi</b> (city)</td><td>Winter haze</td><td>The grand avenue to India Gate, round Connaught Place's white colonnades, past the Red Fort walls and Qutub Minar. Long straights. (Separate from your IIT Delhi campus track.)</td></tr>
+    <tr><td><b>Kolkata</b></td><td>Night</td><td>Across the great steel cantilever bridge, trams beside the road, yellow taxis, festival lights, the white marble memorial in its park.</td></tr>
+    <tr><td><b>Goa</b></td><td>Golden hour</td><td>Beach road with palms, the white church on its steps, bright Portuguese houses, a river bridge. Flowing and fast.</td></tr>
+    <tr><td><b>Ladakh</b></td><td>Clear day</td><td>Blue lake, snow peaks, prayer flags, a monastery on a hill. The wild final. The road stays flat; the mountains are around it.</td></tr>
+    <tr><td><b>Great Wall</b> (Wonder 2)</td><td>Misty morning</td><td>A road along the foot of the wall as it climbs the ridges between watchtowers. The ridge-wall tool from Jaipur already does most of this.</td></tr>
+    <tr><td><b>Petra</b></td><td>Late light</td><td>Through a narrow rock canyon that opens on the carved temple front.</td></tr>
+    <tr><td><b>Colosseum</b></td><td>Night</td><td>Roman streets and one full lap round the arena, the forum ruins on one side.</td></tr>
+    <tr><td><b>Chichén Itzá</b></td><td>Midday</td><td>Jungle road circling the stepped pyramid.</td></tr>
+    <tr><td><b>Machu Picchu</b></td><td>Clouds</td><td>Stone terraces with the green peak behind.</td></tr>
+    <tr><td><b>Christ the Redeemer</b></td><td>Sunset</td><td>Beach front with the statue high on its mountain.</td></tr>
+  </table>
+
+  <h2>What I need from you</h2>
+  <ol>
+    <li>Drive Jaipur and the Taj. What do you want changed?</li>
+    <li>Keep "Malvadkar Engineering" on the new circuits' painted boards, or Mumbai only?</li>
+    <li>Which goes next: Delhi city, or the Great Wall (Wonder 2)?</li>
+    <li>When you're happy, say "commit it" and I'll commit both to <code>feature/india-cities</code>.</li>
+  </ol>
+  <p class="dim" id="tests">Full checks: <span id="testline" class="ok">all 318 tests passed; typecheck, lint and build clean.</span></p>
+</main>
+</body>
+</html>

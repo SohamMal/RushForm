@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RUSHFORM Update A concept: from practice to racing</title>
+<style>
+  :root { --lime:#d7ff3f; --line:rgba(255,255,255,.14); --text:#eef3f6; --muted:#98a7b4; }
+  body { margin:0; padding:28px; background:#05080b; color:var(--text); font-family:system-ui,'Segoe UI',Roboto,Arial,sans-serif; }
+  h1 { font:italic 900 28px 'Segoe UI',system-ui; letter-spacing:1px; margin:0 0 4px; }
+  h1 span { color:var(--lime); }
+  .lede { color:var(--muted); margin:0 0 28px; max-width:860px; line-height:1.5; }
+  .concept { display:flex; gap:28px; align-items:flex-start; margin-bottom:40px; flex-wrap:wrap; }
+  .frame { position:relative; width:800px; height:600px; flex:none; overflow:hidden; border:1px solid #222; border-radius:6px; background:#0b1117 center/cover no-repeat; }
+  .notes { width:340px; line-height:1.5; font-size:14px; }
+  .notes h2 { font:italic 800 18px system-ui; color:var(--lime); letter-spacing:1px; margin:0 0 8px; }
+  .notes .tag { display:inline-block; font:700 11px system-ui; letter-spacing:1px; padding:3px 7px; border:1px solid var(--lime); color:var(--lime); border-radius:3px; margin-bottom:10px; }
+  .notes ul { padding-left:18px; margin:8px 0; } .notes li { margin-bottom:6px; }
+  .notes .q { color:#ffcf5a; }
+  /* game pieces */
+  .flash { position:absolute; top:22%; left:50%; transform:translateX(-50%); padding:10px 20px; background:rgba(5,10,15,.85); border:1px solid rgba(215,255,63,.5); color:var(--lime); font:italic 800 20px system-ui; letter-spacing:2px; white-space:nowrap; }
+  .card { position:absolute; left:50%; bottom:34px; transform:translateX(-50%); width:410px; padding:14px 18px 16px; background:rgba(7,12,18,.94); border:1px solid var(--line); border-top:2px solid var(--lime); border-radius:4px; }
+  .card h3 { margin:0 0 6px; font:italic 800 18px system-ui; letter-spacing:2px; color:var(--lime); }
+  .card p { margin:0 0 4px; font-size:13px; }
+  .card .sub { color:var(--muted); font-size:12px; }
+  .foot { display:flex; gap:6px; margin-top:12px; justify-content:flex-end; }
+  .foot b { padding:7px 12px; font:700 12px system-ui; background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:3px; }
+  .foot b.primary { background:var(--lime); color:#0b1117; border-color:var(--lime); }
+  .dim { position:absolute; inset:0; background:rgba(0,0,0,.35); }
+  .pause { position:absolute; left:0; top:0; bottom:0; width:350px; background:linear-gradient(90deg,rgba(5,8,11,.95),rgba(5,8,11,.85)); padding:180px 24px 0; box-sizing:border-box; }
+  .pause h2 { font:italic 900 26px 'Segoe UI'; margin:0 0 8px; padding-bottom:8px; border-bottom:2px solid var(--lime); width:300px; }
+  .pause small { color:var(--muted); font-size:11px; display:block; margin-bottom:12px; }
+  .pause i { display:block; width:210px; padding:7px 10px; margin-bottom:6px; font:italic 800 11px system-ui; letter-spacing:1px; border:1px solid var(--line); background:rgba(255,255,255,.04); }
+  .pause i.on { background:var(--lime); color:#0b1117; border-color:var(--lime); }
+  .pause i.new { border-color:var(--lime); color:var(--lime); }
+  .badge { font:800 9px system-ui; background:var(--lime); color:#0b1117; padding:1px 5px; border-radius:2px; margin-left:6px; font-style:normal; }
+  .results { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:560px; padding:20px 26px; background:rgba(7,12,18,.96); border:1px solid var(--line); border-top:2px solid var(--lime); border-radius:4px; }
+  .results h2 { margin:0 0 12px; font:italic 800 18px system-ui; letter-spacing:2px; color:var(--lime); }
+  table { border-collapse:collapse; width:100%; font-size:12px; }
+  th { text-align:left; color:var(--muted); font-size:10px; letter-spacing:1px; padding:3px 10px 5px 0; }
+  td { padding:3px 10px 3px 0; } td:first-child { font:800 13px Consolas,monospace; width:30px; }
+  tr.me td { color:var(--lime); }
+  .tc { display:inline-block; width:4px; height:11px; margin-right:6px; vertical-align:-1px; }
+  .hint { margin:12px 0 0; font-size:12px; color:var(--muted); }
+  .hint b { color:var(--text); }
+  .modes { position:absolute; left:24px; top:150px; width:256px; height:386px; background:#0b0d10; }
+  .mode { height:94px; margin-bottom:4px; padding:10px 12px; box-sizing:border-box; border:1px solid #2a2d33; background:#121418; }
+  .mode.on { border-color:#5c6b1f; background:#1d2210; }
+  .mode b { display:block; font:italic 900 20px 'Segoe UI'; }
+  .mode em { display:block; font:800 10px system-ui; color:var(--lime); letter-spacing:1px; font-style:normal; margin:3px 0; }
+  .mode span { font-size:10.5px; color:#ccd; }
+  .gone { position:absolute; left:290px; top:340px; transform:rotate(-4deg); padding:6px 10px; font:800 11px system-ui; color:#ff8a6a; border:1px dashed #ff8a6a; background:rgba(0,0,0,.7); }
+</style>
+</head>
+<body>
+<h1>RUSH<span>FORM</span> · Update A concept</h1>
+<p class="lede">Today a first-time CrazyGames player lands in Practice, alone on the track. To race other cars they need Pause → Main menu → Enter Paddock → Grand Prix → Start → choose tyres → a full qualifying lap. That's six clicks, a tyre choice and a solo lap before the lights go out, with about four minutes of playtime on average. These four screens shorten that path. The art is the real game frame; only the overlays are new, built from the game's existing styles.</p>
+
+<div class="concept">
+  <div class="frame" style="background-image:url(practice.jpg)">
+    <div class="flash">NEW PERSONAL BEST · 1:52.384</div>
+    <div class="card">
+      <h3>READY TO RACE?</h3>
+      <p><b>Quick race</b> · 3 laps against 9 cars</p>
+      <p class="sub">Your best lap counts as qualifying: you start <b style="color:var(--lime)">P7</b>.</p>
+      <div class="foot"><b>Keep practising</b><b class="primary">Race now ⏎</b></div>
+    </div>
+  </div>
+  <div class="notes">
+    <span class="tag">1 · PRACTICE</span>
+    <h2>Invite to race after every lap</h2>
+    <ul>
+      <li>At the end of each completed practice lap, a small card appears at the bottom for about 8 seconds, then hides itself. Enter starts the race. Keep driving and it goes away.</li>
+      <li><b>Quick race</b> skips the setup screen, the tyre choice and the qualifying lap. It uses 3 laps, 9 opponents, Medium AI and medium tyres. Your practice best decides your grid slot, the same way a qualifying lap does.</li>
+      <li>A new best lap now shows <b>NEW PERSONAL BEST</b>. Today it's saved without a word.</li>
+    </ul>
+    <p class="q">Open choice: show the card after every lap, or only after a new best lap?</p>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="frame" style="background-image:url(practice.jpg)">
+    <div class="pause">
+      <h2>PAUSED</h2>
+      <small>Press P to resume · O for driving assists</small>
+      <i class="on">RESUME</i>
+      <i class="new">QUICK RACE · 3 LAPS<span class="badge">NEW</span></i>
+      <i>DRIVING GUIDE</i>
+      <i>RESTART</i>
+      <i>MAIN MENU</i>
+    </div>
+  </div>
+  <div class="notes">
+    <span class="tag">2 · PAUSE IN PRACTICE</span>
+    <h2>Quick race in the pause menu</h2>
+    <ul>
+      <li>The same Quick race, one click from Pause, for players who pause looking for "what else is there".</li>
+      <li>Only shown in Practice. Pausing a race or qualifying stays as it is.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="frame" style="background-image:url(practice.jpg)">
+    <div class="dim"></div>
+    <div class="results">
+      <h2>RACE RESULT</h2>
+      <table>
+        <tr><th>POS</th><th>DRIVER</th><th>TIME / GAP</th><th>BEST LAP</th><th>PTS</th></tr>
+        <tr><td>1</td><td><i class="tc" style="background:#e8002d"></i>R. Castell</td><td>5:41.902</td><td>1:51.210</td><td>25</td></tr>
+        <tr><td>2</td><td><i class="tc" style="background:#ff8000"></i>J. Okafor</td><td>+3.418</td><td>1:51.634</td><td>18</td></tr>
+        <tr class="me"><td>3</td><td><i class="tc" style="background:#d7ff3f"></i>You</td><td>+6.077</td><td>1:52.019</td><td>15</td></tr>
+        <tr><td>4</td><td><i class="tc" style="background:#27f4d2"></i>M. Lindqvist</td><td>+9.950</td><td>1:52.380</td><td>12</td></tr>
+        <tr><td>…</td><td colspan="4" style="color:var(--muted)">6 more</td></tr>
+      </table>
+      <p class="hint">You started <b>P7</b> and finished <b>P3</b> (+4). Your best lap this race: <b>1:52.019</b>.</p>
+      <div class="foot"><b>Main menu</b><b>Start a championship</b><b class="primary">Race again ⏎</b></div>
+    </div>
+  </div>
+  <div class="notes">
+    <span class="tag">3 · END OF A SINGLE RACE</span>
+    <h2>One obvious next step</h2>
+    <ul>
+      <li>Today this screen offers only <b>Main menu</b> and <b>Restart race</b>.</li>
+      <li><b>Race again</b> (Enter) is the old Restart race with a clearer name.</li>
+      <li><b>Start a championship</b> opens the existing championship setup on this circuit. It's the feature that already saves between visits, and the reason to come back tomorrow.</li>
+      <li>One line of feedback: places gained and your best lap. It's a small reward, and a target for the next try.</li>
+    </ul>
+    <p>Championship rounds keep their current buttons.</p>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="frame" style="background-image:url(modes.jpg)">
+    <div class="modes">
+      <div class="mode on"><b>GRAND PRIX</b><em>RACE WEEKEND</em><span>Qualifying, grid start &amp; full race against up to 19 AI cars.</span></div>
+      <div class="mode"><b>CHAMPIONSHIP</b><em>4–18 ROUNDS</em><span>Your season: choose the number of rounds and the circuits.</span></div>
+      <div class="mode"><b>PRACTICE</b><em>FREE DRIVE</em><span>Solo track session to learn braking points and lines.</span></div>
+    </div>
+    <div class="gone">Career card removed</div>
+  </div>
+  <div class="notes">
+    <span class="tag">4 · CRAZYGAMES BUILD ONLY</span>
+    <h2>Hide what isn't ready</h2>
+    <ul>
+      <li>The greyed-out <b>Career · Coming soon</b> card is removed from mode select.</li>
+      <li>The <b>Formation lap · Coming soon</b> row is removed from race settings.</li>
+      <li>Your own build (not CrazyGames) keeps both, so nothing is lost. They come back when those features ship.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

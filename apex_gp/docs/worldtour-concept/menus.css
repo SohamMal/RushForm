@@ -1,0 +1,170 @@
+/* Copy of the game's src/ui/menus.css for this concept only. */
+/* Main menu and circuit screen: one big card to get racing, race settings tucked into a side panel. */
+.overlay.menu.mainmenu:has(> .sm) {position:fixed;inset:0;transform:none;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;overflow:auto;padding:0;border:0;border-radius:0;background:#090b0d;color:#fff2dc;backdrop-filter:none;font-family:system-ui,sans-serif}
+.sm {position:relative;isolation:isolate;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:clamp(10px,2.5vh,24px) max(3vw,16px)}
+.sm-head {display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid #fff2dc33;padding-bottom:8px}
+.sm-kicker {font:800 11px system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#d4ed00}
+.sm-panel {background:#14171df2;border:1px solid #2a2f39;border-radius:10px;color:#fff2dc;font-family:system-ui,sans-serif;text-align:left;cursor:pointer}
+.sm-go {background:#d4ed00;color:#0b0d0f;border:0;transform:skewX(-10deg);padding:14px 36px;font:italic 900 clamp(16px,1.6vw,20px) 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase;white-space:nowrap;cursor:pointer}
+.sm-go:hover {background:#e6ff3a}.sm-go:disabled {opacity:.45;cursor:default}
+
+/* Main menu */
+.mn {overflow:hidden}
+/* Living picture: it drifts, a light passes over it, and each mode has its own framing. Moving layers only (cheap on integrated graphics). */
+.mn-art {position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none}
+.mn-art i {position:absolute;inset:0;background:url('paddock.webp') right 40%/82% no-repeat;transform-origin:65% 55%;transition:opacity .5s,scale .7s,translate .7s}
+.mn-art i + i {background:none center/cover;opacity:0}
+.mn-art b {position:absolute;top:0;bottom:0;left:-40%;width:35%;background:linear-gradient(105deg,transparent,#ffffff12,transparent);opacity:0}
+.mn-art::after {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#090b0d 8%,#090b0d00 48%),linear-gradient(0deg,#090b0d 6%,#090b0d00 40%)}
+.mn[data-look=championship] .mn-art i {scale:1.14;translate:3% -2%}
+.mn[data-look=practice] .mn-art i {scale:1.22;translate:-7% 2%}
+.mn[data-look=grandprix] .mn-art i {scale:1.06}
+.mn[data-look=career] .mn-art i + i {opacity:.9}
+@media(prefers-reduced-motion:no-preference) {
+  .mn-art i {animation:mn-drift 14s ease-in-out infinite alternate}
+  .mn-art b {opacity:1;animation:mn-glint 8s linear infinite}
+}
+@keyframes mn-drift {to {transform:scale(1.07) translateX(-1.6%)}}
+@keyframes mn-glint {from {transform:translateX(0)} 60%, to {transform:translateX(420%)}}
+.mn-links {display:flex;gap:clamp(10px,2vw,22px);flex-wrap:wrap;justify-content:flex-end}
+.mn-links button {background:none;border:0;padding:8px 0;color:#fff2dc;font:italic 800 13px system-ui,sans-serif;text-transform:uppercase;cursor:pointer}
+.mn-links button:hover {color:#d4ed00}
+.mn-body {flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding-top:14px}
+.mn-hero {width:min(470px,100%);box-sizing:border-box;padding:clamp(14px,3vh,22px) 24px;border:2px solid #d4ed00;cursor:default}
+.mainmenu .mn-hero h1 {margin:6px 0 4px;font:italic 900 clamp(32px,7.5vh,54px)/1 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase;color:#fff2dc}
+.mainmenu .mn-hero p {margin:0 0 clamp(10px,2.5vh,18px);font-size:15px;color:#c9ccd3}
+.mn-tiles {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.mn-tile {min-height:clamp(64px,12.5vh,92px);padding:clamp(10px,2vh,16px) 18px}
+.mn-tile b {display:block;font:italic 900 clamp(17px,2.1vw,26px) 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase}
+.mn-tile span {display:block;margin-top:4px;font-size:13px;color:#9aa0ab}
+.mn-tile:hover,.mn-tile:focus-visible {border-color:#d4ed00;background:#1b2010f2}
+.mn-tile:disabled {opacity:.55;cursor:default}
+
+/* Circuit screen */
+.ct {height:100%;min-height:560px}
+.ct-title {margin-top:10px}
+.mainmenu .ct-title h2 {margin:0;font:italic 900 clamp(26px,5vh,40px)/1.1 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase;color:#fff2dc;letter-spacing:0}
+.mainmenu .ct .mm-champ {margin:8px 0 0;border-radius:10px}
+.ct-stage {flex:1;min-height:150px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:center}
+.mainmenu .ct-info h3 {margin:6px 0 8px;font:italic 900 clamp(30px,min(7.5vh,4.6vw),56px)/1 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase;color:#fff2dc}
+.mainmenu .ct-info p {margin:0;font-size:15px;color:#c9ccd3}
+.ct-facts {display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:clamp(8px,2.5vh,20px)}
+.ct-facts b {display:block;font:italic 900 clamp(20px,3.8vh,28px) 'Segoe UI Black',system-ui,sans-serif}
+.ct-facts span {font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9aa0ab}
+.ct-map {position:relative;align-self:stretch;min-height:0}
+.ct-map svg {position:absolute;inset:4% 0;width:100%;height:92%;max-height:none}
+.ct-map path,.ct-card path {vector-effect:non-scaling-stroke}
+.ct-strip {display:flex;gap:10px;margin-bottom:12px}
+.ct-arrow {flex:none;width:40px;border-radius:10px;background:#14171df2;border:1px solid #2a2f39;color:#fff;font-size:20px;cursor:pointer}
+.ct-cards {flex:1;min-width:0;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}
+.ct-card {flex:0 0 calc((100% - 50px) / 6);min-width:0;box-sizing:border-box;padding:6px 10px 8px}
+.ct-card i {display:block;height:clamp(34px,8vh,58px)}.ct-card svg {width:100%;height:100%}
+.ct-card circle,.ct-card line {display:none}
+.ct-card b {display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-card span {display:block;font-size:11px;color:#9aa0ab}.ct-card em {font-style:normal;font-weight:800;text-transform:uppercase;color:#d4ed00}
+.ct-card.on {border-color:#d4ed00;background:#1b2010f2}
+.ct-foot {display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;border-top:1px solid #fff2dc33;padding-top:10px}
+.ct-foot .sm-go {margin-left:auto}
+.ct-setup {display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:11px 16px}
+.ct-setup b {font:800 13px system-ui,sans-serif;text-transform:uppercase;color:#d4ed00}
+.ct-setup span {font-size:14px;color:#c9ccd3}
+.ct-setup:hover {border-color:#d4ed00}
+.ct-rounds {display:flex;align-items:center;gap:8px;font:800 12px system-ui,sans-serif;text-transform:uppercase}
+.ct-phone {margin-left:auto;margin-right:18px;background:none;border:0;color:#fff2dc;font:italic 800 13px system-ui,sans-serif;text-transform:uppercase;cursor:pointer}
+
+/* Race settings side panel */
+.ct-shade {position:fixed;inset:0;z-index:2;background:#05070acc}
+.ct-drawer {position:fixed;z-index:3;top:0;right:0;bottom:0;width:min(520px,100%);box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:18px 24px;background:#101216;border-left:2px solid #d4ed00}
+.mainmenu .ct-drawer h2 {margin:0 0 4px;font:italic 900 30px 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase;color:#fff2dc;letter-spacing:0}
+.mainmenu .ct-drawer .menu-row {display:block;flex:none;margin:0;background:#14171df2;border:1px solid #2a2f39;border-radius:10px;padding:9px 14px}
+.ct-drawer .menu-label {margin-bottom:6px;font:800 13px system-ui,sans-serif}
+.ct-drawer .menu-label small {display:block;font-weight:400;font-size:11px;color:#9aa0ab}
+.ct-drawer .seg {display:flex;gap:4px}
+.ct-drawer .seg button {flex:1;min-width:0;padding:7px 4px;border:0;border-radius:4px}
+.ct-drawer .seg button.on {background:#d4ed00;color:#0b0d0f}
+.ct-drawer .sm-go {flex:none;align-self:flex-end;margin-top:auto}
+
+@media(max-width:1100px) {
+  .ct-card {flex-basis:calc((100% - 40px) / 5)}
+}
+@media(max-width:700px) {
+  .mn-art i:first-child {background-position:center 18%;background-size:130%}
+  .mn-art::after {background:linear-gradient(0deg,#090b0d 45%,#090b0d00)}
+  .mn-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ct {height:auto;min-height:100%}
+  .ct-stage {grid-template-columns:minmax(0,1fr);gap:8px;padding-block:10px}
+  .ct-map {height:210px}
+  .ct-arrow {display:none}
+  .ct-card {flex-basis:42%}
+  .ct-foot .sm-go {margin:0;width:100%}
+  .ct-setup {width:100%;box-sizing:border-box}
+}
+/* A phone on its side: less height than the screens need, so they scroll. */
+@media(max-height:500px) {
+  .ct {height:auto;min-height:100%}
+  .ct-stage {min-height:190px}
+  .mn-hero p {margin-bottom:8px}
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .enter :is(.mn-tile,.ct-card) {animation:ui-rise .45s cubic-bezier(.2,1.2,.4,1) backwards}
+  .enter :is(.mn-hero,.ct-info) {animation:ui-slide .42s cubic-bezier(.2,.8,.2,1) backwards}
+  .enter .ct-map {animation:ui-zoom .55s cubic-bezier(.2,.8,.2,1) backwards}
+  .enter :is(.mn-tile,.ct-card):nth-child(2) {animation-delay:.06s}
+  .enter :is(.mn-tile,.ct-card):nth-child(3) {animation-delay:.12s}
+  .enter :is(.mn-tile,.ct-card):nth-child(4) {animation-delay:.18s}
+  .mn-tile,.ct-card {transition:transform .15s ease,border-color .15s}
+  .mn-tile:hover,.ct-card:hover {transform:translateY(-3px)}
+}
+@media(max-width:500px) {
+  .sm-head .rf-signature {font-size:20px}
+  .mn-links {gap:2px 12px}
+  .sm .mn-links button,.sm .ct-phone {font-size:11px;white-space:nowrap}
+  .ct .mm-back {white-space:nowrap}
+  .mainmenu .ct .ct-phone {display:none} /* no room here; the main menu has it */
+}
+
+/* Cars on the academy and offer cards */
+.cr-car {display:block;width:100%;height:auto;aspect-ratio:18/7;object-fit:contain;pointer-events:none}
+.mainmenu.career .mm-mode-card.cr-academy {border-top:4px solid var(--team);align-items:flex-start}
+.cr-academy .cr-car {order:-2;margin-bottom:6px}
+.cr-offer .cr-car {margin:-4px 0 6px}
+.career .cr-col .mm-modes:has(.cr-academy) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px}
+
+/* Medals */
+.medal {display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;text-decoration:none;background:var(--medal)}
+.medal.gold, .ct-medal.gold {--medal:#ffd34d} .medal.silver, .ct-medal.silver {--medal:#cfd6e0} .medal.bronze, .ct-medal.bronze {--medal:#d8894a}
+.ct-medal b {color:var(--medal)}
+
+/* Start lights: big enough to read at a glance */
+.start-lights {top:9vh;gap:clamp(8px,1.4vw,18px);padding:clamp(10px,1.4vw,18px) clamp(12px,1.7vw,22px);border:2px solid #2a2f39;border-radius:14px}
+.start-lights i {width:clamp(34px,min(6vw,9vh),74px);height:clamp(34px,min(6vw,9vh),74px)}
+.start-lights i.on {box-shadow:0 0 46px 8px #e10600aa}
+
+/* Flyover before the start */
+body.flying > :not(#game):not(.flyover):not(.overlay) {visibility:hidden !important}
+body.flying > .overlay {z-index:36 !important} /* the pause box stays usable */
+.flyover {position:fixed;inset:0;z-index:35;color:#fff2dc;font-family:system-ui,sans-serif;cursor:pointer}
+.flyover[hidden] {display:none}
+.flyover::before, .flyover::after {content:'';position:absolute;left:0;right:0;height:9vh;background:#000}
+.flyover::before {top:0} .flyover::after {bottom:0}
+.fo-card {position:absolute;left:4vw;bottom:13vh;border-left:6px solid #d4ed00;padding:14px 26px;background:#0b0d10e6}
+.fo-card span {font:800 12px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#d4ed00}
+.fo-card h2 {margin:4px 0;font:italic 900 clamp(28px,5vw,54px)/1.05 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase;color:#fff2dc}
+.fo-card p {display:flex;flex-wrap:wrap;gap:4px 24px;margin:0;font-size:14px;color:#c9ccd3}.fo-card i {font-style:normal}
+.flyover button {position:absolute;z-index:1;right:3vw;bottom:2vh;background:none;border:0;color:#fff2dc;font:800 12px system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+
+/* Finish card */
+.fs-result {position:relative;margin:auto;width:min(720px,100%);box-sizing:border-box;padding:clamp(14px,3vh,28px) 24px;text-align:center;background:#14171dee;border:2px solid #d4ed00;border-radius:12px;color:#fff2dc;font-family:system-ui,sans-serif}
+.fs-chequer {position:absolute;left:-8vw;right:-8vw;bottom:calc(100% + 16px);height:clamp(28px,7vh,64px);background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/34px 34px;transform:skewY(-3deg)}
+.fs-result span {font:800 12px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#d4ed00}
+.fs-result > b {display:block;font:italic 900 clamp(64px,19vh,150px)/1.05 'Segoe UI Black',system-ui,sans-serif;color:#d4ed00}
+.fs-result h2 {margin:0;font:italic 900 clamp(18px,3.4vh,28px) 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase}
+.fs-result div {display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:clamp(8px,2vh,18px)}
+.fs-result p {margin:0;padding:8px;border:1px solid #2a2f39;border-radius:10px}
+.fs-result strong {display:block;font:italic 900 clamp(17px,3vh,24px) 'Segoe UI Black',system-ui,sans-serif}
+.fs-result small {font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9aa0ab}
+.mainmenu.career .mm-mode-card.cr-academy strong {font-size:clamp(18px,2vw,26px);line-height:1.15}
+.start-lights.show {z-index:8;top:9vh} /* over the drivers' name tags */
+/* The finish card has the screen to itself (the pause box can still come up over it). */
+body:has(.finish-show.show .fs-result) > :not(#game):not(.finish-show):not(.overlay) {visibility:hidden !important}
