@@ -1,3 +1,4 @@
+import { progress } from '../platform/progress';
 import { DEFAULT_TRACK_ID, RACE_TRACKS, isTrackId, type TrackId } from '../sim/factory';
 import { sanitizeChampionship, type Championship } from '../sim/race/championship';
 
@@ -7,7 +8,7 @@ import { sanitizeChampionship, type Championship } from '../sim/race/championshi
  *   ?track=<id> in the URL overrides the stored choice (handy for tests and links).
  */
 const TRACK_KEY = 'apexgp.track';
-const CHAMP_KEY = 'apexgp.championship';
+export const CHAMP_KEY = 'apexgp.championship';
 /** Set just before a reload that should start a session straight away (no menu). */
 const PENDING_KEY = 'apexgp.pendingStart';
 
@@ -47,11 +48,11 @@ export function takePendingStart(): PendingStart | null {
 }
 
 export function loadChampionship(): Championship | null {
-  try { return sanitizeChampionship(JSON.parse(localStorage.getItem(CHAMP_KEY) ?? 'null'), isTrackId); } catch { return null; }
+  try { return sanitizeChampionship(JSON.parse(progress.getItem(CHAMP_KEY) ?? 'null'), isTrackId); } catch { return null; }
 }
 
 export function saveChampionship(c: Championship | null): void {
   try {
-    if (c) localStorage.setItem(CHAMP_KEY, JSON.stringify(c)); else localStorage.removeItem(CHAMP_KEY);
+    if (c) progress.setItem(CHAMP_KEY, JSON.stringify(c)); else progress.removeItem(CHAMP_KEY);
   } catch { /* storage unavailable: the championship lasts only for this page */ }
 }

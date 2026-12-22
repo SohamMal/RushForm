@@ -106,7 +106,8 @@ export class PitRadio {
     if (this.card.hidden !== !s) this.card.hidden = !s;
     if (!s) return;
     const worn = Math.round(s.wear * 100), required = r!.stopRequired, owed = required && s.stops === 0;
-    const plan = Number.isFinite(s.boxLap) && r!.lapOf(r!.player) <= s.boxLap ? `Box lap ${s.boxLap} · then ${s.next[0].toUpperCase()}${s.next.slice(1)}` : `Stops ${s.stops} · next ${s.next[0].toUpperCase()}${s.next.slice(1)}`;
+    const plan = Number.isFinite(s.boxLap) && r!.lapOf(r!.player) <= s.boxLap ? `Box lap ${s.boxLap} · then ${s.next[0].toUpperCase()}${s.next.slice(1)}`
+      : !required && s.stops === 0 && !Number.isFinite(s.boxLap) ? 'No stop needed' : `Stops ${s.stops} · next ${s.next[0].toUpperCase()}${s.next.slice(1)}`;
     const key = s.compound + worn + owed + plan;
     if (key === this.tyreShown) return;
     this.tyreShown = key;

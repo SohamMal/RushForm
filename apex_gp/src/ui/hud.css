@@ -141,36 +141,12 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .mm-mode-card strong { font-size: 16px; }
 .mm-mode-card small { font-size: 12px; color: var(--muted); line-height: 1.4; }
 
-.mm-track-layout { display: grid; grid-template-columns: 230px 1fr; gap: 12px; margin-bottom: 12px; }
-.mm-track-list { display: flex; flex-direction: column; gap: 8px; }
-.mm-track-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; text-align: left; border: 1px solid var(--line); border-radius: 4px; background: rgba(255,255,255,0.04); color: var(--text); cursor: pointer; }
-.mm-track-card:hover { background: rgba(215,255,63,0.10); }
-.mm-track-card.on { border-color: var(--lime); background: rgba(215,255,63,0.14); }
-.mm-track-card strong { display: block; font-size: 14px; }
-.mm-track-card small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
-.mm-diff { font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 3px 7px; border-radius: 3px; border: 1px solid var(--line); }
-.mm-diff.diff-medium { color: #ffd166; border-color: rgba(255,209,102,0.4); background: rgba(255,209,102,0.1); }
-.mm-diff.diff-hard { color: #ff7b7b; border-color: rgba(255,123,123,0.4); background: rgba(255,123,123,0.1); }
 
-.mm-track-detail { border: 1px solid var(--line); border-radius: 4px; padding: 12px; background: rgba(0,0,0,0.22); display: flex; flex-direction: column; gap: 8px; }
-.mm-map-box { background: rgba(8,13,19,0.75); border: 1px solid var(--line); border-radius: 3px; padding: 6px; display: flex; justify-content: center; align-items: center; }
 .tm-svg { width: 100%; max-height: 140px; display: block; }
-.mm-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.mm-detail-head h3 { margin: 0; font-size: 18px; }
-.mm-detail-head small { color: var(--muted); font-size: 12px; }
-.mm-diff-meter { text-align: right; font-size: 11px; color: var(--muted); }
-.mm-diff-meter b { color: var(--text); }
-.mm-bars { display: flex; gap: 4px; justify-content: flex-end; margin-top: 4px; }
-.mm-bars i { display: block; width: 18px; height: 5px; border-radius: 2px; background: rgba(255,255,255,0.14); }
-.mm-bars i.on { background: var(--lime); }
-.mm-track-desc { margin: 0; font-size: 12px; color: var(--text); opacity: 0.9; }
-.mm-track-stats { display: flex; gap: 16px; font-size: 12px; color: var(--muted); padding-top: 4px; border-top: 1px solid var(--line); }
-.mm-track-stats b { color: var(--text); }
 .mm-settings { border-top: 1px solid var(--line); padding-top: 6px; }
 
 @media (max-width: 640px) {
   .mm-modes { grid-template-columns: 1fr; }
-  .mm-track-layout { grid-template-columns: 1fr; }
 }
 
 .lap-timing:not([hidden]) { position:fixed; top:116px; right:22px; display:grid; grid-template-columns:repeat(5,auto); gap:3px 12px; align-items:center; padding:5px 10px; font-variant-numeric:tabular-nums; pointer-events:none; }
@@ -249,15 +225,13 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .mm-mode-card[data-mode="championship"] { --stripe:#5164ff; }
 .mm-mode-card[data-mode="practice"] { --stripe:#ff792c; }
 .mm-mode-card:hover,.mm-mode-card:focus-visible { background:#282638; border-color:var(--stripe); }
-.mm-mode-card strong,.mm-track-card strong,.mm-detail-head h3 { font-style:italic; font-weight:900; }
+.mm-mode-card strong { font-style:italic; font-weight:900; }
 .mm-mode-card strong { font-size:clamp(21px,2.6vw,38px); letter-spacing:-.055em; }
 .mm-mode-card small { color:#d4d0d9; }
-.mm-track-detail,.mm-track-card,.mm-map-box { border-radius:0; background:#12111ee8; }
-.mm-track-card.on { border-left:4px solid #d4ed00; background:#242423; }
 .mainmenu .menu-foot .primary { padding:12px 24px; border:0; border-radius:0; background:#d4ed00; color:#090813; font:italic 900 15px system-ui,sans-serif; text-transform:uppercase; clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%); }
 .mm-mode-card:disabled,.mm-mode-card:disabled:hover { --stripe:#6b6878; background:#151423eb; border-color:var(--stripe); cursor:default; color:#8f8b9a; }
 .mm-mode-card:disabled small { color:#8f8b9a; }
-@media(max-width:700px) { .mm-modes { grid-template-columns:1fr; } .mm-mode-card { min-height:90px; } .mm-track-layout { grid-template-columns:1fr; } }
+@media(max-width:700px) { .mm-modes { grid-template-columns:1fr; } .mm-mode-card { min-height:90px; } }
 #practice-ghost { grid-column:5; grid-row:2; pointer-events:auto; color:#cef9ff; background:#12252d; border:1px solid #5e828c; border-radius:4px; padding:5px 8px; cursor:pointer; }
 .lap-timing:has(#practice-ghost:not([hidden])) .sectors { grid-column:2/5; }
 .mobile-drive #practice-ghost { min-height:44px; }
@@ -274,8 +248,6 @@ i.tc, .tower i { display: inline-block; width: 5px; height: 14px; margin-right: 
 .career .career-import { padding: 7px 12px; font: 700 12px system-ui,sans-serif; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
 
 /* Long circuit lists (career calendar): scroll the list, keep the detail in view. */
-.mm-track-list { max-height: 62vh; overflow-y: auto; padding-right: 4px; }
-.mm-track-card { padding: 8px 12px; }
 
 /* Steward notices (broadcast style) */
 .steward-popup { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -140%); display: flex; min-width: 340px; max-width: min(560px, 92vw); background: #0b1117f2; border-radius: 4px; overflow: hidden; box-shadow: 0 8px 28px #000a; opacity: 0; transition: transform .35s cubic-bezier(.2,.9,.25,1), opacity .25s; pointer-events: none; z-index: 12; font-family: system-ui, sans-serif; }
@@ -363,8 +335,6 @@ body.podium-mode > :not(#game):not(.finish-show) { visibility: hidden !important
 
 .soon { font:700 12px system-ui,sans-serif; text-transform:uppercase; letter-spacing:1px; color:#8f8b9a; border:1px solid #ffffff22; padding:6px 10px; }
 
-.mm-round { margin-left:auto; font:900 italic 13px system-ui,sans-serif; text-transform:uppercase; color:#d7ff3f; white-space:nowrap; }
-.mm-track-card:has(.mm-round) .mm-diff { margin-left:8px; }
 .menu-foot button:disabled, .menu-foot button.primary:disabled { opacity:.45; cursor:default; }
 
 /* Practice → race invitation (quickRaceCard.ts) and the single-race result line. */

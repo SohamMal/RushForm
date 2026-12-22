@@ -4,7 +4,7 @@ import {
   isComplete, newChampionship, recordRound as recordChampionshipRound, sanitizeChampionship, standings,
   type Championship,
 } from '../race/championship';
-import { AI_DRIVERS, TEAMS, type Difficulty } from '../race/roster';
+import { AI_DRIVERS, WINK_NAMES, TEAMS, type Difficulty } from '../race/roster';
 import { PENALTY_MODES, type PenaltyKind, type PenaltyMode } from '../race/stewards';
 import { defaultWeekend, type WeekendSettings } from '../race/weekend';
 
@@ -20,8 +20,12 @@ import { defaultWeekend, type WeekendSettings } from '../race/weekend';
 export const CAREER_VERSION = 1;
 export const LAPS_MIN = 5;
 export const LAPS_MAX = 20;
+/** The longest top-series season: once round every circuit. */
+export const ROUNDS_MAX = 18;
 export const JUNIOR_RACES = 3;
 export const JUNIOR_OPPONENTS = 9;
+/** Overall place in the junior series needed for any team to make an offer. */
+export const JUNIOR_PASS_PLACE = 6;
 export const MAX_OFFERS = 3;
 /** Licence (penalty) points: 12 within the last 12 recorded rounds is a one-round ban. */
 export const LICENCE_WINDOW = 12;
@@ -36,13 +40,18 @@ export type Tier = 'bottom' | 'lowmid' | 'mid' | 'top';
 
 /** An academy leads to its sister team, as in real F1. Names are invented; the mapping is data. */
 export interface Academy { id: string; name: string; sisterTeam: number }
+import { INTERVIEW_EVERY, TRUST_DROPPED, TRUST_LEAD, afterRace, answerStory, passPracticeStory, newStory, sanitizeStory, targetFor, type InterviewAnswer, type Story, type TargetKind } from './story';
+
 export const ACADEMIES: readonly Academy[] = [
   { id: 'vortex', name: 'Vortex Young Drivers', sisterTeam: 9 },
   { id: 'solaris', name: 'Solaris Junior Programme', sisterTeam: 8 },
   { id: 'nordwind', name: 'Nordwind Talent Squad', sisterTeam: 6 },
   { id: 'halcyon', name: 'Halcyon Futures', sisterTeam: 4 },
   { id: 'rushform', name: 'RUSHFORM Academy', sisterTeam: 7 },
-];
+].map((a) => WINK_NAMES ? { ...a, name: `${TEAMS[a.sisterTeam].name} Academy` } : a);
+
+export { PRACTICE_BONUS } from './story';
+export { INTERVIEW_EVERY, INTERVIEW_TEAM_BONUS, TRUST_DROPPED, TRUST_LEAD, TRUST_STEP, type InterviewAnswer, type Stake, type RaceReport, type Story, type TargetKind } from './story';
 
 export interface PlayerSkill { pace: number; consistency: number; racecraft: number }
 export interface Contract { team: number; endsSeason: number; role: 'first' | 'second' }
@@ -96,6 +105,8 @@ export interface Career {
   history: SeasonSummary[];
   /** Counter for generated rookie codes. */
   rookies: number;
+  /** Rival, targets and team trust. Missing in careers saved before the story existed. */
+  story?: Story;
 }
 
 const DIFFICULTY_LIST: readonly Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
@@ -135,7 +146,7 @@ export function newCareer(o: NewCareerOptions): Career {
     difficulty: o.difficulty ?? 'medium',
     penalties: o.penalties ?? 'standard',
     laps: clampLaps(o.laps ?? 5),
-    rounds: clamp(Math.trunc(o.rounds ?? 5), 3, 10),
+    rounds: clamp(Math.trunc(o.rounds ?? 5), 3, ROUNDS_MAX),
     stage: 'academy',
     academy: null,
     junior: null,
@@ -153,6 +164,7 @@ export function newCareer(o: NewCareerOptions): Career {
     drivers,
     championship: null,
     history: [],
+    story: newStory(),
     rookies: 0,
   };
 }
@@ -238,6 +250,18 @@ function playerPlace(ch: Championship): number {
   return i < 0 ? s.length + 1 : i + 1;
 }
 
+/** The player's overall place once all junior races are run, otherwise null. */
+export function juniorResult(c: Career): number | null {
+  return c.stage === 'junior' && c.junior && isComplete(c.junior.championship) ? playerPlace(c.junior.championship) : null;
+}
+
+/** No team made an offer: run the junior series again, with a new field and calendar. */
+export function retryJunior(c: Career, tracks: readonly TrackId[]): Career {
+  const place = juniorResult(c);
+  if (place === null || place <= JUNIOR_PASS_PLACE) throw new Error('the junior series is not there to be repeated');
+  return { ...c, junior: newJunior(c, c.junior!.attempt + 1, tracks), story: newStory() };
+}
+
 /** After the third junior race: work out the offers and move to the offer stage. */
 export function finishJunior(c: Career): Career {
   if (c.stage !== 'junior' || !c.junior) throw new Error('not in the junior series');
@@ -245,31 +269,86 @@ export function finishJunior(c: Career): Career {
   const academy = ACADEMIES.find((a) => a.id === c.academy);
   if (!academy) throw new Error('no academy');
   const place = playerPlace(c.junior.championship);
+  if (place > JUNIOR_PASS_PLACE) throw new Error('no team makes an offer below the pass place');
   return { ...c, stage: 'offer', offers: juniorOffers(c, place, academy.sisterTeam) };
 }
 
 /**
  * Up to three offers from the bottom and low-midfield teams. A good junior result (top 3) draws low-midfield
- * teams, an average one (4-6) two of those and a bottom team, a poor one only bottom teams. The academy's
- * sister team is always among them.
+ * teams, an average one (4-6) two of those and a bottom team, and below that nobody calls. When there are offers,
+ * the academy's sister team is always among them.
  */
 export function juniorOffers(c: Career, place: number, sisterTeam: number): Offer[] {
+  if (place > JUNIOR_PASS_PLACE) return [];
   const order = teamsByPace(c.teams);
   const rng = new Rng(mix(c.seed, 107, c.junior?.attempt ?? 1));
   const bottom = shuffled(order.slice(0, 3), rng);
   const lowmid = shuffled(order.slice(3, 6), rng);
   let picks: number[];
-  if (place <= 3) picks = lowmid.slice(0, 3);
-  else if (place <= 6) picks = [...lowmid.slice(0, 2), bottom[0]];
-  else picks = bottom.slice(0, 3);
-  if (!picks.includes(sisterTeam)) picks = [...picks.slice(0, MAX_OFFERS - 1), sisterTeam];
+  if (place <= 3) {
+    picks = lowmid.slice(0, 3);
+    if (!picks.includes(sisterTeam)) picks[MAX_OFFERS - 1] = sisterTeam;
+  } else {
+    // 4th to 6th: always worse than a top-3 result, whichever kind of team the academy's sister is.
+    const other = (teams: number[]) => teams.find((t) => t !== sisterTeam) as number;
+    picks = bottom.includes(sisterTeam) ? [lowmid[0], sisterTeam, other(bottom)] : [sisterTeam, other(lowmid), bottom[0]];
+  }
   return picks.map((team) => ({ team, tier: tierOf(order.indexOf(team)), sister: team === sisterTeam, renewal: false }));
 }
 
 /** Reject every junior offer: the player races the junior series again (a new field, a new calendar). */
 export function rejectAllOffers(c: Career, tracks: readonly TrackId[]): Career {
   if (c.stage !== 'offer' || c.season !== 0 || !c.junior) throw new Error('only the first offers can be rejected as a set');
-  return { ...c, stage: 'junior', offers: [], junior: newJunior(c, c.junior.attempt + 1, tracks) };
+  return { ...c, stage: 'junior', offers: [], junior: newJunior(c, c.junior.attempt + 1, tracks), story: newStory() };
+}
+
+/* ------------------------------------------------------------------ rival, targets */
+
+export const storyOf = (c: Career): Story => c.story ?? newStory();
+
+/** The driver to beat: your teammate, or in the juniors the rival of this series. */
+export function rivalCode(c: Career): string {
+  if (c.stage === 'junior' && c.junior) {
+    const byRating = [...c.junior.field].sort((a, b) => b.rating - a.rating || a.code.localeCompare(b.code));
+    return byRating[2].code; // a front runner, but not the favourite
+  }
+  return c.drivers.find((d) => d.team === c.player.team)?.code ?? c.drivers[0].code;
+}
+
+/** What is asked of the player in the next race. */
+export function raceTarget(c: Career): TargetKind {
+  return c.stage === 'junior' ? 'mate' : targetFor(teamsByPace(c.teams).indexOf(c.player.team));
+}
+
+function withStory(before: Career, after: Career, rows: readonly { code: string }[], sat: boolean): Career {
+  const rival = rivalCode(before);
+  const mine = sat ? -1 : rows.findIndex((r) => r.code === PLAYER);
+  const theirs = rows.findIndex((r) => r.code === rival);
+  const story = afterRace(storyOf(before), {
+    junior: before.stage === 'junior', place: mine + 1, rival,
+    beatRival: mine >= 0 && (theirs < 0 || mine < theirs), target: raceTarget(before),
+  });
+  const role = before.stage === 'f1' && story.trust >= TRUST_LEAD ? 'first' : 'second';
+  // The reporter turns up mid-season only: after the last round there is no next race to talk about.
+  const ch = before.stage === 'f1' && !sat ? after.championship : null;
+  const ask = !!ch && ch.round % INTERVIEW_EVERY === 0 && !isComplete(ch);
+  return { ...after, story: { ...story, ask }, player: { ...after.player, contract: { ...after.player.contract, role } } };
+}
+
+const roundKey = (c: Career): string => `${c.season}:${activeChampionship(c)?.round ?? 0}`;
+export const practiceDone = (c: Career): boolean => storyOf(c).practice === roundKey(c);
+/** The practice goal of the coming round has been met. */
+export function passPractice(c: Career): Career {
+  const story = passPracticeStory(storyOf(c), roundKey(c), c.stage === 'junior');
+  const role = c.stage === 'f1' && story.trust >= TRUST_LEAD ? 'first' : c.player.contract.role;
+  return { ...c, story, player: { ...c.player, contract: { ...c.player.contract, role } } };
+}
+
+/** Answer, or decline, the reporter. */
+export function answerInterview(c: Career, answer: InterviewAnswer): Career {
+  const story = answerStory(storyOf(c), answer);
+  const role = story.trust >= TRUST_LEAD ? 'first' : 'second';
+  return { ...c, story, player: { ...c.player, contract: { ...c.player.contract, role } } };
 }
 
 /* ------------------------------------------------------------------ offers, joining a team */
@@ -295,18 +374,24 @@ export function acceptOffer(c: Career, index: number, tracks: readonly TrackId[]
     ...c, drivers, offers: [], season,
     player: { ...c.player, team: offer.team, contract: { team: offer.team, endsSeason: season + 1, role: 'second' } },
   };
-  return startSeason(next, tracks);
+  // A new team judges you afresh; a renewal keeps what you have built.
+  const story = c.season === 0 || offer.team !== from ? newStory() : storyOf(c);
+  return startSeason({ ...next, story }, tracks);
 }
 
 /** Offers at the end of a contract: a renewal, plus teams around the level the player's reputation earns. */
 export function seasonOffers(c: Career): Offer[] {
   const order = teamsByPace(c.teams);
-  const target = Math.round(clamp(c.player.reputation, 0, 100) / 100 * (order.length - 1));
-  const picks: number[] = [c.player.team];
+  const trust = storyOf(c).trust;
+  // A lead driver is noticed further up the grid; a driver the team has lost faith in gets no renewal.
+  const standing = c.player.reputation + (trust >= TRUST_LEAD ? 10 : 0);
+  const target = Math.round(clamp(standing, 0, 100) / 100 * (order.length - 1));
+  const dropped = trust < TRUST_DROPPED;
+  const picks: number[] = dropped ? [] : [c.player.team];
   for (let d = 0; picks.length < MAX_OFFERS && d < order.length; d++) {
     for (const rank of d === 0 ? [target] : [target + d, target - d]) {
       const team = order[rank];
-      if (team !== undefined && !picks.includes(team) && picks.length < MAX_OFFERS) picks.push(team);
+      if (team !== undefined && !picks.includes(team) && !(dropped && team === c.player.team) && picks.length < MAX_OFFERS) picks.push(team);
     }
   }
   return picks.map((team) => ({ team, tier: tierOf(order.indexOf(team)), sister: false, renewal: team === c.player.team }));
@@ -318,7 +403,7 @@ export function seasonOffers(c: Career): Offer[] {
 export function startSeason(c: Career, tracks: readonly TrackId[]): Career {
   if (c.season < 1) throw new Error('no season to start');
   const calendar = pickTracks(tracks, c.rounds, new Rng(mix(c.seed, 109, c.season)));
-  return { ...c, stage: 'f1', offers: [], championship: newChampionship(settingsFor(c, 19), calendar) };
+  return { ...c, stage: 'f1', offers: [], championship: newChampionship(settingsFor(c, 19), calendar), story: { ...storyOf(c), ahead: 0, behind: 0, last: null, ask: false, stake: 1 } };
 }
 
 export interface RoundInfo {
@@ -338,7 +423,7 @@ export function recordRound(c: Career, rows: readonly { code: string; points: nu
   const idx = rows.findIndex((r) => r.code === PLAYER);
   const actual = idx < 0 ? rows.length + 1 : idx + 1;
   const expected = c.stage === 'f1' ? expectedPlace(c) : (rows.length + 1) / 2;
-  return withProgress({ ...c, ...putChampionship(c, next) }, { expected, actual, points, bestLapRatio: info.bestLapRatio });
+  return withStory(c, withProgress({ ...c, ...putChampionship(c, next) }, { expected, actual, points, bestLapRatio: info.bestLapRatio }), rows, false);
 }
 
 /** A banned player misses the round: the AI result stands in (rows must not list the player). Points drop to LICENCE_AFTER_BAN. */
@@ -348,7 +433,7 @@ export function skipBannedRound(c: Career, rows: readonly { code: string; points
   if (!isBanned(c.player)) throw new Error('player is not banned');
   if (rows.some((r) => r.code === PLAYER)) throw new Error('banned player cannot be in the result');
   const next = recordChampionshipRound(ch, rows);
-  return { ...c, ...putChampionship(c, next), player: { ...c.player, licenceLog: [LICENCE_AFTER_BAN] } };
+  return withStory(c, { ...c, ...putChampionship(c, next), player: { ...c.player, licenceLog: [LICENCE_AFTER_BAN] } }, rows, true);
 }
 
 function putChampionship(c: Career, ch: Championship): Partial<Career> {
@@ -455,7 +540,7 @@ export function sanitizeCareer(raw: unknown, isTrack: (v: unknown) => v is Track
   if (r.version !== CAREER_VERSION || typeof r.id !== 'string' || !r.id || r.id.length > 64) return null;
   if (!finite(r.createdAt) || !int(r.seed, 0, 0xffffffff)) return null;
   if (!DIFFICULTY_LIST.includes(r.difficulty as Difficulty) || !PENALTY_MODES.includes(r.penalties as PenaltyMode)) return null;
-  if (!int(r.laps, LAPS_MIN, LAPS_MAX) || !int(r.rounds, 3, 10) || !STAGES.includes(r.stage as Stage)) return null;
+  if (!int(r.laps, LAPS_MIN, LAPS_MAX) || !int(r.rounds, 3, ROUNDS_MAX) || !STAGES.includes(r.stage as Stage)) return null;
   if (!int(r.season, 0, 10000) || !int(r.rookies, 0, 1199)) return null;
   if (r.academy !== null && !ACADEMIES.some((a) => a.id === r.academy)) return null;
 
@@ -511,6 +596,7 @@ export function sanitizeCareer(raw: unknown, isTrack: (v: unknown) => v is Track
   if (r.stage === 'academy' && (r.academy !== null || junior)) return null;
 
   return {
+    story: sanitizeStory(r.story),
     version: CAREER_VERSION, id: r.id, createdAt: r.createdAt, seed: r.seed, difficulty: r.difficulty as Difficulty,
     penalties: r.penalties as PenaltyMode, laps: r.laps, rounds: r.rounds, stage: r.stage as Stage, academy: r.academy ?? null,
     junior, offers: r.offers.map((o) => ({ team: o.team, tier: o.tier, sister: o.sister, renewal: o.renewal })), season: r.season,

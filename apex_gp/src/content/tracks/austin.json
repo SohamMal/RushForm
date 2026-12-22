@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "austin",
-  "name": "Lone Pine Circuit",
+  "name": "Lone Star Circuit",
   "description": "Layout from TUMFTM racetrack-database (LGPL-3.0), 1102 points, smoothed and resampled every 3. Flat (no elevation). Constant width = mean surveyed width.",
   "controlPoints": [
     [

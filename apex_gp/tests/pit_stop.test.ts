@@ -46,7 +46,7 @@ function runPitRace(cars: number, laps: number, seed: number) {
   return { race, contact, maxLaneSpeed, maxQueue, offsets, wallHits: [...wallHits.values()].reduce((a, b) => a + b, 0) };
 }
 
-describe('pit stops (AI, Parco Reale)', () => {
+describe('pit stops (AI, Brianza Park)', () => {
   it('8 cars, all stopping at once: each stops in its own box, at the limit, with no contact', () => {
     const r = runPitRace(8, 2, 5);
     expect(r.race.phase).toBe('complete');

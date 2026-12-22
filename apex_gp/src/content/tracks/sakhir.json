@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sakhir",
-  "name": "Sahra International Circuit",
+  "name": "Sakhira International Circuit",
   "description": "Layout from TUMFTM racetrack-database (LGPL-3.0), 1082 points, smoothed and resampled every 3. Flat (no elevation). Constant width = mean surveyed width.",
   "controlPoints": [
     [

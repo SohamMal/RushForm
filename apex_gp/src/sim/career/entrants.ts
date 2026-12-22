@@ -1,4 +1,5 @@
-import { AI_DRIVERS, PLAYER_DRIVER, TEAMS, type Driver } from '../race/roster';
+import { AI_DRIVERS, F2_TEAMS, PLAYER_DRIVER, TEAMS, skillFor, type Driver } from '../race/roster';
+import { aiLapEstimate } from '../race/weekend';
 import { NEUTRAL_SPEC, REFERENCE_CAR_PACE, lapFractionFor, specForCarPace, type CarSpec } from '../vehicle/carSpec';
 import type { Career } from './career';
 
@@ -19,6 +20,7 @@ export function inventedName(code: string): string {
   return `${FIRST[h % FIRST.length]} ${LAST[(h >>> 8) % LAST.length]}`;
 }
 
+export const JUNIOR_PLAYER_TEAM = 9;
 const known = new Map(AI_DRIVERS.map((d) => [d.code, d]));
 
 /** The 19 AI drivers of an F1 season with their current team and rating. */
@@ -32,13 +34,14 @@ export function f1Entrants(c: Career): Driver[] {
 /** The junior-series field: invented drivers spread over the livery set (they are not the F1 teams). */
 export function juniorEntrants(c: Career): Driver[] {
   return (c.junior?.field ?? []).map((d, i) => ({
-    name: inventedName(d.code), code: d.code, number: 50 + i, team: 1 + (i % (TEAMS.length - 1)), rating: d.rating,
+    name: inventedName(d.code), code: d.code, number: 50 + i, team: 1 + (i % (TEAMS.length - 1)), rating: d.rating, teamName: F2_TEAMS[i],
   }));
 }
 
 /** The player's entry: their name and the team they drive for (RUSHFORM until they accept an offer). */
 export function careerPlayer(c: Career): Driver {
-  return { ...PLAYER_DRIVER, name: c.player.name, team: c.player.team };
+  // In the juniors the player drives for the F2 team after the nine rivals'.
+  return { ...PLAYER_DRIVER, name: c.player.name, team: c.player.team, teamName: c.stage === 'junior' ? F2_TEAMS[JUNIOR_PLAYER_TEAM] : undefined };
 }
 
 /** Everyone the player races against in the career's current round, limited to `opponents`. */
@@ -74,6 +77,12 @@ export function careerTeamSpecs(c: Career): CarSpec[] | undefined {
 /** How much slower each team's car makes an AI qualifying lap (fraction of lap time), or undefined outside F1. */
 export function careerLapFraction(c: Career): ((team: number) => number) | undefined {
   return c.stage === 'f1' ? (team) => lapFractionFor(c.teams[team]?.carPace ?? REFERENCE_CAR_PACE) : undefined;
+}
+
+/** The practice goal: the slowest rival's pace in the player's own car, in seconds. */
+export function practiceTarget(c: Career, trackId: string): number {
+  const slowest = skillFor({ ...PLAYER_DRIVER, rating: 0 }, c.difficulty, c.seed).pace;
+  return aiLapEstimate(trackId, slowest) * (1 + (careerLapFraction(c)?.(c.player.team) ?? 0));
 }
 
 /** The spec of the player's own car this round (the standard car outside F1). */
