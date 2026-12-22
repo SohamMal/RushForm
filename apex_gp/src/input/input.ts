@@ -1,5 +1,6 @@
 import { CRAZYGAMES } from '../platform/crazygames';
-import { MobileDrive } from './mobileDrive';
+import { MobileDrive, isTouchDevice } from './mobileDrive';
+import { autoGas, followSteer } from './touchModel';
 import type { AssistLevel, DriverCommand } from '../sim/commands';
 import { KeyboardShaper, type DigitalKeys } from './keyboardShaper';
 import type { GripEstimate } from '../sim/gripEstimate';
@@ -42,7 +43,7 @@ export class InputController {
   private readonly pressed = new Set<keyof Actions>();
   private readonly shaper: KeyboardShaper;
   private readonly keys: DigitalKeys = { left: false, right: false, throttle: false, brake: false };
-  readonly mobile = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches
+  readonly mobile = isTouchDevice()
     ? new MobileDrive(action => this.pressed.add(action)) : null;
   source: 'keyboard' | 'gamepad' | 'phone' | 'touch' = 'keyboard';
   private readonly readPhone = CRAZYGAMES ? null : openPhoneController(action => this.pressed.add(action));
@@ -72,7 +73,7 @@ export class InputController {
   }
 
   get rearViewHeld(): boolean {
-    return this.held.has('KeyV') || !!this.padPrevButtons[11];
+    return this.held.has('KeyV') || !!this.padPrevButtons[11] || !!this.mobile?.rear;
   }
 
   private key(...codes: string[]): boolean { return codes.some((c) => this.held.has(c)); }
@@ -138,10 +139,20 @@ export class InputController {
     this.keys.right = !!touch?.right || this.key('KeyD', 'ArrowRight');
     this.keys.throttle = !!touch?.throttle || this.key('KeyW', 'ArrowUp');
     this.keys.brake = !!touch?.brake || this.key('KeyS', 'ArrowDown', 'Space');
+    const m = this.mobile;
+    const gas = m?.settings.autoGas ? autoGas(speed, this.keys.brake, m.wait, m.speedCap) : null;
+    if (gas) this.keys.throttle = gas.throttle > 0;
+    const before = sh.steer;
     sh.update(dt, speed, this.keys);
-    out.steer = this.mobile?.mode === 'tilt' ? this.mobile.steer * sh.steerLimit(Math.abs(speed)) : sh.steer;
-    out.throttle = sh.throttle;
-    out.brake = sh.brake;
+    if (m && m.settings.steering !== 'buttons' && !this.keys.left && !this.keys.right) {
+      // A thumb is analogue, so it needs no turn-in ramp; but with the assist off a slide of a centimetre
+      // would be full lock at 300 km/h. The lowest assist level is the least a touch screen works with.
+      if (sh.steering === 'off') sh.steering = 'low';
+      sh.steer = followSteer(before, m.steer, sh.steerLimit(Math.abs(speed)), dt);
+    }
+    out.steer = sh.steer;
+    out.throttle = gas ? Math.min(sh.throttle, gas.throttle) : sh.throttle;
+    out.brake = gas ? Math.max(sh.brake, this.keys.brake ? 0 : gas.brake) : sh.brake;
     out.shiftUp = this.key('KeyE', 'ShiftRight') || this.padShiftUp;
     out.shiftDown = this.key('KeyQ', 'ControlRight') || this.padShiftDown;
     return out;

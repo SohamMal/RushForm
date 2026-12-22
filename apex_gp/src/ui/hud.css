@@ -339,6 +339,11 @@ body.podium-mode > :not(#game):not(.finish-show) { visibility: hidden !important
 
 /* Practice → race invitation (quickRaceCard.ts) and the single-race result line. */
 .quick-card { position:fixed; left:50%; bottom:34px; transform:translate(-50%,12px); width:min(410px,calc(100vw - 32px)); box-sizing:border-box; padding:14px 18px 16px; background:rgba(7,12,18,.94); border:1px solid var(--line); border-top:2px solid var(--lime); border-radius:4px; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:20; }
+.rejoin-card { position:fixed; left:50%; top:22%; transform:translateX(-50%); display:none; align-items:center; gap:12px; padding:10px 12px 10px 18px; background:rgba(7,12,18,.94); border:1px solid var(--line); border-top:2px solid var(--lime); border-radius:4px; z-index:20; }
+.rejoin-card.show { display:flex; }
+.rejoin-card b { min-width:165px; font:italic 800 17px system-ui; color:var(--text); }
+.rejoin-card button { padding:8px 14px; border:1px solid var(--line); border-radius:4px; background:rgba(20,23,29,.95); color:var(--text); font:700 13px system-ui; cursor:pointer; }
+.rejoin-card button[data-r=now] { background:var(--lime); border-color:var(--lime); color:#0b0d0f; }
 .quick-card.show { opacity:1; transform:translate(-50%,0); pointer-events:auto; }
 .quick-card h3 { margin:0 0 6px; font:italic 800 18px system-ui; letter-spacing:2px; color:var(--lime); }
 .quick-card p { margin:0 0 4px; font-size:13px; }

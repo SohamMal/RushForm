@@ -44,6 +44,8 @@ export class CameraRig {
   private readonly offset = new THREE.Vector3();
   private lastX = 0;
   private lastY = 0;
+  /** Chase view for a small screen: closer and narrower, so the car and the cars ahead are drawn larger. */
+  close = false;
   /** Shake amount 0..1 (kerbs, bumps, high-speed buffet), set by the caller each frame. */
   shake = 0;
   private shakeLevel = 0;
@@ -86,7 +88,8 @@ export class CameraRig {
       cam.lookAt(this.look);
     } else if (this.mode === 'chase') {
       cam.fov = 58 + Math.min(10, speed * 0.1);
-      const dist = 6.2 + speed * 0.03, height = 1.9 + speed * 0.006;
+      const dist = (this.close ? 5.6 : 6.2) + speed * (this.close ? 0.018 : 0.03), height = 1.9 + speed * 0.006;
+      if (this.close) cam.fov = 48 + Math.min(8, speed * 0.08);
       const ch = Math.cos(this.heading), sh = Math.sin(this.heading);
       // Wanted offset from the car, physics -> three: (x, z, -y).
       this.tmp.set(-ch * dist, height, sh * dist);

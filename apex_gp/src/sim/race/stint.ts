@@ -142,7 +142,7 @@ export class Stint {
    * One physics step. Applies the pit limiter and the box hold to `cmd`, steps the simulation, then
    * advances the stop. Players and AI cars both come through here.
    */
-  step(sim: Simulation, cmd: DriverCommand, ctx: PitContext = NO_TRAFFIC) {
+  step(sim: Simulation, cmd: DriverCommand, ctx: PitContext = NO_TRAFFIC, steps = 1) {
     const pit = sim.track.pit;
     const before = sim.s;
     if (this.phase === 'Changing tyres' || this.phase === 'Serving penalty' || this.phase === 'Hold for traffic') {
@@ -155,7 +155,7 @@ export class Stint {
       const speed = sim.vehicle.speed;
       if (speed > cap) { cmd.throttle = 0; cmd.brake = Math.max(cmd.brake, clamp((speed - cap) * 0.25, 0.1, 1)); }
     }
-    sim.step(cmd);
+    sim.step(cmd, steps);
     this.drive(sim, sim.track.deltaS(before, sim.s));
     if (!pit) return;
 

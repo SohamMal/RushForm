@@ -41,6 +41,9 @@ export class BrakingAssist {
     return p;
   }
 
+  /** A cautious speed (m/s) for where the car is now, whatever the assist is set to. */
+  safeSpeed(): number { return profileSpeedAt(this.sim.track, this.profile('high')!, this.sim.s + this.sim.vehicle.vx * 0.2); }
+
   /** Modify the driver's command in place (call once per step, before sim.step). */
   apply(cmd: DriverCommand): DriverCommand {
     this.active = 0;

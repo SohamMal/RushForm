@@ -70,6 +70,16 @@ export interface RaceConfig {
    * and the player gets the controls back at the exit line. Default true.
    */
   autoPit?: boolean;
+  /**
+   * The car also steers itself from the track onto the pit road on the lap the player boxes (touch screens,
+   * where the turn-in is hard to hit with a thumb). Default false: the player drives in.
+   */
+  pitApproach?: boolean;
+  /**
+   * Slow processors (phones): opponents well clear of the player take one double physics step in place of two.
+   * Near the player, in the pits or in trouble they run at the full rate. Default false.
+   */
+  lightPhysics?: boolean;
   /** Force the compulsory stop on or off; by default races over STOP_REQUIRED_OVER laps require it. */
   stopRequired?: boolean;
   /** Drive a formation lap before the start. Default off (tests); the game passes the weekend setting. */
@@ -81,6 +91,9 @@ export interface RaceConfig {
   /** Headless tests: drive the player's car with an AI of this skill. */
   playerAi?: AiSkill;
 }
+
+/** Distance from the player (m) inside which every car runs at the full physics rate. */
+const LIGHT_PHYSICS_RANGE = 30;
 
 export class RaceCar {
   readonly index: number;
@@ -94,6 +107,9 @@ export class RaceCar {
   /** Distance used for classification (frozen when the car takes the flag). */
   classDist = 0;
   finished = false;
+  /** Steps already covered by a double physics step, and the size of the last one (RaceConfig.lightPhysics). */
+  stepsAhead = 0;
+  lastSteps = 1;
   finishTime = Number.NaN;
   /** Laps after which this car takes the flag (set when the flag falls). */
   private targetDist = Infinity;
@@ -369,13 +385,17 @@ export class Race {
             stint.guide(c.sim, c.cmd, ctx ??= this.pitContext(c));
             if (!stint.guiding) c.ai?.resetState();
           }
-        } else if (this.autoPiloted(c)) {
+        } else if (this.autoPiloted(c) || this.approaching(c)) {
           // The player's own input is ignored on the pit road: the car follows the same guidance the AI uses.
           stint.guide(c.sim, c.cmd, ctx ??= this.pitContext(c));
           c.cmd.shiftUp = false; c.cmd.shiftDown = false;
         }
         this.control.supervise(this,c,this.dt);
-        stint.step(c.sim, c.cmd, ctx ?? (stint.active ? this.pitContext(c) : NO_TRAFFIC));
+        if (c.stepsAhead > 0) { c.stepsAhead = 0; continue; } // already covered by its double step
+        const steps = this.stepsFor(c);
+        c.stepsAhead = steps - 1;
+        c.lastSteps = steps;
+        stint.step(c.sim, c.cmd, ctx ?? (stint.active ? this.pitContext(c) : NO_TRAFFIC), steps);
         if (stint.servedNow) { const kind = stint.servedNow; stint.servedNow = null; this.stewards.served(c, kind); }
       } else c.sim.step(c.cmd);
       if (c.sim.wallHits !== wallHits) c.impact = Math.max(c.impact, entrySpeed - c.sim.curr.speed);
@@ -425,7 +445,7 @@ export class Race {
       } else if (od > pit.def.exitS - 220 && od < pit.def.exitS + 10 && Math.abs(o.sim.lateral) < pit.halfWidth + 3 && o.sim.vehicle.speed > 30)
         exitClear = false;
     }
-    return { gapAhead, aheadSpeed, releaseClear, exitClear, lineSpeed: c.ai && c.ai.targetSpeed > 5 ? c.ai.targetSpeed : Infinity };
+    return { gapAhead, aheadSpeed, releaseClear, exitClear, lineSpeed: c.ai ? (c.ai.targetSpeed > 5 ? c.ai.targetSpeed : Infinity) : c.stint?.guiding ? c.sim.brakingAssist.safeSpeed() : Infinity };
   }
 
   private updateProgress(c: RaceCar): void {
@@ -641,6 +661,32 @@ export class Race {
 
   autoPiloted(c: RaceCar): boolean {
     return c.isPlayer && !c.ai && this.config.autoPit !== false && !!c.stint?.active && !c.retired;
+  }
+
+  /** Physics steps this car may take in one (config.lightPhysics). */
+  private stepsFor(c: RaceCar): number {
+    if (!this.config.lightPhysics || c.isPlayer || !this.started || c.sim.stepCount % 2 !== 0) return 1;
+    if (c.stint!.active || c.stint!.guiding || c.retired || c.finished || c.stuckTime > 0 || this.incidents.holds(c)) return 1;
+    const a = c.sim.vehicle, b = this.player.sim.vehicle;
+    return Math.hypot(a.x - b.x, a.y - b.y) > LIGHT_PHYSICS_RANGE ? 2 : 1;
+  }
+
+  /** Where between its last two states to draw a car, `alpha` of the way to the next step. */
+  drawAt(c: RaceCar, alpha: number): number {
+    return c.lastSteps === 2 ? (c.stepsAhead > 0 ? alpha : 1 + alpha) / 2 : alpha;
+  }
+
+  /** The player's car is steering itself to the pit entry (config.pitApproach); starts the approach when it is due. */
+  approaching(c: RaceCar): boolean {
+    const stint = c.stint, pit = c.sim.track.pit;
+    if (!this.config.pitApproach || !c.isPlayer || c.ai || !stint || !pit || c.finished || c.retired) return false;
+    if (!stint.guiding && !stint.active && this.started && this.control.pitOpen
+      && (stint.service !== 'tyres' || this.lapOf(c) >= stint.boxLap)) {
+      const d = pit.rel(c.sim.s), from = pit.def.entryS - PIT_APPROACH;
+      // Not from off the road, and not so late that the turn would be sharp.
+      if (d > from && d < from + 340 && Math.abs(c.sim.lateral) < pit.halfWidth + 1) stint.beginApproach(c.sim);
+    }
+    return stint.guiding;
   }
 
   /** Seconds a stop costs this car, from the pit lane's length and limit. */

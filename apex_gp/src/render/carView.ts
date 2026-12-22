@@ -299,6 +299,17 @@ export class CarView {
     }
   }
 
+  /** Visit each wheel's turning and fixed half. */
+  eachWheelPart(visit: (part: THREE.Object3D) => void): void { for (const w of this.wheelParts) { visit(w.spin); visit(w.fixed); } }
+
+  /** Phones: forget the full model of an opponent (it is never shown there). No-op until attachLods(). */
+  dropFullModel(): void {
+    if (!this.levels.length || !this.levels[0].length) return;
+    this.setDetail(1);
+    for (const o of this.levels[0]) o.removeFromParent();
+    this.levels[0] = [];
+  }
+
   /** Show one detail level (0 = full model). No-op until attachLods(). */
   setDetail(level: number): void {
     if (!this.levels.length) return;

@@ -25,6 +25,9 @@ export function createProjection(): TrackProjection {
 
 export interface Pose2D { x: number; y: number; heading: number }
 
+/** Segments either side of the last answer that project() always compares. */
+const NEAR = 4;
+
 /**
  * Headless track model: sampled centreline, uniform-grid spatial index, surface query.
  * No three.js; the renderer builds meshes from this same data.
@@ -61,6 +64,12 @@ export class TrackModel implements GroundQuery {
   private readonly cellStart: Int32Array;
   private readonly cellItems: Int32Array;
   private readonly hints: Int32Array;
+  /**
+   * Per hint slot, from its last full search: x, y, the hint then, the segment the near ones are counted from, and
+   * the least score any other segment could have had there. A score changes by no more than the distance moved, so
+   * until the car has moved far enough for another segment to win, only the near ones need comparing.
+   */
+  private readonly seen: Float64Array;
   private readonly segmentCells: Int32Array;
   private readonly segmentDx: Float64Array;
   private readonly segmentDy: Float64Array;
@@ -172,6 +181,7 @@ export class TrackModel implements GroundQuery {
     let k = 0;
     for (const b of buckets) for (const it of b) this.cellItems[k++] = it;
     this.hints = new Int32Array(64).fill(-1);
+    this.seen = new Float64Array(64 * 5).fill(-Infinity);
   }
 
   /**
@@ -181,8 +191,9 @@ export class TrackModel implements GroundQuery {
   fork(): TrackModel {
     const t = Object.create(TrackModel.prototype) as TrackModel;
     Object.assign(t, this);
-    const w = t as unknown as { hints: Int32Array; tmp: TrackProjection; proj: TrackProjection };
+    const w = t as unknown as { hints: Int32Array; seen: Float64Array; tmp: TrackProjection; proj: TrackProjection };
     w.hints = new Int32Array(this.hints.length).fill(-1);
+    w.seen = new Float64Array(this.seen.length).fill(-Infinity);
     w.tmp = createProjection();
     w.proj = createProjection();
     return t;
@@ -258,6 +269,31 @@ export class TrackModel implements GroundQuery {
       const items = this.cellItems, start = this.cellStart, half = n / 2, cell = this.cell;
       const r0 = Math.max(0, r - 1), r1 = Math.min(this.gh - 1, r + 1);
       const c0 = Math.max(0, c - 1), c1 = Math.min(this.gw - 1, c + 1);
+      const seen = this.seen, at = slot * 5;
+      if (hint >= 0 && seen[at + 4] > 0) {
+        const mx = x - seen[at], my = y - seen[at + 1], mid = seen[at + 3];
+        let dh = Math.abs(hint - seen[at + 2]);
+        if (dh > half) dh = n - dh;
+        const others = seen[at + 4] - Math.sqrt(mx * mx + my * my) - dh * segLen * 0.01 - 1e-6;
+        if (others > 0) {
+          let near = Infinity, nearSeg = -1, tie = false;
+          for (let o = -NEAR; o <= NEAR; o++) {
+            const seg = (mid + o + n) % n, base = seg * 4, bounds = this.segmentCells;
+            if (bounds[base + 1] < c0 || bounds[base] > c1 || bounds[base + 3] < r0 || bounds[base + 2] > r1) continue;
+            let di = Math.abs(seg - hint);
+            if (di > half) di = n - di;
+            let d = Math.sqrt(this.segDist2(seg, x, y));
+            d += di * segLen * 0.01;
+            if (d < near) { near = d; nearSeg = seg; tie = false; } else if (d === near) tie = true;
+          }
+          // An exact tie is settled by cell order, which only the full search knows.
+          if (near < others && !tie) {
+            this.projectOnSegment(nearSeg, x, y, out);
+            this.hints[slot] = nearSeg;
+            return out;
+          }
+        }
+      }
       // Upper bound on the answer from the segments around the hint that are among the candidates.
       // A cell whose every segment must be farther than that cannot hold the answer and is skipped.
       // The winner and the tie order (first in cell order) are the same as scanning every cell.
@@ -273,6 +309,10 @@ export class TrackModel implements GroundQuery {
         }
         bound += 1e-6;
       }
+      // Look a little wider than the answer needs, so that the result stays usable while the car moves on.
+      const wide = bound + NEAR * segLen;
+      // Everything outside the cells searched is at least this far away.
+      let others = cell;
       const reach = this.maxSegLen;
       for (let rr = r0; rr <= r1; rr++) {
         for (let cc = c0; cc <= c1; cc++) {
@@ -281,7 +321,7 @@ export class TrackModel implements GroundQuery {
             const bx0 = this.gx0 + cc * cell - reach, bx1 = bx0 + cell + 2 * reach;
             const by0 = this.gy0 + rr * cell - reach, by1 = by0 + cell + 2 * reach;
             const ox = x < bx0 ? bx0 - x : x > bx1 ? x - bx1 : 0, oy = y < by0 ? by0 - y : y > by1 ? y - by1 : 0;
-            if (ox * ox + oy * oy > bound * bound) continue;
+            if (ox * ox + oy * oy > wide * wide) { others = Math.min(others, wide); continue; }
           }
           const b = rr * this.gw + cc;
           for (let k = start[b], kEnd = start[b + 1]; k < kEnd; k++) {
@@ -293,9 +333,15 @@ export class TrackModel implements GroundQuery {
               d += di * segLen * 0.01; // 1 m penalty per 100 m of arc-length jump
             }
             if (d < best) { best = d; bestSeg = seg; }
+            if (hint >= 0 && d < others) {
+              let off = Math.abs(seg - hint);
+              if (off > half) off = n - off;
+              if (off > NEAR) others = d;
+            }
           }
         }
       }
+      if (hint >= 0) { seen[at] = x; seen[at + 1] = y; seen[at + 2] = hint; seen[at + 3] = hint; seen[at + 4] = others; }
     }
     if (bestSeg < 0) {
       // Outside the indexed area (e.g. a probe thrown far off the map): brute force.
