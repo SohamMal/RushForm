@@ -11,6 +11,7 @@ import { buildMumbai } from './mumbai';
 import { buildJaipur } from './jaipur';
 import { buildTaj } from './taj';
 import { buildWonders } from './wonders';
+import { buildDelhi } from './delhi';
 
 /**
  * Per-circuit landmarks and vegetation (visual only). Everything keeps clear of the whole circuit;
@@ -676,6 +677,7 @@ export function buildVenue(track: TrackModel, v: VenueTheme, footprints: Footpri
   else if (id === 'jaipur') g.add(buildJaipur(track, footprints, aniso, palmGeometry()));
   else if (id === 'taj') g.add(buildTaj(track, footprints, aniso, palmGeometry()));
   else if (id === 'wonders') g.add(buildWonders(track, footprints, aniso, palmGeometry()));
+  else if (id === 'delhi') g.add(buildDelhi(track, footprints, aniso));
   else LANDMARKS[id]?.(c);
   woodland(c, v); // last: it avoids every footprint and the water
   return g;

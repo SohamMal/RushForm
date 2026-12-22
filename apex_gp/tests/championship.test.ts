@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { RACE_TRACKS, isTrackId, loadTrack, trackName } from '../src/sim/factory';
+import { RACE_TRACKS, SELECTABLE_TRACKS, isTrackId, loadTrack, trackName } from '../src/sim/factory';
 import { currentTrack, isComplete, newChampionship, recordRound, sanitizeChampionship, standings } from '../src/sim/race/championship';
 import { AI_LAP_TABLE, defaultWeekend } from '../src/sim/race/weekend';
 
 describe('race calendar', () => {
+  it('every circuit on the circuit screen has an AI lap table (medals and qualifying times use it)', () => {
+    for (const id of SELECTABLE_TRACKS) expect(AI_LAP_TABLE[id], id).toBeDefined();
+  });
   it('every race track loads, is a closed loop of plausible length, and has an AI lap table', () => {
     for (const id of RACE_TRACKS) {
       const t = loadTrack(id);

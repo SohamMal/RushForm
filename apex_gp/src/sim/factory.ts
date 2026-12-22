@@ -22,6 +22,7 @@ import mumbaiJson from '../content/tracks/mumbai.json';
 import jaipurJson from '../content/tracks/jaipur.json';
 import tajJson from '../content/tracks/taj.json';
 import wondersJson from '../content/tracks/wonders.json';
+import delhiJson from '../content/tracks/delhi.json';
 import { defaultAssists, type Assists } from './commands';
 import { TrackModel } from './track/trackModel';
 import { validateTrackDefinition } from './track/trackDefinition';
@@ -61,6 +62,7 @@ const TRACKS = {
   taj: tajJson,
   /** All seven Wonders on one lap (tools/build-wonders.mjs). */
   wonders: wondersJson,
+  delhi: delhiJson,
   /** Original fictional test circuit. Automated tests are calibrated against it. */
   'kestrel-park': kestrelJson,
 } as const;
@@ -71,7 +73,7 @@ export const TEST_TRACK_ID: TrackId = 'kestrel-park';
 /** Circuits a player can race on, in calendar order (the test circuit is not one of them). */
 export const RACE_TRACKS: readonly TrackId[] = ['monza', 'mexico', 'silverstone', 'sakhir', 'melbourne', 'montreal', 'yasmarina', 'shanghai', 'sepang', 'hockenheim', 'sochi', 'budapest', 'catalunya', 'zandvoort', 'austin', 'saopaulo', 'spielberg', 'spa'];
 /** India universe city circuits. Kept apart from RACE_TRACKS so career calendars and saves do not change. */
-export const CITY_TRACKS: readonly TrackId[] = ['mumbai', 'jaipur', 'wonders', 'taj'];
+export const CITY_TRACKS: readonly TrackId[] = ['mumbai', 'jaipur', 'delhi', 'wonders', 'taj'];
 /** Everything offered on the circuit screen. */
 export const SELECTABLE_TRACKS: readonly TrackId[] = [...CITY_TRACKS, ...RACE_TRACKS];
 /** The original four-round world tour of the Championship mode (career mode uses the whole list). */

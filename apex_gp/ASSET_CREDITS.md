@@ -34,6 +34,7 @@
 | Racing-line chevron strip (`src/render/racingLineView.ts`) | Canvas texture and geometry authored in code | Original, generated in code | Project-owned | In use |
 | Chhatrapati Shivaji Maharaj statue (`public/assets/shivaji-maharaj.bin`) | 3D model | Original, sculpted in code by `tools/statue/` (2026-12-21); a Wikimedia photo of the Pratapgad statue was looked at for the pose only | Project-owned | Mumbai draft |
 | Lalbaugcha Raja idol (`public/assets/ganpati.bin`), crown, throne and pandal (`src/render/track/lalbaugRaja.ts`) | 3D model, geometry and canvas textures | Original, sculpted in code by `tools/raja/` (2026-12-22); public photos of the idol were looked at for pose, colours and ornaments only | Project-owned | Mumbai draft |
+| IIT Delhi campus road layout and building outlines (`src/render/track/delhiMap.json`, `src/content/tracks/delhi.json`) | Map data | © OpenStreetMap contributors, extracted by `tools/build-delhi.mjs` and `tools/delhi-map.mjs` | ODbL 1.0, attribution required | In use |
 | Favicon (`public/favicon.svg`) | SVG | Original | Project-owned | In use |
 | Fonts | System font stack only (no web fonts) | — | — | — |
 

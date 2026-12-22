@@ -186,6 +186,14 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
     turns: 8,
     summary: 'Past the fort walls, over the river and along the far bank facing the Taj Mahal, then back past its great gate.',
   },
+  delhi: {
+    country: 'India',
+    circuit: 'IIT Delhi Campus',
+    difficulty: 'Hard',
+    diffLevel: 3,
+    turns: 14,
+    summary: 'IIT Delhi campus: start under the main gate, Himadri Circle, the Wind Tunnel under the Main Building, Dogra Hall, the hostels and under the Magenta Line.',
+  },
   'kestrel-park': {
     country: 'Test',
     circuit: 'Kestrel Park',

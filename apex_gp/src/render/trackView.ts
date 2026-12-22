@@ -100,7 +100,7 @@ export class TrackView {
     const venue = venueOf(def.id);
     const ground = groundTexture(venue.ground, anisotropy, venue.night ? 0.34 : 1);
     const lawn = ground?.map ?? lawnTexture(anisotropy);
-    const tint = ground?.tint ?? GRASS_TINT;
+    const tint = ground?.tint ?? (venue.street ? GRASS_TINT.clone().lerp(new THREE.Color(0xa89a74), 0.45) : GRASS_TINT); // winter lawns are dull
     lawn.repeat.set(720, 720);
     // 9 km square: its edge lies beyond the fog's far distance, so it never shows as a line.
     const c = new THREE.Box3().setFromArray(Array.from({ length: track.path.count }, (_, i) => [track.path.x[i], 0, -track.path.y[i]]).flat()).getCenter(new THREE.Vector3());
@@ -156,7 +156,7 @@ export class TrackView {
     // Barriers at the physics barrier offset: concrete wall with advertising, catch fence above,
     // and a tyre-wall facing where a gravel trap runs into the wall.
     const wall = new SweepBuilder(track), fence = new SweepBuilder(track), tyres = new SweepBuilder(track), kerb = new SweepBuilder(track), railPosts: THREE.Matrix4[] = [];
-    for (const side of [1, -1] as const) {
+    for (const side of (venue.noBarriers ? [] : [1, -1]) as (1 | -1)[]) {
       // Wall 1.25 m and debris fence to 4.6 m with a top section canted 0.55 m over the track, as in
       // the reference shots (visual only: the physics barrier line is unchanged).
       // The pit lane replaces the barrier between its entry and exit roads (its walls are in buildPitLane).
@@ -185,7 +185,7 @@ export class TrackView {
         for (const [a, b] of fenced) fence.add(a, b, side, [{ lat: B + 0.15, y: WALL_H, v: 0 }, { lat: B + 0.15, y: FENCE_H, v: FENCE_H - WALL_H }, { lat: B + 0.15 - FENCE_LEAN, y: FENCE_H + 0.65, v: FENCE_H - WALL_H + 0.85 }], 1, 2, true);
       }
     }
-    for (const z of def.gravelZones) {
+    for (const z of venue.noBarriers ? [] : def.gravelZones) {
       const s1 = z.to >= z.from ? z.to : z.to + L;
       for (const side of z.side === 'both' ? [1, -1] as const : z.side === 'left' ? [1] as const : [-1] as const) {
         tyres.add(z.from, s1, side, [{ lat: B - 0.03, y: 0, v: 0 }, { lat: B - 0.03, y: 1.1, v: 1 }, { lat: B + 0.01, y: 1.1, v: 1 }], 2.4, 2, true);
@@ -205,7 +205,7 @@ export class TrackView {
       g.add(rp, km);
     }
     // Fence posts every 5 m: upright to the fence height, then bent over the track with the canted top.
-    const postsPerSide = Math.floor(L / 5);
+    const postsPerSide = venue.noBarriers ? 0 : Math.floor(L / 5);
     const lean = Math.hypot(FENCE_LEAN, 0.65);
     const postGeo = mergeGeometries([
       new THREE.CylinderGeometry(0.05, 0.06, FENCE_H, 6).translate(0, FENCE_H / 2, 0),
@@ -256,11 +256,12 @@ export class TrackView {
     for (const side of [1, -1] as const) {
       ao.push({ s0: 0, s1: L, side, latAt: B, latFar: B - 2.4, clip: true }, { s0: 0, s1: L, side, latAt: B + 0.3, latFar: B + 2.4, clip: true });
     }
-    g.add(buildGantry(track, 0));
+    // Where the grid waits round the corner from the line, the lights hang in front of the grid instead.
+    g.add(buildGantry(track, def.gridOffset > 100 ? 14 - def.gridOffset : 0));
     const pitLane = buildPitLane(track, roadMat, anisotropy, footprints, ao);
     if (pitLane) g.add(pitLane);
     // Street circuits show the city instead: one short stand before the line.
-    const stands: StandSpec[] = venue.ground === 'city' ? [{ s0: -190, s1: 20, side: 1 as const, rows: 16, gap: 4, roof: true }] : [
+    const stands: StandSpec[] = venue.ground === 'city' || venue.street ? [def.gridOffset > 100 ? { s0: -def.gridOffset - 40, s1: 30 - def.gridOffset, side: 1 as const, rows: 16, gap: 4, roof: true } : { s0: -190, s1: 20, side: 1 as const, rows: 16, gap: 4, roof: true }] : [
       { s0: -260, s1: 260, side: 1 as const, rows: 22, gap: 5, roof: true },
       { s0: 60, s1: 300, side: -1 as const, rows: 14, gap: 4, roof: true, seat: 1 },
     ];
@@ -279,7 +280,7 @@ export class TrackView {
     })());
     g.add(buildGrandstands(track, clear, anisotropy, footprints, ao, venue.crowd));
     const braking = this.brakingZones(track);
-    g.add(buildTrackside(track, braking, footprints, ao, anisotropy));
+    g.add(buildTrackside(track, braking, footprints, ao, anisotropy, venue.noBarriers));
     const banks = def.id === 'monza' ? buildEmbankments(track, braking, footprints) : null;
     if (banks) g.add(banks.mesh);
     g.add(buildVenue(track, venue, footprints, anisotropy));

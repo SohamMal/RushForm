@@ -28,10 +28,14 @@ export interface VenueTheme {
   /** Hills beyond the circuit: height (m) and the number of trees on them. */
   hills: number; hillForest: number;
   treeline: boolean;
+  /** Street circuit on grass: one short stand, the venue file builds the rest. */
+  street?: boolean;
   /** Floodlit night race: dark surroundings, lit road. */
   night?: boolean;
   /** Stretches [from, to, side] with only the low wall, no catch fence, so a view stays open. */
   openViews?: [number, number, 1 | -1][];
+  /** No walls, catch fences, tyre walls or fence posts drawn (the physics barrier line is unchanged). */
+  noBarriers?: boolean;
   /** Stretches [from, to, side] with a low kerb and railings in place of the advertising wall (visual only). */
   railings?: [number, number, 1 | -1][];
   /** Home-crowd colour (column of the crowd atlas: 0 red, 1 white, 2 green, 3 navy, 6 orange) and share. */
@@ -93,5 +97,7 @@ VENUES.jaipur = { sky: day({ elevation: 24, azimuth: 110, sun: 0xffe2b8, sunInte
 VENUES.taj = { sky: sunset({ elevation: 8, azimuth: 80, sun: 0xffc290, sunIntensity: 2.8, haze: 0xeac0b0, fogNear: 200, fogFar: 3400, dome: { zenith: 0x5a74b0, mid: 0xc9a3b6, glow: 0xffc488, clouds: 0.35, cloudColour: 0xffd6c0 }, fill: [0xd0c8f0, 0x6a5a48, 0.75] }), ground: 'grass', openViews: [[300, 600, 1], [300, 600, -1], [640, 2000, -1], [2100, 2420, 1], [2100, 2420, -1], [3300, 4200, -1]], railings: [[300, 600, 1], [300, 600, -1], [640, 2000, -1], [2100, 2420, 1], [2100, 2420, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.35] };
 // Seven Wonders: one sunset over all of them; open to the sea along the beach, low parapets along the Great Wall, bare rock in Petra's canyon.
 VENUES.wonders = { sky: sunset({ elevation: 7, azimuth: 250, sun: 0xffb780, sunIntensity: 2.7, haze: 0xe8b8a0, fogNear: 300, fogFar: 3800, dome: { zenith: 0x3e5a9a, mid: 0xc496a8, glow: 0xffb070, clouds: 0.35, cloudColour: 0xffc9a8 }, fill: [0xc8c4ec, 0x6a5a48, 0.75] }), ground: 'grass', openViews: [[7512, 8300, 1], [0, 834, 1], [3370, 4880, 1], [3370, 4880, -1], [4930, 5470, 1], [4930, 5470, -1]], railings: [[7512, 8300, 1], [0, 834, 1], [3370, 4880, 1], [3370, 4880, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.35] };
+// Winter morning in Delhi: a low pale sun and thick fog that swallows everything past a few hundred metres.
+VENUES.delhi = { sky: sunset({ elevation: 17, azimuth: -150, sun: 0xffe2b8, haze: 0xcfc6b8, sunIntensity: 2.1, fogNear: 20, fogFar: 470, dome: { zenith: 0xa9b1b8, mid: 0xc9c5bd, glow: 0xffdfb0, clouds: 0.1, cloudColour: 0xe0dbd0 }, fill: [0xd8dde2, 0x7a7260, 1.1] }), ground: 'grass', street: true, noBarriers: true, trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [3, 0.3] };
 
 export const venueOf = (id: string): VenueTheme => VENUES[id] ?? VENUES.monza;

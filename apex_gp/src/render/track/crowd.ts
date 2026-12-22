@@ -62,7 +62,7 @@ function hash3(x: number, y: number, z: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-function atlas(aniso: number): THREE.CanvasTexture {
+function atlas(aniso: number, upright = false): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = COLS * CW; c.height = ROWS * CH;
   const ctx = c.getContext('2d');
@@ -76,7 +76,7 @@ function atlas(aniso: number): THREE.CanvasTexture {
     const shirt = SHIRTS[col][0], skin = SKIN[Math.floor(rng.next() * SKIN.length)], hair = HAIR[Math.floor(rng.next() * HAIR.length)];
     // Internal pose: 0 seated, 1 seated one arm up, 2 standing arms up (row 0/1 → 0, row 2 → 1, row 3 → 2).
     const pose = row <= 1 ? 0 : row - 1;
-    const standing = pose === 2;
+    const standing = upright || pose === 2;
     const hip = standing ? 0.88 : 0.45, shoulder = standing ? 1.42 : 0.98, headY = shoulder + 0.15, w = 0.2 + rng.next() * 0.05;
     ctx.save();
     ctx.beginPath(); ctx.rect(col * CW, row * CH, CW, CH); ctx.clip();
@@ -156,7 +156,8 @@ function flagAtlas(): THREE.CanvasTexture {
 const uTime = { value: 0 };
 
 /** All spectators on the circuit as one instanced mesh, plus a few waving flags. */
-export function buildCrowd(seats: Seat[], aniso: number, seed = 7, home?: [number, number]): THREE.Group {
+/** `upright`: people standing about on the ground (arms mostly down, nobody bouncing) instead of a seated crowd. */
+export function buildCrowd(seats: Seat[], aniso: number, seed = 7, home?: [number, number], upright = false): THREE.Group {
   const rng = new Rng(seed), grp = new THREE.Group();
   const n = seats.length;
   if (!n) return grp;
@@ -164,7 +165,7 @@ export function buildCrowd(seats: Seat[], aniso: number, seed = 7, home?: [numbe
   // --- People.
   const geo = new THREE.PlaneGeometry(0.6, 1.8).translate(0, 0.9, 0);
   const info = new Float32Array(n * 2); // x: cell (+0.5 offset, negative = mirrored), y: bob phase (0 = still)
-  const mat = new THREE.MeshLambertMaterial({ map: atlas(aniso), alphaTest: 0.5 });
+  const mat = new THREE.MeshLambertMaterial({ map: atlas(aniso, upright), alphaTest: 0.5 });
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   const flagSeats: Seat[] = [];
@@ -183,7 +184,7 @@ export function buildCrowd(seats: Seat[], aniso: number, seed = 7, home?: [numbe
     const cell = pose * COLS + colour;
     info[i * 2] = (cell + 0.5) * (rng.next() < 0.5 ? -1 : 1);
     // Only some of the fans with an arm up bounce; seated ones sit still.
-    info[i * 2 + 1] = pose >= 2 && rng.next() < 0.5 ? 0.1 + rng.next() * 0.9 : 0;
+    info[i * 2 + 1] = !upright && pose >= 2 && rng.next() < 0.5 ? 0.1 + rng.next() * 0.9 : 0;
     const b = (0.78 + rng.next() * 0.2) * (st.light ?? 1);
     mesh.setColorAt(i, col.setRGB(b, b, b));
     if (rng.next() < 0.012) flagSeats.push(st);

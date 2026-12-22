@@ -33,7 +33,8 @@ function circuitScreen(track: TrackModel) {
   return tex;
 }
 
-export function buildTrackside(track: TrackModel, braking: { s: number; side: Side }[], footprints: Footprint[], ao: AoRun[], anisotropy: number) {
+/** `campus`: no tyre stacks and no circuit footbridges (the campus has its own bridge). */
+export function buildTrackside(track: TrackModel, braking: { s: number; side: Side }[], footprints: Footprint[], ao: AoRun[], anisotropy: number, campus = false) {
   const group = new THREE.Group(); group.name = 'trackside';
   const B = track.def.barrierOffset, proj = createProjection();
   const boxes: Piece[] = [], tyres: Piece[] = [], screens: Piece[] = [];
@@ -66,7 +67,7 @@ export function buildTrackside(track: TrackModel, braking: { s: number; side: Si
     piece(boxes, s + 0.75, lat, 8.62, 1.4, 0.45, 0.04, a);
     piece(boxes, s + 0.75, lat, 8.17, 1.4, 0.45, 0.04, b);
   }
-  for (const [bridge, fraction] of [0.18, 0.70].entries()) {
+  for (const [bridge, fraction] of (campus ? [] : [0.18, 0.70]).entries()) {
     for (let d = 0; d < track.length / 3; d += 16) {
       const s = track.length * fraction + d;
       if (!free(s, 1, 3) || !free(s, -1, 3)) continue;
@@ -87,7 +88,7 @@ export function buildTrackside(track: TrackModel, braking: { s: number; side: Si
   }
   for (const [index, zone] of braking.entries()) {
     const { side, s } = zone;
-    for (let k = 0; k < 44; k++) {
+    for (let k = 0; k < (campus ? 0 : 44); k++) {
       const at = s + k * 0.78, lat = side * (B - 0.39);
       const p = track.poseAt(at, lat);
       if (Math.abs(track.project(p.x, p.y, proj).lateral) < B - 1) continue;
@@ -131,6 +132,7 @@ export function buildTrackside(track: TrackModel, braking: { s: number; side: Si
     const start = (sector + 0.4) * track.length / 12;
     for (let d = 0; d < track.length / 12; d += 16) {
       const s = start + d;
+      if (campus && track.wrapS(s + 15) < 940) continue; // from the main gate to the hospital the owner's map decides what stands there
       if (![4, 8, 12].every(depth => free(s, side, depth))) continue;
       const accent = accents[sector % accents.length];
       for (let row = 0; row < 5; row++) {

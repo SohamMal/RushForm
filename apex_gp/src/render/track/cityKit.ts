@@ -29,6 +29,8 @@ export class CityKit {
   private readonly base = new Map<string, THREE.Material>();
   /** While true, what is put down is small detail, drawn only near the camera. */
   detail = false;
+  /** Let haze swallow distant lamp halos (foggy venues). */
+  hazyLights = false;
   private readonly mats = new Map<string, THREE.MeshStandardMaterial>();
   private readonly lights: number[] = [];
   private readonly pr = createProjection();
@@ -233,7 +235,7 @@ export class CityKit {
     if (this.lights.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.lights, 3));
-      const halo = new THREE.Points(g, new THREE.PointsMaterial({ map: haloTexture(), color: 0xffd08a, size: 7, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      const halo = new THREE.Points(g, new THREE.PointsMaterial({ map: haloTexture(), color: 0xffd08a, size: 7, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: this.hazyLights }));
       halo.name = 'lamp halos';
       this.group.add(halo);
     }

@@ -280,7 +280,7 @@ export function lamp(k: CityKit, f: Frame, x: number, z: number, h: number): voi
 
 /* ---------------------------------------------------------------- railways */
 
-function trainCar(body: number, band: number, roof: number, doors: number, L: number): THREE.Group {
+export function trainCar(body: number, band: number, roof: number, doors: number, L: number): THREE.Group {
   const c = document.createElement('canvas'), e = document.createElement('canvas');
   c.width = e.width = 512; c.height = e.height = 96;
   const x = c.getContext('2d'), l = e.getContext('2d'), hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;

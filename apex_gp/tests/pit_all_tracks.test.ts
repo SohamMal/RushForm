@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDefaultSimulation, loadTrack, RACE_TRACKS } from '../src/sim/factory';
+import { createDefaultSimulation, loadTrack, RACE_TRACKS, type TrackId } from '../src/sim/factory';
 import { createCommand } from '../src/sim/commands';
 import { AI_ASSISTS, Race } from '../src/sim/race/race';
 import { PLAYER_DRIVER, skillFor } from '../src/sim/race/roster';
@@ -7,7 +7,7 @@ import { entrants, gridOrder } from '../src/sim/race/weekend';
 
 /** Six cars with a planned stop: each must get in, be serviced, get out and finish. All circuits take ~11 minutes,
  * so by default only the tightest fits run; PIT_ALL=1 runs every one (do that after regenerating pit lanes). */
-const TRACKS = process.env.PIT_ALL ? RACE_TRACKS : (['zandvoort', 'sochi', 'spa', 'silverstone'] as const);
+const TRACKS = process.env.PIT_TRACK ? [process.env.PIT_TRACK as TrackId] : process.env.PIT_ALL ? RACE_TRACKS : (['zandvoort', 'sochi', 'spa', 'silverstone'] as const);
 
 describe('every circuit has a pit lane', () => {
   it.each(RACE_TRACKS)('%s', (id) => expect(loadTrack(id).def.pit).toBeDefined());
