@@ -632,4 +632,5 @@ def main():
         print(name, c.d.shape, len(p), 'vertices', len(f), 'triangles', flush=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

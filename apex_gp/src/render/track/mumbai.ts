@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { TrackModel } from '../../sim/track/trackModel';
 import type { Rng } from '../../sim/math/rng';
+import { lalbaugchaRaja } from './lalbaugRaja';
 import { cruiseShip, spray, swell } from './seaside';
 import { CityKit, facade, facadeBox, seaMaterial, train, waterSheet, type Facade, type Frame } from './cityKit';
 import { buildCrowd, type Seat } from './crowd';
@@ -271,7 +272,7 @@ function seaBridge(k: CityKit, s0: number, s1: number): void {
 }
 
 /** Street lamp with a warm globe; `h` metres tall. */
-function lamp(k: CityKit, f: Frame, x: number, z: number, h: number): void {
+export function lamp(k: CityKit, f: Frame, x: number, z: number, h: number): void {
   k.put(k.paint(0x39424a, 0.5, 0.5), cyl(0.08, 0.14, h, 6), f, x, h / 2, z, 0, false);
   k.put(k.paint(0xffd79a, 0.4, 0, 2.4), new THREE.SphereGeometry(0.36, 8, 6), f, x, h + 0.2, z, 0, false);
   k.light(f, x, h + 0.2, z);
@@ -374,7 +375,7 @@ function railBridge(k: CityKit, s: number): void {
 /* ---------------------------------------------------------------- street life */
 
 /** Black-and-yellow taxis, red double-deckers and three-wheelers parked behind the barriers. */
-function traffic(k: CityKit, s0: number, s1: number, side: 1 | -1, gap: number, density = 0.6): void {
+export function traffic(k: CityKit, s0: number, s1: number, side: 1 | -1, gap: number, density = 0.6): void {
   k.detail = true;
   const glass = k.paint(0x22303a, 0.15, 0.6), tyre = k.paint(0x17181a, 0.9), black = k.paint(0x17191c, 0.35, 0.3), yellow = k.paint(0xf0b51f, 0.4, 0.1), red = k.paint(0xc3262b, 0.45, 0.1), green = k.paint(0x2c7a4b, 0.5), cream = k.paint(0xf2ead6, 0.6);
   for (let s = s0; s < s1; s += 7) {
@@ -398,8 +399,10 @@ function traffic(k: CityKit, s0: number, s1: number, side: 1 | -1, gap: number, 
 }
 
 /** Hand-painted hoardings above the rooftops and pavements (our own words only). */
-function hoardings(k: CityKit, spots: [number, 1 | -1, number][]): void {
-  const art: [string, string, string, string][] = [['मुंबई', 'STREET GRAND PRIX', '#b3202c', '#ffd34d'], ['RUSHFORM', 'RACE THE CITY', '#12202b', '#d7ff3f'], ['जोरात!', 'FLAT OUT BY THE SEA', '#0f5f78', '#ffe9b8'], ['CUTTING CHAI', 'TWO MINUTE PIT STOP', '#d9861c', '#3a160c'], ['आमची मुंबई', 'OUR CITY, OUR RACE', '#f0b51f', '#8c1a1a'], ['गरम वडा पाव', 'FUEL FOR FAST PEOPLE', '#8c1f1a', '#ffd88a'], ['MONSOON GP', 'RAIN OR SHINE', '#173f63', '#a8e4ff'], ['चला!', 'LIGHTS OUT', '#1c1c20', '#ff5a3c'], ['LAST LOCAL', 'CATCH IT IF YOU CAN', '#5c2c70', '#ffe08a'], ['मरीन ड्राईव्ह', 'BRAKE LATE, LOOK LEFT', '#0d4f4a', '#ffe9b8'], ['FULL SPEED', 'फुल स्पीड', '#c9431c', '#fff1cf'], ['MALVADKAR', 'ENGINEERING FOR SPEED', '#14161a', '#e8e8e8']];
+/** Painted hoardings [big line, small line, background, ink]. */
+export type Art = [string, string, string, string][];
+const MUMBAI_ART: Art = [['मुंबई', 'STREET GRAND PRIX', '#b3202c', '#ffd34d'], ['RUSHFORM', 'RACE THE CITY', '#12202b', '#d7ff3f'], ['जोरात!', 'FLAT OUT BY THE SEA', '#0f5f78', '#ffe9b8'], ['CUTTING CHAI', 'TWO MINUTE PIT STOP', '#d9861c', '#3a160c'], ['आमची मुंबई', 'OUR CITY, OUR RACE', '#f0b51f', '#8c1a1a'], ['गरम वडा पाव', 'FUEL FOR FAST PEOPLE', '#8c1f1a', '#ffd88a'], ['MONSOON GP', 'RAIN OR SHINE', '#173f63', '#a8e4ff'], ['चला!', 'LIGHTS OUT', '#1c1c20', '#ff5a3c'], ['LAST LOCAL', 'CATCH IT IF YOU CAN', '#5c2c70', '#ffe08a'], ['मरीन ड्राईव्ह', 'BRAKE LATE, LOOK LEFT', '#0d4f4a', '#ffe9b8'], ['FULL SPEED', 'फुल स्पीड', '#c9431c', '#fff1cf'], ['MALVADKAR', 'ENGINEERING FOR SPEED', '#14161a', '#e8e8e8']];
+export function hoardings(k: CityKit, spots: [number, 1 | -1, number][], art: Art = MUMBAI_ART): void {
   const mats = art.map(([a, b, bg, fg]) => {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256;
     const x = c.getContext('2d');
@@ -441,7 +444,7 @@ function stadium(k: CityKit, x: number, z: number): void {
 }
 
 /** Wooden boats and yachts riding at anchor. */
-function boats(k: CityKit, cx: number, cz: number, rx: number, rz: number, n: number, yachts: number): void {
+export function boats(k: CityKit, cx: number, cz: number, rx: number, rz: number, n: number, yachts: number): void {
   const hulls = [0x2f74b5, 0xd8552f, 0x2f8f6a, 0xe0a52c, 0xf2efe4], white = k.paint(0xf6f3ea, 0.5), wood = k.paint(0x6b452b, 0.9);
   const shape = new THREE.Shape([new THREE.Vector2(-5, 1.6), new THREE.Vector2(-4, 0), new THREE.Vector2(4, 0), new THREE.Vector2(6.4, 2.4), new THREE.Vector2(4, 1.5)]);
   const hull = new THREE.ExtrudeGeometry(shape, { depth: 2.8, bevelEnabled: false }).translate(0, 0, -1.4);
@@ -473,7 +476,7 @@ function promenade(k: CityKit, s0: number, s1: number, palm: (s: number, side: 1
 }
 
 /** Distant towers: one instanced draw for all of them. */
-function skyline(k: CityKit, f: Facade, towers: { x: number; z: number; h: number; w: number }[]): void {
+export function skyline(k: CityKit, f: Facade, towers: { x: number; z: number; h: number; w: number }[]): void {
   const g = box(1, 1, 1), uv = g.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) if (Math.floor(i / 4) === 2 || Math.floor(i / 4) === 3) uv.setXY(i, 0.004, 0.004); else uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 5);
   const m = new THREE.InstancedMesh(g, f.mat, towers.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0), col = new THREE.Color();
@@ -486,6 +489,8 @@ function skyline(k: CityKit, f: Facade, towers: { x: number; z: number; h: numbe
 }
 
 /* ---------------------------------------------------------------- the city */
+
+const RAJA = 1690; // Lalbaugcha Raja's pandal, straight ahead at the end of the old-town straight
 
 export function buildMumbai(track: TrackModel, footprints: Footprint[], aniso: number, palms: { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry }): THREE.Group {
   const k = new CityKit(track, footprints, aniso, 1853), w = walls(aniso), B = k.B, rng = k.rng;
@@ -532,8 +537,9 @@ export function buildMumbai(track: TrackModel, footprints: Footprint[], aniso: n
   shivajiStatue(k, 705, 1);
   mumbaAaiMandir(k, 1200, 1);
   // Plain stone over the advertising wall in front of the statue and the temple.
-  for (const [a, b] of [[1168, 1232]]) for (let s = a; s < b; s += 2) { const f = k.frame(s + 1, 1, B - 0.02); k.put(k.paint(0xa89880, 0.95), box(2.02, 1.16, 0.2), f, 0, 0.58, 0, 0, false); k.put(k.paint(0xcbb997, 0.95), box(2.02, 0.14, 0.34), f, 0, 1.16, 0, 0, false); }
+  for (const [a, b] of [[1168, 1232], [RAJA - 34, RAJA + 24]]) for (let s = a; s < b; s += 2) { const f = k.frame(s + 1, 1, B - 0.02); k.put(k.paint(0xa89880, 0.95), box(s > 1300 ? 2.7 : 2.02, 1.16, 0.2), f, 0, 0.58, 0, 0, false); k.put(k.paint(0xcbb997, 0.95), box(s > 1300 ? 2.7 : 2.02, 0.14, 0.34), f, 0, 1.16, 0, 0, false); }
   vadaPavStall(k, 1560, 1);
+  lalbaugchaRaja(k, RAJA, 1, -0.42);
   palaceHotel(k, w, 785);
   stadium(k, -330, 470);
   seaBridge(k, BRIDGE[0], BRIDGE[1]);
@@ -568,17 +574,17 @@ export function buildMumbai(track: TrackModel, footprints: Footprint[], aniso: n
     k.street(a, b, side, { gap: 48, height: [34, 78], styles: [w.glass, w.deco, w.glass], width: [20, 30], depth: 22, leave: 0.3 });
 
   // Traffic, trees and hoardings.
-  for (const [a, b, side] of [[300, 395, -1], [450, 570, 1], [1030, 1250, -1], [1280, 1990, 1], [1280, 1990, -1], [3950, 4220, -1], [4240, 4420, 1], [4440, 4720, -1], [4440, 4720, 1], [4960, 5060, 1], [5150, 5200, 1]] as const) traffic(k, a, b, side, 2.6);
+  for (const [a, b, side] of [[300, 395, -1], [450, 570, 1], [1030, 1250, -1], [1280, RAJA - 45, 1], [RAJA + 30, 1990, 1], [1280, 1990, -1], [3950, 4220, -1], [4240, 4420, 1], [4440, 4720, -1], [4440, 4720, 1], [4960, 5060, 1], [5150, 5200, 1]] as const) traffic(k, a, b, side, 2.6);
   traffic(k, BAY[0] + 10, BAY[1] - 10, -1, 5.4, 0.5);
   for (let s = 20; s < L; s += 17) for (const side of [1, -1] as const) {
     if ((s > HARBOUR[0] - 20 && s < HARBOUR[1]) || (s > BAY[0] - 20 && s < BRIDGE[1] + 10) || (s > METRO[0] && s < METRO[1]) || s > L - 320 || s < 300 || rng.next() < 0.45) continue;
-    if (side > 0 && ((s > 1130 && s < 1250) || (s > 1500 && s < 1620))) continue; // keep the mandir and the stall in view
+    if (side > 0 && ((s > 1130 && s < 1250) || (s > 1500 && s < RAJA + 35))) continue; // keep the mandir, the stall and the Raja in view
     if (side > 0 && s > LOCAL[0] - 40 && s < LOCAL[1] + 30) continue;
     if (k.front(s, side, 4) === B) stand(leafAt, s, side, B + 4.6, 0.6, 0.95);
   }
   for (let s = HARBOUR[0] + 8; s < HARBOUR[1]; s += 15) palm(s, -1, B + 4);
   // About fifteen, on the street stretches: none along the sea or in front of the Gateway, the statue or the mandir.
-  hoardings(k, [[285, -1, 0.4], [470, -1, 0.35], [1045, 1, 0.4], [1330, 1, 0.4], [1450, -1, 0.4], [1710, 1, 0.4], [1880, 1, 0.4], [1985, -1, 0.4],
+  hoardings(k, [[285, -1, 0.4], [470, -1, 0.35], [1045, 1, 0.4], [1330, 1, 0.4], [1450, -1, 0.4], [1790, 1, 0.4], [1880, 1, 0.4], [1985, -1, 0.4],
     [2560, -1, 0.45], [3880, -1, 0.4], [4090, -1, 0.4], [4405, 1, 0.5], [4960, 1, 0.45], [5105, -1, 0.45], [5250, -1, 0.45]]);
   boats(k, 760, 640, 110, 230, 34, 6);
   boats(k, -900, 120, 260, 420, 46, 24);

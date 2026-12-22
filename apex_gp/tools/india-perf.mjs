@@ -11,7 +11,7 @@ const r = await p.evaluate(async () => {
   const raf = () => new Promise((r) => requestAnimationFrame(r));
   const groups = {}; a.rig.scene.traverse((o) => { if (o.isMesh || o.isPoints) { const n = o.name || o.parent?.name || 'unnamed'; const t = (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 * (o.count ?? 1); const g = (groups[n] ??= { meshes: 0, tris: 0, cast: 0 }); g.meshes++; g.tris += t | 0; if (o.castShadow) g.cast++; } });
   out.groups = Object.entries(groups).sort((x, y) => y[1].tris - x[1].tris).slice(0, 14);
-  for (const s of [20, 700, 1150, 1700, 2400, 3500, 4100, 4550, 5000]) {
+  for (const s of a.sim.track.length > 6000 ? [20, 1100, 2000, 2750, 3800, 5100, 5500, 5700, 6200, 7000, 7800] : [20, 700, 1150, 1700, 2400, 3500, 4100, 4550, 5000]) {
     const v = a.sim.vehicle, P = a.sim.track.poseAt(s, 0); v.x = P.x; v.y = P.y; v.yaw = P.heading;
     for (let i = 0; i < 20; i++) await raf();
     const t = performance.now(); for (let i = 0; i < 60; i++) await raf();

@@ -14,7 +14,7 @@ const ball = (r: number, n = 14) => new THREE.SphereGeometry(r, n, Math.round(n 
 const dome = (r: number, tall = 1, n = 20) => new THREE.SphereGeometry(r, n, 9, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, tall, 1);
 
 /** Material from a drawn tile that repeats every `size` metres (for geometry whose uv is in metres). */
-function tiled(k: CityKit, size: number, draw: (c: CanvasRenderingContext2D, n: number) => void): THREE.MeshStandardMaterial {
+export function tiled(k: CityKit, size: number, draw: (c: CanvasRenderingContext2D, n: number) => void): THREE.MeshStandardMaterial {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const c = cv.getContext('2d'); if (c) draw(c, 256);
   const t = new THREE.CanvasTexture(cv);
@@ -46,7 +46,7 @@ function limb(k: CityKit, m: THREE.Material, f: Frame, a: THREE.Vector3, b: THRE
   k.put(m, ball(r0, 10), f, a.x, a.y, a.z); k.put(m, ball(r1, 10), f, b.x, b.y, b.z);
 }
 
-const pointed = (x: number, w: number, h: number) => {
+export const pointed = (x: number, w: number, h: number) => {
   const p = new THREE.Path(); p.moveTo(x - w / 2, 0.01); p.lineTo(x - w / 2, h * 0.6);
   p.quadraticCurveTo(x - w / 2, h * 0.88, x, h); p.quadraticCurveTo(x + w / 2, h * 0.88, x + w / 2, h * 0.6);
   p.lineTo(x + w / 2, 0.01); p.closePath();

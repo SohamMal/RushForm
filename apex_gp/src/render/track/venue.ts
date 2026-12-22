@@ -8,6 +8,9 @@ import type { VenueTheme } from './themes';
 import { buildMonzaScenery } from './monza';
 import { SweepBuilder } from './sweep';
 import { buildMumbai } from './mumbai';
+import { buildJaipur } from './jaipur';
+import { buildTaj } from './taj';
+import { buildWonders } from './wonders';
 
 /**
  * Per-circuit landmarks and vegetation (visual only). Everything keeps clear of the whole circuit;
@@ -670,6 +673,9 @@ export function buildVenue(track: TrackModel, v: VenueTheme, footprints: Footpri
   const id = track.def.id;
   if (id === 'monza') g.add(buildMonzaScenery(track, footprints, aniso));
   else if (id === 'mumbai') g.add(buildMumbai(track, footprints, aniso, palmGeometry()));
+  else if (id === 'jaipur') g.add(buildJaipur(track, footprints, aniso, palmGeometry()));
+  else if (id === 'taj') g.add(buildTaj(track, footprints, aniso, palmGeometry()));
+  else if (id === 'wonders') g.add(buildWonders(track, footprints, aniso, palmGeometry()));
   else LANDMARKS[id]?.(c);
   woodland(c, v); // last: it avoids every footprint and the water
   return g;
