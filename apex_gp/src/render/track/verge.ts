@@ -43,7 +43,7 @@ function noiseTexture(): THREE.DataTexture {
 }
 
 /** `groundLawn`: the ground's lawn texture; cloned here (same image, its own repeat). */
-export function buildVerge(track: TrackModel, groundLawn: THREE.Texture, tint: THREE.Color = GRASS_TINT): THREE.Mesh {
+export function buildVerge(track: TrackModel, groundLawn: THREE.Texture, tint: THREE.Color = GRASS_TINT, paved = false): THREE.Mesh {
   const half = track.def.width / 2, B = track.def.barrierOffset;
   const lat0 = half + 0.4, lat1 = B - 0.02;
   const b = new SweepBuilder(track);
@@ -86,7 +86,7 @@ export function buildVerge(track: TrackModel, groundLawn: THREE.Texture, tint: T
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.19, 0.15), wear * 0.55);
       }`);
   };
-  chainShaderPatch(mat, 'verge-v1', patch); // survives the CSM shadow hook
+  if (!paved) chainShaderPatch(mat, 'verge-v1', patch); // survives the CSM shadow hook
 
   const mesh = new THREE.Mesh(b.build(), mat);
   mesh.receiveShadow = true;

@@ -154,6 +154,22 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
     turns: 19,
     summary: 'The longest lap: very fast sweepers through the trees (hills are not modelled).',
   },
+  mumbai: {
+    country: 'India',
+    circuit: 'Mumbai Street',
+    difficulty: 'Hard',
+    diffLevel: 3,
+    turns: 16,
+    summary: 'Harbour front, the long sea-front bay, the sea bridge, then beside local trains and under the metro.',
+  },
+  delhi: {
+    country: 'India',
+    circuit: 'IIT Delhi Campus',
+    difficulty: 'Hard',
+    diffLevel: 3,
+    turns: 14,
+    summary: 'IIT Delhi campus: start under the main gate, Himadri Circle, the Wind Tunnel under the Main Building, Dogra Hall, the hostels and under the Magenta Line.',
+  },
   'kestrel-park': {
     country: 'Test',
     circuit: 'Kestrel Park',
