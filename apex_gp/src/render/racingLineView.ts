@@ -14,7 +14,7 @@ const AHEAD = 400; // m drawn ahead of the car
 function chevronTexture(aniso: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 128;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   ctx.clearRect(0, 0, 64, 128);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 15; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';

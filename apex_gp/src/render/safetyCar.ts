@@ -36,7 +36,7 @@ function liveryTexture(): THREE.CanvasTexture {
   const W = 1024, H = 1024;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
-  const c = canvas.getContext('2d');
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   if (!c) throw new Error('2D canvas unavailable');
   const X = (x: number) => ((x + 2.32) / 4.65) * W, Y = (v: number) => (1 - v) * H;
   c.fillStyle = SILVER; c.fillRect(0, 0, W, H);

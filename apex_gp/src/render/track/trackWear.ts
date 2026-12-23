@@ -17,7 +17,7 @@ const rib = (): Rib => ({ pos: [], uv: [], col: [], idx: [] });
 function canvasTex(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, aniso: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   draw(ctx);
   const t = new THREE.CanvasTexture(c);

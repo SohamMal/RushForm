@@ -194,7 +194,7 @@ export function roof(poly: Pt[], y: number): THREE.BufferGeometry {
 
 /** A wall of student graffiti: bright shapes, bold letters, drips. */
 export function mural(seed: number): THREE.CanvasTexture {
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192; const c = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192; const c = cv.getContext('2d', { willReadFrequently: true });
   let n = seed * 9301 + 49297; const r = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
   if (c) {
     c.fillStyle = ['#2f6fb0', '#e8e2d4', '#3a8a6a', '#e0b84a'][Math.floor(r() * 4)]; c.fillRect(0, 0, 512, 192);

@@ -283,7 +283,7 @@ export function lamp(k: CityKit, f: Frame, x: number, z: number, h: number): voi
 export function trainCar(body: number, band: number, roof: number, doors: number, L: number): THREE.Group {
   const c = document.createElement('canvas'), e = document.createElement('canvas');
   c.width = e.width = 512; c.height = e.height = 96;
-  const x = c.getContext('2d'), l = e.getContext('2d'), hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+  const x = c.getContext('2d', { willReadFrequently: true }), l = e.getContext('2d', { willReadFrequently: true }), hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
   if (x && l) {
     x.fillStyle = hex(body); x.fillRect(0, 0, 512, 96); x.fillStyle = hex(band); x.fillRect(0, 60, 512, 14); x.fillRect(0, 4, 512, 8);
     l.fillStyle = '#000'; l.fillRect(0, 0, 512, 96);
@@ -405,7 +405,7 @@ const MUMBAI_ART: Art = [['मुंबई', 'STREET GRAND PRIX', '#b3202c', '#f
 export function hoardings(k: CityKit, spots: [number, 1 | -1, number][], art: Art = MUMBAI_ART): void {
   const mats = art.map(([a, b, bg, fg]) => {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-    const x = c.getContext('2d');
+    const x = c.getContext('2d', { willReadFrequently: true });
     if (x) {
       x.fillStyle = bg; x.fillRect(0, 0, 512, 256);
       x.save(); x.translate(256, 300); for (let r = 0; r < 24; r++) { x.rotate(Math.PI / 12); x.fillStyle = r % 2 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.1)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(-60, -480); x.lineTo(60, -480); x.fill(); } x.restore();

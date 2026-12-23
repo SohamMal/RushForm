@@ -8,7 +8,7 @@ export function groundTexture(kind: Ground, aniso: number, dim = 1): { map?: THR
   if (kind === 'dry') return { tint: new THREE.Color(1.75, 1.22, 0.7) };
   const c = document.createElement('canvas');
   c.width = c.height = 512;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   const rng = new Rng(808);
   if (kind === 'city') {

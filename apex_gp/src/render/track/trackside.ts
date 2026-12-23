@@ -10,7 +10,7 @@ type Piece = { matrix: THREE.Matrix4; color: number };
 function circuitScreen(track: TrackModel) {
   const canvas = document.createElement('canvas');
   canvas.width = 512; canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   ctx.fillStyle = '#0d1922'; ctx.fillRect(0, 0, 512, 256);
   ctx.fillStyle = '#d8ff43'; ctx.fillRect(0, 0, 12, 256);
   // The in-game (fictional) name of the current track, without the generic suffix; shrink long names to fit.
@@ -34,7 +34,7 @@ function circuitScreen(track: TrackModel) {
 }
 
 /** `campus`: no tyre stacks and no circuit footbridges (the campus has its own bridge). */
-export function buildTrackside(track: TrackModel, braking: { s: number; side: Side }[], footprints: Footprint[], ao: AoRun[], anisotropy: number, campus = false) {
+export function buildTrackside(track: TrackModel, braking: { s: number; side: Side }[], footprints: Footprint[], ao: AoRun[], anisotropy: number, campus = false, wild?: [number, number]) {
   const group = new THREE.Group(); group.name = 'trackside';
   const B = track.def.barrierOffset, proj = createProjection();
   const boxes: Piece[] = [], tyres: Piece[] = [], screens: Piece[] = [];
@@ -70,6 +70,7 @@ export function buildTrackside(track: TrackModel, braking: { s: number; side: Si
   for (const [bridge, fraction] of (campus ? [] : [0.18, 0.70]).entries()) {
     for (let d = 0; d < track.length / 3; d += 16) {
       const s = track.length * fraction + d;
+      if (wild && s > wild[0] && s < wild[1]) continue; // no footbridge across the natural scenery
       if (!free(s, 1, 3) || !free(s, -1, 3)) continue;
       for (const side of [-1, 1] as const) {
         piece(boxes, s, side * (B + 3), 3.6, 2.8, 7.2, 1, steel);
@@ -110,7 +111,7 @@ export function buildTrackside(track: TrackModel, braking: { s: number; side: Si
         piece(boxes, at + ds, ml, 2.22, 0.42, 1.05, 0.3, 0xff6a14);
         piece(boxes, at + ds, ml, 2.88, 0.22, 0.25, 0.22, 0xe8e4da);
       }
-      if (index % 2 === 0) {
+      if (index % 2 === 0 && !(wild && at > wild[0] && at < wild[1])) {
         piece(boxes, at - 4, lat, 3.2, 0.65, 6.4, 0.65, steel);
         piece(boxes, at - 4, lat, 7, 0.45, 4.4, 8.5, dark);
         piece(screens, at - 4, lat, 7, 8, 4, 1, 0xffffff, -Math.PI / 2);
@@ -132,6 +133,7 @@ export function buildTrackside(track: TrackModel, braking: { s: number; side: Si
     const start = (sector + 0.4) * track.length / 12;
     for (let d = 0; d < track.length / 12; d += 16) {
       const s = start + d;
+      if (wild && s + 15 > wild[0] && s + 15 < wild[1]) continue; // nor spectator terraces
       if (campus && track.wrapS(s + 15) < 940) continue; // from the main gate to the hospital the owner's map decides what stands there
       if (![4, 8, 12].every(depth => free(s, side, depth))) continue;
       const accent = accents[sector % accents.length];

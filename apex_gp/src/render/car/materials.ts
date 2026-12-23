@@ -21,7 +21,7 @@ interface Painter { ctx: CanvasRenderingContext2D; W: number; H: number; ux: (x:
 function painter(W: number, H: number, scale = 1): [HTMLCanvasElement, Painter] {
   const c = document.createElement('canvas');
   c.width = Math.round(W * scale); c.height = Math.round(H * scale);
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   if (scale !== 1) ctx.scale(scale, scale);
   return [c, { ctx, W, H, ux: (x) => ((x - CAR_X0) / CAR_LEN) * W, vy: (v) => (1 - v) * H }];

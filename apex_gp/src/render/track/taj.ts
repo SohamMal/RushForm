@@ -30,10 +30,18 @@ let O = { x: 0, y: 0, h: 0 };
 const at = (k: CityKit, x: number, z: number, a = 0): Frame => k.at(x + O.x, z - O.y, a).premultiply(new THREE.Matrix4().makeTranslation(0, O.h, 0));
 
 /** Tomb, mosque and twin, garden and great gate with the tomb's centre `TOMB.y` north of (x, y), standing `h` up. */
-export function tajComplex(k: CityKit, x: number, y: number, h: number): void {
+export function tajComplex(k: CityKit, x: number, y: number, h: number, withTomb = true): void {
   O = { x, y, h };
   const s = stones(k);
-  tomb(k, s); twin(k, s, -103); twin(k, s, 103); garden(k, s); greatGate(k, s);
+  if (withTomb) { tomb(k, s); twin(k, s, -103); twin(k, s, 103); }
+  garden(k, s); greatGate(k, s);
+  O = { x: 0, y: 0, h: 0 };
+}
+
+/** The tomb alone on its plinth, centred on (x, y) and `h` up, in the given marble. */
+export function tajTomb(k: CityKit, x: number, y: number, h: number, marble: THREE.Material, shade: THREE.Material, terrace = 116): void {
+  O = { x: x - TOMB.x, y: y - TOMB.y, h };
+  tomb(k, { ...stones(k), marble: marble as THREE.MeshStandardMaterial, shade: shade as THREE.MeshStandardMaterial }, terrace);
   O = { x: 0, y: 0, h: 0 };
 }
 
@@ -55,9 +63,9 @@ function face(k: CityKit, f: Frame, s: Stones, W: number, H: number, big: boolea
 }
 
 /** The tomb, its plinth, four minarets and the river terrace. */
-function tomb(k: CityKit, s: Stones): void {
+function tomb(k: CityKit, s: Stones, terrace = 330): void {
   const f = at(k, TOMB.x, -TOMB.y, 0), P = 7, half = 28.5, c = 8.2; // plinth height, half width, corner chamfer
-  k.put(s.red, box(330, 2.2, 95), f, 0, 1.1, -20); // the river terrace
+  k.put(s.red, box(terrace, 2.2, 95), f, 0, 1.1, -20); // the river terrace
   k.put(s.marble, box(95, P, 95), f, 0, P / 2, 0);
   for (let i = -6; i <= 6; i++) for (const z of [-1, 1]) {
     k.put(s.shade, pierced(5.6, 4.6, 0.4, [archPath(0, 3, 3.6, 0.4)]), f, i * 7, 0, z * 47.6, 0, false);

@@ -19,7 +19,7 @@ function shadowTexture(front: number, rear: number, halfTrackF: number, halfTrac
   const W = 256, H = 96;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const img = ctx.createImageData(W, H);
   const smooth = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };

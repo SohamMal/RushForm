@@ -40,6 +40,7 @@ import { driverEye, exhaustOutlet } from './render/car/agp26Model';
 import { SceneRig, specOverrides, type QualityPreset } from './render/scene';
 import { DynamicResolution } from './render/dynamicResolution';
 import { TrackView } from './render/trackView';
+import { createProjection } from './sim/track/trackModel';
 import { LobbyView } from './render/lobbyView';
 import { createCommand, matchPreset } from './sim/commands';
 import { SELECTABLE_TRACKS, createDefaultSimulation, trackName } from './sim/factory';
@@ -97,12 +98,13 @@ function readQuality(): QualityPreset {
 }
 
 /** The graphics chip the browser renders with; empty when it does not say. */
+/** The context made to check for WebGL 2; gpuName() reads the graphics card from it and lets it go. */
+let probe: WebGL2RenderingContext | null = null;
 function gpuName(): string {
-  const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
+  const gl = probe;
   if (!gl) return '';
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  gl.getExtension('WEBGL_lose_context')?.loseContext();
   return name;
 }
 
@@ -131,12 +133,14 @@ async function boot(): Promise<void> {
   window.addEventListener('blur', () => { rearPointer = null; });
   const params = sim.vehicle.p;
   const quality = readQuality();
+  probe?.getExtension('WEBGL_lose_context')?.loseContext(); probe = null; // the game makes its own
 
   const rig = new SceneRig(document.getElementById('game') as HTMLElement, quality, specOverrides(location.search), sim.track.def.id);
   // Dynamic resolution (all presets): trims the render resolution while below ~57 FPS. ?dynres=0 turns it off.
   const dynres = new URLSearchParams(location.search).get('dynres') === '0' ? null : new DynamicResolution((s) => rig.setDynamicScale(s));
   const aniso = Math.min(8, rig.maxAnisotropy);
   const trackView = new TrackView(sim.track, aniso);
+  const cameraAt = createProjection();
   rig.scene.add(trackView.group);
   const safetyCar = new SafetyCar();
   rig.scene.add(safetyCar.root);
@@ -1256,6 +1260,8 @@ async function boot(): Promise<void> {
         rig.heatHaze.setPlume(rig.camera, hazeA, hazeB, 1.4 * (0.35 + 0.65 * v.throttle) * (0.5 + 0.5 * rpmFrac), now / 1000);
       }
     }
+    // Light, weather and scenery follow the camera round the lap (circuits that cross several countries).
+    { const c = rig.camera.position; sim.track.project(c.x, -c.z, cameraAt); rig.setPlace(cameraAt.s, sim.track.length); trackView.setPlace(cameraAt.s, sim.track.length); rig.prepare(trackView.places); }
     rig.render(paused ? 0 : frameTime, car.root);
     const screen = rig.renderer.domElement;
     nameTags.update(modal.visible || mainMenu.visible || mode !== 'race' ? null : race, rig.camera,
@@ -1311,6 +1317,8 @@ async function boot(): Promise<void> {
     showMenu();
     startWeekend(championship.settings, true);
   } else showMenu();
+  rig.setPlace(sim.track.project(sim.vehicle.x, sim.vehicle.y, cameraAt).s, sim.track.length); trackView.setPlace(cameraAt.s, sim.track.length);
+  await rig.compile();
   // Straight into a session the wipe runs while the first frames draw; to the menu it is waited for.
   if (direct) void finishLoader(true, pendingStart ? 2200 : 0); else await finishLoader(false, 2200);
   if (!seenGuide) {
@@ -1342,7 +1350,7 @@ function showStartError(title: string, body: string, detail?: string): void {
 
 function hasWebGL2(): boolean {
   if (new URLSearchParams(location.search).get('simulate') === 'nowebgl') return false; // to test the message
-  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+  try { probe = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); return !!probe; } catch { return false; }
 }
 
 if (!hasWebGL2()) {

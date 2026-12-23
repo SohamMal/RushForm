@@ -65,7 +65,7 @@ function hash3(x: number, y: number, z: number): number {
 function atlas(aniso: number, upright = false): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = COLS * CW; c.height = ROWS * CH;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const rng = new Rng(4242);
   for (let i = 0; i < COLS * ROWS; i++) {
@@ -132,7 +132,7 @@ function atlas(aniso: number, upright = false): THREE.CanvasTexture {
 function flagAtlas(): THREE.CanvasTexture {
   const W = 128, H = 80, c = document.createElement('canvas');
   c.width = 2 * W; c.height = 4 * H;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const designs: [string[], boolean][] = [
     [['#1f8a45', '#f1efe8', '#c8202b'], true], [['#c8202b', '#f1efe8'], false], [['#16181c', '#f2c82e', '#c8202b'], false],

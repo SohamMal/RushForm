@@ -16,7 +16,7 @@ const dome = (r: number, tall = 1, n = 20) => new THREE.SphereGeometry(r, n, 9, 
 /** Material from a drawn tile that repeats every `size` metres (for geometry whose uv is in metres). */
 export function tiled(k: CityKit, size: number, draw: (c: CanvasRenderingContext2D, n: number) => void): THREE.MeshStandardMaterial {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-  const c = cv.getContext('2d'); if (c) draw(c, 256);
+  const c = cv.getContext('2d', { willReadFrequently: true }); if (c) draw(c, 256);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / size, 1 / size); t.anisotropy = k.aniso;
   return new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, side: THREE.DoubleSide });
@@ -25,7 +25,7 @@ export function tiled(k: CityKit, size: number, draw: (c: CanvasRenderingContext
 /** Painted board with one line of lettering. */
 export function sign(k: CityKit, f: Frame, text: string, w: number, h: number, x: number, y: number, z: number, bg: string, fg: string, glow = 0.35, ry = 0): void {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w);
-  const c = cv.getContext('2d');
+  const c = cv.getContext('2d', { willReadFrequently: true });
   if (c) {
     c.fillStyle = bg; c.fillRect(0, 0, cv.width, cv.height);
     c.strokeStyle = fg; c.lineWidth = 6; c.strokeRect(9, 9, cv.width - 18, cv.height - 18);
