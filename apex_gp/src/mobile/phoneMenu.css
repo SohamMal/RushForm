@@ -1,0 +1,174 @@
+/* Phone menus (phoneMenu.ts): Home, Career, circuits, World Tour and results. Every rule needs .mobile-drive or a .pm / .pr element. */
+.mobile-drive { --p-left:calc(var(--m-left) + 20px); --p-right:calc(var(--m-right) + 20px); --p-tabs:62px; }
+.overlay.menu.mainmenu:has(> .pm) { position:fixed; inset:0; transform:none; width:100%; height:100%; max-width:none; max-height:none; padding:0; border:0; border-radius:0; overflow:hidden; background:#090b0d; backdrop-filter:none; }
+.pm { position:absolute; inset:0; isolation:isolate; overflow:hidden; color:#fff2dc; font:15px/1.3 system-ui,sans-serif; text-align:left; }
+.pm *,.pr * { box-sizing:border-box; }
+.pm button { cursor:pointer; }
+.pm button:focus-visible,.pr-screen button:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+.pm button:disabled { opacity:.4; }
+.pm-art { position:absolute; z-index:-2; left:16%; top:0; width:84%; height:100%; object-fit:cover; object-position:70% 45%; }
+.pm-shade { position:absolute; z-index:-1; inset:0; background:linear-gradient(90deg,#090b0d 20%,#090b0d00 68%),linear-gradient(0deg,#090b0d 14%,#090b0d00 45%); }
+.pm-word { position:absolute; left:var(--p-left); top:calc(var(--m-top) + 8px); font:var(--m-head); font-size:24px; line-height:1; text-transform:uppercase; }
+.pm-card { background:#14171df0; border:1px solid var(--m-line); border-radius:14px; color:#fff2dc; }
+/* Card and buttons stand on the bar at the bottom, so a short phone loses the empty part at the top. */
+.pm-home { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; padding:calc(var(--m-top) + 40px) var(--p-right) calc(var(--p-tabs) + env(safe-area-inset-bottom) + 8px) var(--p-left); }
+.pm-lead { width:min(420px,58vw); padding:14px 16px; border:2px solid var(--m-lime); }
+.pm-lead .m-seg { margin:0; }
+.pm-lead .m-seg button { font-size:15px; padding:0 4px; }
+.pm-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:76px; margin-top:8px; }
+.mainmenu .pm-row h1 { margin:0; font:var(--m-head); font-size:clamp(22px,3.3vw,30px); line-height:1.02; text-transform:uppercase; color:#fff2dc; letter-spacing:0; }
+.pm-row .m-kick { font-size:12px; }
+.mainmenu .pm-row p { margin:6px 0 0; font-size:15px; color:#c9ccd2; }
+.pm-map { flex:none; width:112px; height:72px; }
+.pm-map svg { width:100%; height:100%; display:block; }
+.pm-acts,.pm-pair { display:flex; gap:10px; }
+.pm-acts { margin-top:10px; }
+.pm-acts button { flex:1; min-height:58px; }
+.pm-acts .m-go { flex:1.6; font-size:22px; }
+.pm-pair { width:min(420px,58vw); }
+.pm-pair button { flex:1; min-height:54px; }
+.pm-door { position:absolute; right:calc(var(--p-right) + 8px); top:50%; translate:0 calc(-50% - 22px); width:clamp(92px,28vh,150px); padding:0; background:none; border:0; color:#fff2dc; font:var(--m-head); font-size:17px; line-height:1.1; text-transform:uppercase; white-space:nowrap; text-align:center; }
+.pm-tabs { position:absolute; left:0; right:0; bottom:0; height:calc(var(--p-tabs) + env(safe-area-inset-bottom)); padding:0 var(--p-right) env(safe-area-inset-bottom) var(--p-left); display:grid; grid-template-columns:repeat(4,1fr); background:#0b0d10f2; border-top:1px solid #23272f; }
+.pm-tabs button { position:relative; display:flex; gap:9px; align-items:center; justify-content:center; padding:0; border:0; background:none; color:#a3a9b4; font:italic 800 15px system-ui,sans-serif; text-transform:uppercase; }
+.pm-tabs .on { color:var(--m-lime); }
+.pm-tabs .on::before { content:''; position:absolute; top:-1px; left:18%; right:18%; height:3px; border-radius:0 0 3px 3px; background:var(--m-lime); }
+.pm-tabs svg,.pm-back svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* Settings in the menu: the same pages as in a pause, above the bar. */
+.m-options.in-menu { background:#090b0d; bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom)); padding:var(--m-top) var(--p-right) 10px var(--p-left); }
+.m-options.in-menu header .m-seg { max-width:none; margin:0; }
+.m-options.in-menu .m-assists { gap:4px 16px; }
+.m-options.in-menu > .m-seg { margin:0; }
+.m-options .m-note { margin:0; max-width:60ch; font:16px/1.4 system-ui,sans-serif; color:#c9ccd2; }
+.m-credits { align-self:flex-start; min-width:150px; }
+.m-switch b { color:var(--m-lime); }
+.m-seg > b { flex:1; display:grid; place-items:center; color:#fff2dc; font:700 17px system-ui,sans-serif; white-space:nowrap; }
+
+/* Choose a circuit */
+.pm-circuits { display:flex; flex-direction:column; gap:12px; padding:var(--m-top) 0 var(--m-bottom); }
+.pm-circuits .pm-art,.pm-setup .pm-city { left:0; width:100%; }
+.pm-circuits .pm-shade { background:#090b0de0; }
+.pm-circuits header { display:flex; align-items:center; gap:14px; padding:0 var(--p-right) 0 var(--p-left); }
+.mainmenu .pm h2 { margin:0; font:var(--m-head); font-size:24px; line-height:1; text-transform:uppercase; color:#fff2dc; letter-spacing:0; }
+.pm-back { width:48px; height:48px; padding:0; border-radius:50%; background:#0b0f14a8; border:1px solid #ffffff3d; display:grid; place-items:center; color:#fff; }
+.pm-strip { position:relative; flex:1; min-height:0; display:flex; gap:14px; padding:0 var(--p-right) 0 var(--p-left); overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+.pm-strip::-webkit-scrollbar { display:none; }
+.pm-track { flex:none; width:min(236px,38vw); padding:12px 16px; display:flex; flex-direction:column; text-align:left; font:14px/1.3 system-ui,sans-serif; }
+.pm-track .pm-map { flex:1; min-height:0; width:100%; height:auto; margin-bottom:8px; }
+.pm-track b { font:var(--m-head); font-size:17px; line-height:1.1; text-transform:uppercase; }
+.pm-track span { margin-top:3px; color:#b4b9c2; }
+.pm-track em { font-style:normal; font-weight:800; color:var(--m-lime); }
+.pm-track.on { border:2px solid var(--m-lime); padding:11px 15px; background:#1b2010f2; }
+.pm-circuits footer { display:flex; gap:12px; padding:0 var(--p-right) 0 var(--p-left); }
+.pm .pm-laps { flex:0 0 min(176px,24vw); margin:0; }
+.pm .pm-level { flex:0 0 min(284px,34vw); margin:0; }
+.pm-circuits footer .m-go { flex:1; min-width:0; min-height:54px; font-size:21px; }
+
+/* Career: the computer's pages with thumb-sized buttons, tighter so the main button is on the screen. */
+.mobile-drive .overlay.menu.mainmenu.career.show:not(:has(> .pm)) { padding:var(--m-top) var(--p-right) var(--m-bottom) var(--p-left); }
+.mobile-drive .career .mm-head { min-height:0; padding-bottom:6px; margin-bottom:8px; align-items:center; }
+.mobile-drive .career .mm-head .rf-signature { font-size:20px; }
+.mobile-drive .career .cr-kicker { display:none; }
+.mobile-drive .career .cr-col > h2,.mobile-drive .career .cr-col h2:first-child { margin:4px 0 8px; font-size:24px; }
+.mobile-drive .career :is(button,.career-import):not(.mm-mode-card) { min-height:44px; }
+.mobile-drive .career .mm-back { padding:0 16px 0 0; font-size:16px; }
+.mobile-drive .career :is(.menu-foot button,.career-import) { padding:0 16px; font-size:14px; }
+.mobile-drive .career .career-import { display:inline-flex; align-items:center; }
+.mobile-drive .career .menu-foot button.primary { min-height:54px; padding:0 34px; font-size:18px; }
+.mobile-drive .career .cr-col .seg button { min-width:48px; padding:0 12px; font-size:15px; }
+.mobile-drive .career input[data-f=name] { min-height:44px; font-size:16px; -webkit-user-select:text; user-select:text; }
+.mobile-drive .career input[type=range] { height:44px; }
+.mobile-drive .career .cr-col .menu-row { padding:8px 14px; }
+.mobile-drive .career .mm-settings { padding:0; background:none; gap:8px 10px; }
+.mobile-drive .career .cr-board { gap:8px; }
+.mobile-drive .career .hub-keys { display:none; }
+.mobile-drive .career .hub { gap:8px; }
+.mobile-drive .career .hub-top { flex-wrap:nowrap; }
+.mobile-drive .career .hub-top nav { flex-wrap:nowrap; }
+.mobile-drive .career .hub-top nav button { padding:0 clamp(9px,1.7vw,18px); font-size:14px; }
+.mobile-drive .career .hub-top p { font-size:12px; }
+.mobile-drive .career .hub-hero { min-height:calc(100vh - 148px); padding:10px 16px 14px; }
+.mobile-drive .career .hub-home { height:auto; }
+.mobile-drive .career .hub-hero-text h2 { font-size:28px; }
+.mobile-drive .career .hub-hero-text .hub-notice { margin:0 0 6px; padding:6px 12px; }
+.mobile-drive .career .hub-hero-text .hub-laps { margin:4px 0 8px; font-size:15px; }
+.mobile-drive .career .hub-laps button { width:46px; font-size:18px; }
+.mobile-drive .career .hub button.primary.hub-go { min-height:52px; }
+.mobile-drive .career .hub-map { right:24px; bottom:24px; width:150px; }
+.mobile-drive .career .hub-press { min-height:120px; } .mobile-drive .career .hub-versus svg { height:100px; }
+/* The way on stays in view on a page that scrolls. */
+.mobile-drive .career.paged .cr-col > .menu-foot:has(.primary) { position:sticky; z-index:2; bottom:calc(-1*var(--m-bottom)); padding:8px 0; background:linear-gradient(0deg,#090b0d 70%,#090b0d00); }
+/* The race weekend: the four sessions in one line, then the circuit with its button. */
+.mobile-drive .career .wk-row { grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0 0 8px; }
+.mobile-drive .career .wk { padding:6px 10px; gap:8px; min-width:0; }
+.mobile-drive .career .wk > i { display:none; }
+.mobile-drive .career .wk h3 { font-size:13px; margin:0; }
+.mobile-drive .career .wk button { min-width:56px; padding:0 8px; }
+.mobile-drive .career .wk-hero { min-height:0; padding:12px 16px 14px; }
+.mobile-drive .career .wk-hero h2 { font-size:28px; margin:2px 0 6px; }
+.mobile-drive .career .wk-hero .cr-quote { font-size:14px; max-width:calc(100% - 190px); }
+.mobile-drive .career .wk-hero .cr-chips { margin:6px 0; }
+.mobile-drive .career .wk-go { margin-top:6px; }
+.mobile-drive .career .wk-go button.primary { min-height:52px; }
+.mobile-drive .career .cr-answer { min-height:52px; } .mobile-drive .career .cr-answer i { display:none; }
+.mobile-drive .career .cr-talk { min-height:0; }
+
+/* World Tour's race settings */
+.pm-city { position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 30%; }
+.pm-setup .pm-shade { background:linear-gradient(90deg,#0b0810e6,#0b0810a6); }
+.pm-setup { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:var(--m-top) var(--p-right) calc(var(--m-bottom) + 8px) var(--p-left); }
+.pm-slant { height:46px; padding:0 18px; border:0; background:#fff4e2; color:#14101c; font:var(--m-head); font-size:15px; text-transform:uppercase; transform:skewX(-10deg); }
+.pm-slant span { display:block; transform:skewX(10deg); }
+.pm-line { width:100%; display:flex; align-items:center; gap:14px; }
+.pm-line > b { width:80px; font-size:16px; }
+.pm .pm-line .pm-laps { flex:0 0 min(300px,42vw); }
+.pm .pm-line .pm-level { flex:1; }
+.pm-setup > .m-go { margin-top:auto; align-self:flex-end; width:min(250px,40vw); min-height:62px; font-size:24px; }
+
+/* World Tour itself: the computer's screen with thumb-sized buttons. */
+.mobile-drive .wt-top { left:var(--p-left); right:var(--p-right); top:var(--m-top); }
+.mobile-drive .wt-ui { left:var(--p-left); right:var(--p-right); bottom:var(--m-bottom); }
+.mobile-drive .wt-brand { display:none; }
+.mobile-drive .wt .wt-home { height:46px; padding:0 18px; font-size:15px; }
+.mobile-drive .wt .wt-setup { height:46px; padding:0 16px; border-radius:8px; background:#14101cd9; color:#fff4e2; font-size:16px; font-weight:600; text-decoration:none !important; }
+.mobile-drive .wt-setup b { margin-left:8px; color:#d9f21a; }
+.mobile-drive .wt-plate svg { width:min(calc(var(--w) * .78),66cqw,170cqh); top:max(calc(var(--top) + 5%),calc(var(--m-top) + 58px)); }
+.mobile-drive .wt .wt-drive { min-height:40px; min-width:96px; margin-top:0; }
+.mobile-drive .wt-doors { gap:9px; }
+.mobile-drive .wt .wt-door { width:clamp(46px,min(6.9cqw,15cqh),90px); }
+
+/* Results, and the other result-type screens (tyres, qualifying, standings, credits). */
+.mobile-drive .overlay.results { left:0; top:0; transform:none; width:100%; height:100%; max-width:none; max-height:none; border:0; border-radius:0; overflow:hidden; background:#090b0df2; padding:calc(var(--m-top) + 6px) var(--p-right) var(--m-bottom) var(--p-left); color:#fff2dc; font-family:system-ui,sans-serif; text-align:left; }
+.mobile-drive .overlay.results.show { display:flex; flex-direction:column; gap:10px; }
+.mobile-drive .overlay.results > h2 { margin:0; font:var(--m-head); font-size:22px; line-height:1.1; letter-spacing:0; text-transform:uppercase; color:#fff2dc; }
+.mobile-drive .overlay.results > h2:empty { display:none; }
+.mobile-drive .overlay.results .res-body { flex:1; min-height:0; max-height:none; overflow:auto; }
+.mobile-drive .overlay.results p { font-size:14px; }
+.mobile-drive .overlay.results .menu-foot { margin:0; display:flex; justify-content:flex-end; gap:12px; }
+.mobile-drive .overlay.results .menu-foot button { flex:1; max-width:300px; min-height:54px; padding:0 14px; border:1px solid #3b424e; border-radius:12px; background:#14171de8; color:#fff2dc; font:italic 800 17px system-ui,sans-serif; text-transform:uppercase; }
+.mobile-drive .overlay.results .menu-foot button.primary { flex:1.5; border:0; background:var(--m-lime); color:#0b0d0f; font:var(--m-head); font-size:21px; }
+.mobile-drive .overlay.results.pr-screen { background-color:transparent; background-size:cover; background-position:50% 35%; }
+.mobile-drive .overlay.results .menu-foot button:has(.wt-hole) { flex:none; width:58px; margin-right:auto; padding:0; border:0; background:none; font:500 14px/1.1 'Anek Latin','Segoe UI',sans-serif; text-transform:none; white-space:nowrap; color:#fff4e2; align-self:flex-end; }
+.mobile-drive .pr-screen .menu-foot { align-items:flex-end; }
+.pr { height:100%; display:flex; gap:24px; justify-content:space-between; }
+.pr-me strong { display:block; margin-top:4px; font:var(--m-head); font-size:clamp(56px,24vh,108px); line-height:.95; text-transform:uppercase; color:var(--m-lime); }
+.pr-me > b { display:block; margin-top:6px; font:var(--m-head); font-size:22px; line-height:1.1; text-transform:uppercase; }
+.mobile-drive .overlay.results .pr-me p { margin:6px 0 0; font-size:16px; line-height:1.35; color:#d4d7dc; }
+.pr-list { flex:0 0 min(380px,48vw); align-self:flex-start; max-height:100%; margin:0; padding:8px; overflow:auto; list-style:none; }
+.pr-list li { display:flex; align-items:center; min-height:36px; padding:0 12px; border-radius:8px; font-size:15px; }
+.pr-list b { width:32px; }
+.pr-list span { flex:1; }
+.pr-list i { font-style:normal; font-variant-numeric:tabular-nums; }
+.pr-list .me { background:var(--m-lime); color:#0b0d0f; font-weight:800; }
+
+@media (max-height:350px) {
+  .pm-home { padding-top:var(--m-top); gap:8px; }
+  .pm-home .pm-word { left:auto; right:var(--p-right); }
+  .pm-row { min-height:62px; } .pm-acts button { min-height:50px; } .pm-door { width:80px; } .pm-lead { padding:10px 12px; }
+  .m-options.in-menu { gap:8px; }
+}
+/* Tablets: the circuit cards keep their shape instead of stretching. */
+@media (min-height:560px) { .pm-strip { align-items:center; } .pm-track { height:300px; } }
+/* RACE lies flat on the road; its touch area does not. */
+.mobile-drive .wt .wt-race { position:relative; }
+.mobile-drive .wt .wt-race::after { content:''; position:absolute; inset:-18px 0 -6px; }

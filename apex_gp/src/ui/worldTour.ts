@@ -83,6 +83,8 @@ export class WorldTour {
   onSettings: (id: TourCity) => void = () => {};
   onSound: () => void = () => {};
   soundOn: () => boolean = () => true;
+  /** On a phone: the race settings in a few words, shown as the one button at the top. Also turns on swiping between cities. */
+  phoneSetup: (() => string) | null = null;
   /** Set when phone pairing is available. */
   onPhone: (() => void) | null = null;
   private readonly scenes = new Map<TourCity, HTMLElement>();
@@ -117,11 +119,21 @@ export class WorldTour {
       else if (act === 'phone') this.onPhone?.();
       else if (act === 'sound') { this.onSound(); this.drawNav(); }
     });
+    let from: { x: number; y: number } | null = null;
+    this.el.addEventListener('touchstart', (e) => { const t = e.touches[0]; from = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+    this.el.addEventListener('touchend', (e) => {
+      const t = e.changedTouches[0], a = from;
+      from = null;
+      if (!this.phoneSetup || !a || !t) return;
+      const dx = t.clientX - a.x;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 1.6 * Math.abs(t.clientY - a.y)) this.step(dx < 0 ? 1 : -1);
+    }, { passive: true });
   }
 
   /** Redraw the top links (the sound was switched, or phone pairing became available). */
   drawNav(): void {
     const nav = this.el.querySelector('nav')!, on = this.soundOn();
+    if (this.phoneSetup) { nav.innerHTML = `<button class="wt-setup" data-wt="settings">${this.phoneSetup()} <b>Change</b></button>`; return; }
     nav.innerHTML = `<button data-wt="settings">Race settings</button>
       ${this.onPhone ? '<button class="wt-extra" data-wt="phone">Phone controller</button>' : ''}<button data-wt="sound" aria-pressed="${on}">${on ? 'Sound on' : 'Sound off'}</button>`;
   }

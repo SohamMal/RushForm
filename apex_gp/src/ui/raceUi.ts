@@ -22,13 +22,13 @@ import { WorldTour, doorHtml, isTourCity, type TourCity } from './worldTour';
 const KEY = 'apexgp.weekend';
 /** Career or championship, whichever was played last: it gets the menu's big card. */
 const LAST_KEY = 'apexgp.lastMode';
-const remember = (mode: 'career' | 'championship') => { try { localStorage.setItem(LAST_KEY, mode); } catch { /* ignore */ } };
+export const remember = (mode: 'career' | 'championship') => { try { localStorage.setItem(LAST_KEY, mode); } catch { /* ignore */ } };
 /** What the menu needs to know about a saved career. */
 export interface CareerInfo { season: number; stage: string; round?: number; next: TrackId | null }
 export function loadWeekend(): WeekendSettings {
   try { return sanitizeWeekend(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return sanitizeWeekend(null); }
 }
-function saveWeekend(w: WeekendSettings): void {
+export function saveWeekend(w: WeekendSettings): void {
   try { localStorage.setItem(KEY, JSON.stringify(w)); } catch { /* ignore */ }
 }
 
@@ -48,9 +48,9 @@ export function formatGap(g: number): string {
   return `+${g.toFixed(3)}`;
 }
 
-const GRID_LABEL: Record<GridMode, string> = { qualifying: 'Qualifying', back: 'Back of grid', random: 'Random', pole: 'Pole' };
+export const GRID_LABEL: Record<GridMode, string> = { qualifying: 'Qualifying', back: 'Back of grid', random: 'Random', pole: 'Pole' };
 const PENALTY_LABEL = PENALTY_MODE_LABEL;
-const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
+export const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
 /** Track name without the generic suffix, for buttons ("Brianza Park", "Silver Airfield"). */
 export const shortTrackName = (id: TrackId): string => trackName(id).replace(/\s+(Grand Prix |International )?Circuit$/i, '');
 
@@ -68,6 +68,16 @@ export const FORMATION_OPEN: boolean = false;
 
 /** Portal players see only what works: unfinished modes are hidden there instead of shown as "Coming soon". */
 const SHOW_SOON = !CRAZYGAMES;
+
+/** What the career's card says. */
+export function careerCard(career: CareerInfo): { kicker: string; title: string; text: string } {
+  const racing = career.next !== null;
+  return {
+    kicker: career.stage === 'f1' ? `Career · season ${career.season}${racing && career.round !== undefined ? `, round ${career.round + 1}` : ''}` : 'Career',
+    title: career.next ? shortTrackName(career.next) : career.stage === 'offer' ? 'Team offers' : 'Your academy',
+    text: career.stage === 'junior' ? 'Junior series' : racing ? 'Race weekend is next' : career.stage === 'offer' ? 'Teams are waiting for your answer' : 'Choose where you start',
+  };
+}
 
 export class MainMenu {
   readonly el = h('div', 'overlay menu mainmenu');
@@ -95,10 +105,10 @@ export class MainMenu {
   onSound: () => void = () => {};
   /** World Tour asked for a race or a free drive in this city. */
   onTourStart: (id: TrackId, what: 'quick' | 'practice') => void = () => {};
-  private readonly tour: WorldTour;
+  protected readonly tour: WorldTour;
   /** Where Back leads from the circuit screen. */
-  private home: 'mode' | 'tour' = 'mode';
-  private settingsOpen = false;
+  protected home: 'mode' | 'tour' = 'mode';
+  protected settingsOpen = false;
   /** Set when phone pairing is available (hosted build): shows the Phone controller button. */
   onPhone: (() => void) | null = null;
 
@@ -143,13 +153,19 @@ export class MainMenu {
     }, true);
   }
 
+  /** World Tour is the home the player came from. */
+  get onTour(): boolean { return this.home === 'tour'; }
+
+  /** Open World Tour at a city. */
+  openTour(id: TourCity): void { this.tour.stop(); this.tour.city = id; this.go('tour'); }
+
   /** Jump straight to a mode's setup screen (used by the race result's "Start a championship"). */
   openSetup(mode: PendingStart): void {
     this.pendingMode = mode;
     this.go('track');
   }
 
-  private go(screen: MenuScreen, door: Element | null = null): void {
+  protected go(screen: MenuScreen, door: Element | null = null): void {
     this.screen = screen;
     this.settingsOpen = false;
     if (screen !== 'track') {
@@ -160,13 +176,13 @@ export class MainMenu {
     playEnter(this.el);
   }
 
-  private startTour(id: TourCity, what: 'quick' | 'practice'): void {
+  protected startTour(id: TourCity, what: 'quick' | 'practice'): void {
     saveWeekend(this.settings);
     this.selectedTrack = id;
     this.onTourStart(id, what);
   }
 
-  private launchSelected(): void {
+  protected launchSelected(): void {
     saveWeekend(this.settings);
     if (this.pendingMode === 'championship') {
       if (this.calendar.length < MIN_ROUNDS || this.calendar.length > MAX_ROUNDS) return;
@@ -183,7 +199,7 @@ export class MainMenu {
     else this.onGrandPrix(this.settings);
   }
 
-  private render(door: Element | null = null): void {
+  protected render(door: Element | null = null): void {
     if (this.screen === 'tour') { this.renderTour(door); return; }
     this.tour.stop();
     if (this.screen === 'mode') { this.renderMode(); return; }
@@ -205,16 +221,7 @@ export class MainMenu {
     const career = CAREER_OPEN ? this.careerInfo() : null;
     let last: string | null = null;
     try { last = localStorage.getItem(LAST_KEY); } catch { /* storage unavailable */ }
-    if (career && (!champ || last === 'career')) {
-      const racing = career.next !== null;
-      return {
-        kind: 'career',
-        kicker: career.stage === 'f1' ? `Career · season ${career.season}${racing && career.round !== undefined ? `, round ${career.round + 1}` : ''}` : 'Career',
-        title: career.next ? shortTrackName(career.next) : career.stage === 'offer' ? 'Team offers' : 'Your academy',
-        text: career.stage === 'junior' ? 'Junior series' : racing ? 'Race weekend is next' : career.stage === 'offer' ? 'Teams are waiting for your answer' : 'Choose where you start',
-        go: 'Continue ⏎',
-      };
-    }
+    if (career && (!champ || last === 'career')) return { kind: 'career', ...careerCard(career), go: 'Continue ⏎' };
     if (champ) {
       const me = standings(champ).findIndex((s) => s.code === 'YOU');
       return {
@@ -229,19 +236,19 @@ export class MainMenu {
     return { kind: 'quick', kicker: 'Quick race', title: shortTrackName(this.track), text: `${w.laps} laps · ${w.opponents} rivals · ${DIFF_LABEL[w.difficulty]}`, go: 'Race ⏎' };
   }
 
-  private runHero(): void {
+  protected runHero(): void {
     const { kind } = this.hero();
     if (kind === 'career') this.openCareer();
     else if (kind === 'championship') { remember('championship'); this.onContinueChampionship(); }
     else this.onQuickRace(this.settings);
   }
 
-  private openCareer(): void {
+  protected openCareer(): void {
     remember('career');
     this.onCareer();
   }
 
-  private renderMode(): void {
+  protected renderMode(): void {
     const hero = this.hero();
     const c = this.championship;
     const tile = (attr: string, name: string, text: string) => `<button class="sm-panel mn-tile" ${attr}><b>${name}</b><span>${text}</span></button>`;
@@ -293,11 +300,11 @@ export class MainMenu {
     this.on('sound', () => { this.onSound(); this.render(); });
   }
 
-  private on(act: string, fn: () => void): void {
+  protected on(act: string, fn: () => void): void {
     this.el.querySelector(`[data-act="${act}"]`)?.addEventListener('click', fn);
   }
 
-  private renderTrack(): void {
+  protected renderTrack(): void {
     const w = this.settings;
     const id = this.selectedTrack, meta = TRACK_META[id];
     const practice = this.pendingMode === 'practice', champ = this.pendingMode === 'championship', rounds = this.calendar.length;
@@ -465,16 +472,25 @@ export class Modal {
       if (a) { e.preventDefault(); e.stopImmediatePropagation(); a.fn(); }
     }, true);
   }
-  show(title: string, body: string, actions: { label: string; key?: string; fn: () => void }[]): void {
+  /** `phone`: the phone's result screen, with this picture (CSS background-image) behind it. */
+  show(title: string, body: string, actions: { label: string; key?: string; fn: () => void }[], phone?: string): void {
     this.actions = actions;
-    this.el.innerHTML = `<h2>${title}</h2><div class="res-body">${body}</div><div class="menu-foot">${actions.map((a, i) => `<button data-i="${i}" class="${i === actions.length - 1 ? 'primary' : ''}">${a.label}</button>`).join(' ')}</div>`;
+    this.el.classList.toggle('pr-screen', phone !== undefined);
+    this.el.style.backgroundImage = phone ?? '';
+    const touch = document.body.classList.contains('mobile-drive'); // a phone has no Enter key to point at
+    this.el.innerHTML = `<h2>${title}</h2><div class="res-body">${body}</div><div class="menu-foot">${actions.map((a, i) => `<button data-i="${i}" class="${i === actions.length - 1 ? 'primary' : ''}">${touch ? a.label.replace(' ⏎', '') : a.label}</button>`).join(' ')}</div>`;
     this.el.querySelectorAll<HTMLButtonElement>('button[data-i]').forEach((b) => b.addEventListener('click', () => this.actions[Number(b.dataset.i)].fn()));
     if (!this.visible) playEnter(this.el);
     this.visible = true;
     this.el.classList.add('show');
   }
   /** Replace only the body (live-updating results). */
-  setBody(body: string): void { const b = this.el.querySelector('.res-body'); if (b) b.innerHTML = body; }
+  setBody(body: string): void {
+    const b = this.el.querySelector('.res-body'), at = b?.querySelector('.pr-list')?.scrollTop;
+    if (!b) return;
+    b.innerHTML = body;
+    if (at) b.querySelector('.pr-list')!.scrollTop = at;
+  }
   hide(): void { this.visible = false; this.el.classList.remove('show'); }
 }
 

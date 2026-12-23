@@ -69,7 +69,7 @@ export class CareerUi {
   openWeekend(): void { this.open(); this.step = 'weekend'; this.render(); }
   passPractice(): void { if (this.career) this.set(passPractice(this.career)); }
 
-  open(): void { if (this.step === 'weekend') this.step = 'home'; this.visible = true; this.el.classList.add('show'); this.render(); }
+  open(tab?: HubTab): void { if (tab) this.tab = tab; if (this.step === 'weekend') this.step = 'home'; this.visible = true; this.el.classList.add('show'); this.render(); }
   close(): void { this.visible = false; this.shown = ''; this.el.classList.remove('show'); }
 
   /** Replace the career and save it. */
@@ -113,6 +113,7 @@ export class CareerUi {
     else if (c.stage === 'academy') body = this.renderAcademy(c);
     else if (c.stage === 'offer') body = this.renderOffers(c);
     else body = renderHub(this.hubData(c), this.tab);
+    if (document.body.classList.contains('mobile-drive')) body = body.replaceAll(' ⏎', ''); // no Enter key on a phone
     const hub = body.startsWith('<div class="hub">');
     const interview = body.startsWith('<div class="cr-iv">');
     this.el.classList.toggle('paged', !interview);
@@ -179,7 +180,7 @@ export class CareerUi {
       ${session(2, 'Qualifying', 'Sets your grid place', '', true)}
       ${session(3, 'Strategy', 'Choose your tyres')}
       ${session(4, 'Race', `${c.laps} laps`)}</div>`;
-    const hero = `<div class="wk-hero" style="--art:url('${import.meta.env.BASE_URL}assets/career-garage.webp')">
+    const hero = `<div class="wk-hero">
       <div class="wk-map">${trackMapSvg(track)}</div>
       <span class="wk-kicker">Race weekend · ${trackLengthKm(track)} km · ${TRACK_META[track].turns} turns</span>
       <h2>${esc(trackName(track))}</h2>

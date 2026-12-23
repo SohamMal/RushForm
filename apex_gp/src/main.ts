@@ -26,6 +26,7 @@ import './ui/hud.css';
 import './ui/normal.css';
 import './ui/menus.css';
 import './ui/worldTour.css';
+import { isTourCity } from './ui/worldTour';
 import { UiSound } from './audio/uiSound';
 import { Flyover } from './ui/flyover';
 import { onEnter } from './ui/enter';
@@ -47,7 +48,7 @@ import { createProjection } from './sim/track/trackModel';
 import { LobbyView } from './render/lobbyView';
 import { createCommand, matchPreset } from './sim/commands';
 import { SELECTABLE_TRACKS, createDefaultSimulation, trackName } from './sim/factory';
-import { currentTrack, isComplete, newChampionship, recordRound, type Championship } from './sim/race/championship';
+import { currentTrack, isComplete, newChampionship, recordRound, standings, type Championship } from './sim/race/championship';
 import { progress } from './platform/progress';
 import { SLOT_KEYS } from './sim/career/store';
 import { CHAMP_KEY, loadChampionship, readTrack, saveChampionship, switchTrack, takePendingStart } from './ui/trackChoice';
@@ -55,7 +56,7 @@ import { CareerUi } from './ui/careerUi';
 import { GridShow } from './ui/gridShow';
 import { skipJuniors } from './ui/careerSkip';
 import { finishLoader, prepareLoader } from './ui/loader';
-import { roundSettings } from './sim/career/career';
+import { activeChampionship, roundSettings } from './sim/career/career';
 import { careerLapFraction, careerOpponents, careerPlayer, careerPlayerSpec, careerTeamSpecs, practiceTarget } from './sim/career/entrants';
 import { NEUTRAL_SPEC } from './sim/vehicle/carSpec';
 import { showPhonePanel } from './input/hostedPhone';
@@ -87,6 +88,8 @@ import { PhoneResolution } from './mobile/phoneResolution';
 import { AutoRejoin } from './sim/autoRejoin';
 import { RejoinCard } from './ui/rejoinCard';
 import { MobileScreen } from './mobile/mobileScreen';
+import { PhoneMenu, nextCity, nextCityLabel, phoneResultHtml, resultPicture } from './mobile/phoneMenu';
+import './mobile/phoneMenu.css';
 import { PHONE_CAR_DETAIL, joinParts, lightenScenery } from './mobile/phoneGraphics';
 import { fitPhone, matchPhonePreset, phonePreset } from './mobile/phoneAssists';
 import { CRAZYGAMES, initPlatform, platformLoaded, setPlaying } from './platform/crazygames';
@@ -303,7 +306,8 @@ async function boot(): Promise<void> {
   let quali: QualiResult[] | null = null;
   let lastOrder: number[] = [];
   let lastPos = 0, posFlashAt = -Infinity;
-  const mainMenu = new MainMenu(trackId);
+  const phoneMenu = input.mobile ? new PhoneMenu(trackId) : null;
+  const mainMenu: MainMenu = phoneMenu ?? new MainMenu(trackId);
   let championship: Championship | null = loadChampionship();
   /** True while the current weekend is a championship round (its result counts). */
   let champRound = false;
@@ -659,15 +663,32 @@ async function boot(): Promise<void> {
     });
   };
 
+  /** A phone shows every race result in its own layout; World Tour's with the city behind and a doorway to the next one. */
+  const phoneResult = (r: Race, retired = false) => phoneResultHtml({
+    rows: r.classification(), laps: r.config.laps, track: trackId, startedAt: r.config.gridOrder.indexOf(0) + 1, provisional: r.phase !== 'complete' && !retired, newBest, retired,
+    note: r.player.penalties.includes(NO_STOP_REASON) ? 'No pit stop' : undefined,
+  });
+  const PHONE_SHADE = 'linear-gradient(90deg,#090b0de8,#090b0d99)';
+  const phoneResultActions = (again: () => void) => {
+    const home = { label: 'Home', key: 'Escape', fn: () => { showMenu(); phoneMenu!.openHome(); } }, race = { label: 'Race again', key: 'Enter', fn: again };
+    if (phoneMenu!.onTour && isTourCity(trackId)) {
+      const city = nextCity(trackId);
+      return [{ label: nextCityLabel(city), fn: () => { showMenu(); phoneMenu!.openTour(city); } }, home, race];
+    }
+    return [home, { label: 'New circuit', fn: () => { showMenu(); phoneMenu!.openCircuits(); } }, race];
+  };
+  const phonePicture = () => phoneMenu!.onTour && isTourCity(trackId) && !careerRound && !champRound ? resultPicture(trackId) : PHONE_SHADE;
+
   const showRaceResults = () => {
     if (!race || !weekend) return;
     const r = race;
     const title = () => r.phase === 'complete' ? 'RACE RESULT' : 'RACE RESULT · PROVISIONAL (cars still finishing)';
     // A single race ends with one obvious next step: race again, or start the championship (it saves between visits).
-    const actions = [
+    const again = () => { if (weekend && scoredRace !== r) startRace(weekend, lastOrder, false); };
+    const actions = phoneMenu ? phoneResultActions(again) : [
       { label: 'Main menu', key: 'Escape', fn: showMenu },
       { label: 'Start a championship', fn: () => { showMenu(); mainMenu.openSetup('championship'); } },
-      { label: 'Race again ⏎', key: 'Enter', fn: () => { if (weekend && scoredRace !== r) startRace(weekend, lastOrder, false); } },
+      { label: 'Race again ⏎', key: 'Enter', fn: again },
     ];
     const playerLine = () => {
       const me = r.classification().find((row) => row.car.isPlayer);
@@ -677,13 +698,13 @@ async function boot(): Promise<void> {
       const best = Number.isFinite(me.bestLap) ? ` Your best lap this race: <b>${formatLap(me.bestLap)}</b>.` : '';
       return `<p class="race-hint">You started <b>P${from}</b> and finished <b>P${me.position}</b>${change}.${best}</p>`;
     };
-    const report = () => (r.player.penalties.includes(NO_STOP_REASON) ? `<p>No pit stop: ${NO_STOP_PENALTY} s added to your race time.</p>` : '') + raceTable(r.classification(), r.config.laps) + playerLine() + stewardReport(r);
+    const report = () => phoneMenu ? phoneResult(r) : (r.player.penalties.includes(NO_STOP_REASON) ? `<p>No pit stop: ${NO_STOP_PENALTY} s added to your race time.</p>` : '') + raceTable(r.classification(), r.config.laps) + playerLine() + stewardReport(r);
     const display = () => {
       // A career race has one way on, back to the career, even while slower cars are still finishing.
       const finalActions = careerRound ? [{ label: 'Continue career →', key: 'Enter', fn: () => finishCareerRound(r) }]
-        : champRound && r.phase === 'complete' ? [actions[0],
+        : champRound && r.phase === 'complete' ? [{ label: phoneMenu ? 'Home' : 'Main menu', key: 'Escape', fn: showMenu },
         { label: 'Championship standings →', key: 'Enter', fn: () => finishChampionshipRound(r) }] : actions;
-      modal.show(title(),report(),finalActions);
+      modal.show(phoneMenu ? '' : title(), report(), finalActions, phoneMenu ? phonePicture() : undefined);
     };
     display();
     const tick = () => {
@@ -704,13 +725,13 @@ async function boot(): Promise<void> {
     raceHud.hideAll();
     stewardPopup.clear();
     scoreCareerRound(r); // a career retirement counts at once
-    modal.show('RETIRED (DNF) · RACE RESULT', raceTable(r.classification(), r.config.laps) + stewardReport(r), careerRound
+    modal.show(phoneMenu ? '' : 'RETIRED (DNF) · RACE RESULT', phoneMenu ? phoneResult(r, true) : raceTable(r.classification(), r.config.laps) + stewardReport(r), careerRound
       ? [{ label: 'Continue career →', key: 'Enter', fn: () => finishCareerRound(r) }]
-      : [
+      : phoneMenu && !champRound ? phoneResultActions(() => startRace(w, lastOrder, false)) : [
       { label: 'Main menu', key: 'Escape', fn: showMenu },
       champRound ? { label: 'Championship standings →', key: 'Enter', fn: () => finishChampionshipRound(r) }
         : { label: 'Restart race', key: 'KeyR', fn: () => startRace(w, lastOrder, false) },
-    ]);
+    ], phoneMenu ? phonePicture() : undefined);
     setPaused(false);
   };
 
@@ -1039,6 +1060,10 @@ async function boot(): Promise<void> {
     setLevel: (key, level) => { menu.setLevel(key, level); tips.used('assists'); },
     autoRejoin: () => menu.autoRejoin,
     setAutoRejoin: (on) => menu.setAutoRejoin(on),
+    sound: () => ({ on: !audio.settings.muted, volume: audio.settings.volume }),
+    toggleSound: () => { audio.toggleMute(); },
+    stepVolume: (by) => { audio.nudgeVolume(by); },
+    credits: () => mainMenu.onCredits(),
     camera: () => cameras.mode,
     setCamera: (id) => setCamera(id as CameraMode, false),
     line: () => racingLine.mode,
@@ -1048,6 +1073,22 @@ async function boot(): Promise<void> {
       if (race && stint) radio.say(engineerLines.boxConfirm(race.lapOf(race.player), stint.next), 'urgent');
     },
   }) : null;
+
+  if (phoneMenu && phone) {
+    phoneMenu.onSettings = (open) => { if (open) phone.openSettings(); else phone.closeSettings(); };
+    phoneMenu.careerPlace = () => {
+      const c = careerUi.career, ch = c && activeChampionship(c);
+      if (!ch || !ch.round) return null;
+      const rows = standings(ch), at = rows.findIndex((row) => row.code === 'YOU');
+      return at < 0 ? null : { place: at + 1, points: rows[at].points };
+    };
+    phoneMenu.onCareerDoor = (door) => {
+      mainMenu.setVisible(false);
+      careerUi.open(door === 'standings' ? 'standings' : 'home');
+      // Straight to the race weekend, unless the career has something else to say first (a ban, offers, an interview).
+      if (door === 'race') careerUi.el.querySelector<HTMLButtonElement>('.hub [data-act="race"]')?.click();
+    };
+  }
 
   const resetCar = () => {
     autopilotUsedOnLap = false;
@@ -1384,8 +1425,9 @@ async function boot(): Promise<void> {
   platformLoaded();
   let seenGuide = false;
   try { seenGuide = localStorage.getItem('rushform.v4.guideSeen') === '1'; } catch { /* First visit. */ }
-  const firstVisit = phone ? phone.coaching : !seenGuide;
+  const firstVisit = phone ? phone.firstVisit : !seenGuide;
   const pendingStart = takePendingStart();
+  if (!pendingStart) phoneMenu?.openHome(); // a phone always opens on Home
   // Straight into a session (a circuit change, a portal's first drive, ?mode=practice): no ending to watch.
   const direct = !!pendingStart || new URLSearchParams(location.search).get('mode') === 'practice' || ((CRAZYGAMES || TOUCH) && firstVisit);
   const skipped = import.meta.env.DEV && skipJuniors((c) => careerUi.set(c));

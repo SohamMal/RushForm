@@ -37,6 +37,10 @@ export interface ScreenHost {
   confirmBox(): void;
   /** May the game take the whole screen by itself? */
   fullScreen: boolean;
+  sound(): { on: boolean; volume: number };
+  toggleSound(): void;
+  stepVolume(by: number): void;
+  credits(): void;
   /** What "leave" goes back to. */
   leaveLabel(): string;
 }
@@ -65,6 +69,8 @@ const el = (cls: string, html = ''): HTMLDivElement => {
   e.innerHTML = html;
   return e;
 };
+const OPENED = 'rushform.mobileOpened.v1';
+const opened = (): boolean => { try { const o = localStorage.getItem(OPENED) === '1'; localStorage.setItem(OPENED, '1'); return o; } catch { return false; } };
 const seen = (): boolean => { try { return localStorage.getItem(COACH) === '1'; } catch { return false; } };
 
 export class MobileScreen {
@@ -91,7 +97,9 @@ export class MobileScreen {
   private isStuck = false;
   private notice: { text: string; until: number } | null = null;
   private leaveArmed = false;
-  private page: 'controls' | 'assists' = 'controls';
+  private page: 'controls' | 'assists' | 'sound' | 'graphics' = 'controls';
+  /** The settings are open from the menu (its bar stays under them), not from a pause. */
+  private inMenu = false;
   /** Shadows were switched; the picture is set up when the game loads. */
   private shadowsChanged = false;
   /** First drive: 0 waiting for the first touch, 1 steer, 2 brake, 3 offer a race, 4 done. */
@@ -127,6 +135,8 @@ export class MobileScreen {
   get upright(): boolean { return innerHeight > innerWidth; }
   /** The first drive is teaching; the computer's tips stay quiet. */
   get coaching(): boolean { return this.coach < 4; }
+  /** The very first visit goes straight to the first drive; later ones open the menu. */
+  readonly firstVisit = !seen() && !opened();
 
   /** A short notice in the message slot. */
   say(text: string, seconds = 3): void { this.notice = { text, until: performance.now() + seconds * 1000 }; }
@@ -143,10 +153,16 @@ export class MobileScreen {
   setPaused(show: boolean): void {
     if (this.pause.hidden === !show && this.options.hidden) return;
     this.leaveArmed = false;
+    this.leaveMenu();
     this.pause.hidden = !show;
     this.options.hidden = true;
     if (show) this.drawPause();
   }
+
+  /** The menu's Settings tab. */
+  openSettings(): void { this.inMenu = true; this.page = 'controls'; this.options.classList.add('in-menu'); this.options.hidden = false; this.drawOptions(); }
+  closeSettings(): void { if (this.inMenu) { this.leaveMenu(); this.options.hidden = true; } }
+  private leaveMenu(): void { this.inMenu = false; this.options.classList.remove('in-menu'); }
 
   private seg(kind: string, items: readonly (readonly [string, string])[], on: string): string {
     return `<div class="m-seg">${items.map(([id, label]) => `<button data-m="${kind}:${id}" class="${id === on ? 'on' : ''}" aria-pressed="${id === on}">${label}</button>`).join('')}</div>`;
@@ -172,31 +188,56 @@ export class MobileScreen {
       <button class="m-more" data-m="options"><span>More controls</span><span>Open</span></button></div>`;
   }
 
+  /** The top line: Back and a title in a pause, the four pages in the menu. */
+  private head(title: string, extra = ''): string {
+    if (this.inMenu) return `<header>${this.seg('page', [['controls', 'Controls'], ['assists', 'Help'], ['sound', 'Sound'], ['graphics', 'Graphics']], this.page)}</header>${extra}`;
+    return `<header><button class="m-round" data-m="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${title}</h2>${extra}</header>`;
+  }
+
+  private toggle(key: string, label: string, on: boolean): string {
+    return `<button class="m-switch${on ? ' on' : ''}" data-m="${key}" aria-pressed="${on}"><span>${label}</span><i></i></button>`;
+  }
+
+  private drawSound(): void {
+    const s = this.host.sound();
+    this.options.innerHTML = `${this.head('Sound')}<div class="m-switches">${this.toggle('sound', 'Sound', s.on)}</div>
+      <div class="m-rows"><div><h3>Volume</h3><div class="m-seg"><button data-m="volume:-0.1" aria-label="Quieter">−</button><b>${Math.round(s.volume * 100)} %</b><button data-m="volume:0.1" aria-label="Louder">+</button></div></div></div>`;
+  }
+
+  private drawGraphics(): void {
+    this.options.innerHTML = `${this.head('Graphics')}<div class="m-switches">${this.toggle('shadows', this.shadowsChanged ? 'Shadows: next start' : 'Shadows', phoneShadows())}</div>
+      <p class="m-note">Sharpness adapts to your phone's speed by itself. Turn shadows off if racing feels slow.</p><button class="m-sec m-credits" data-m="credits">Credits</button>`;
+  }
+
   private drawAssists(): void {
     const h = this.host, a = h.levels();
     const levels = [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] as const;
     const row = (key: LevelKey, label: string, help: string, items: readonly (readonly [string, string])[] = levels) =>
       `<div><h3>${label}<span>${help}</span></h3>${this.seg('level:' + key, items, a[key])}</div>`;
-    this.options.innerHTML = `<header><button class="m-round" data-m="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Assists</h2>
-      ${this.seg('assists', [['easy', 'Easy'], ['medium', 'Medium'], ['pro', 'Pro'], ['custom', 'Custom']], h.assists())}</header>
+    const line = this.inMenu ? `<div><h3>Racing line<span>Shows where to brake</span></h3>${this.seg('line', [['off', 'Off'], ['corners', 'Corners'], ['full', 'Full']], h.line())}</div>` : '';
+    this.options.innerHTML = `${this.head('Assists', this.seg('assists', [['easy', 'Easy'], ['medium', 'Medium'], ['pro', 'Pro'], ['custom', 'Custom']], h.assists()))}
       <div class="m-assists">${row('braking', 'Braking', 'Brakes before corners')}${row('abs', 'Anti-lock brakes', 'Stops wheels locking')}
       ${row('tractionControl', 'Traction control', 'Stops wheelspin')}${row('steering', 'Steering', 'Stops turning too sharply', levels.slice(1))}
-      <div><h3>Auto rejoin<span>Back on track after 5 s</span></h3>${this.seg('rejoin', [['off', 'Off'], ['on', 'On']], h.autoRejoin() ? 'on' : 'off')}</div>
+      <div><h3>Auto rejoin<span>Back on track after 5 s</span></h3>${this.seg('rejoin', [['off', 'Off'], ['on', 'On']], h.autoRejoin() ? 'on' : 'off')}</div>${line}
       <p>${hardOnPhone(a) ? '<b>Hard on a phone.</b> With little help the car locks up and spins easily.' : 'Gears are automatic on a phone.'}</p></div>`;
   }
 
   private drawOptions(): void {
     if (this.page === 'assists') { this.drawAssists(); return; }
+    if (this.page === 'sound') { this.drawSound(); return; }
+    if (this.page === 'graphics') { this.drawGraphics(); return; }
     const s = this.drive.settings;
-    const toggle = (key: string, label: string, on: boolean) => `<button class="m-switch${on ? ' on' : ''}" data-m="${key}" aria-pressed="${on}"><span>${label}</span><i></i></button>`;
+    const toggle = this.toggle;
     const pick = (id: string, label: string, text: string, svg: string) => `<button class="m-pick${s.steering === id ? ' on' : ''}" data-m="steering:${id}" aria-pressed="${s.steering === id}"><svg viewBox="0 0 78 48" aria-hidden="true">${svg}</svg><b>${label}</b><span>${text}</span></button>`;
-    this.options.innerHTML = `<header><button class="m-round" data-m="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Controls</h2></header>
+    // In the menu the four pages share these; in a pause this one page has them all.
+    const size = `<button class="m-switch" data-m="size:${{ small: 'medium', medium: 'large', large: 'small' }[s.size]}"><span>Button size</span><b>${s.size.replace(/^./, (c) => c.toUpperCase())}</b></button>`;
+    this.options.innerHTML = `${this.head('Controls')}
       <div class="m-picks">${pick('slide', 'Slide', 'Move your thumb', '<rect x="6" y="10" width="66" height="28" rx="14"/><circle cx="50" cy="24" r="9" fill="currentColor"/>')}
       ${pick('tilt', 'Tilt', 'Turn the phone like a wheel', '<rect x="14" y="12" width="50" height="24" rx="5" transform="rotate(-14 39 24)"/><path d="M8 42c-4-6-4-12-1-17M70 6c4 6 4 12 1 17"/>')}
       ${pick('buttons', 'Buttons', 'Tap left or right', '<rect x="6" y="9" width="30" height="30" rx="7"/><rect x="42" y="9" width="30" height="30" rx="7"/><path d="M24 18l-6 6 6 6M54 18l6 6-6 6"/>')}</div>
-      <div class="m-switches">${toggle('autoGas', 'Automatic gas', s.autoGas)}${toggle('swap', 'Swap sides', s.swap)}${toggle('shadows', this.shadowsChanged ? 'Shadows: next start' : 'Shadows', phoneShadows())}</div>
-      <div class="m-rows"><div><h3>Button size</h3>${this.seg('size', [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']], s.size)}</div>
-      <div><h3>Racing line</h3>${this.seg('line', [['off', 'Off'], ['corners', 'Corners'], ['full', 'Full']], this.host.line())}</div></div>`;
+      <div class="m-switches">${toggle('autoGas', 'Automatic gas', s.autoGas)}${toggle('swap', 'Swap sides', s.swap)}${this.inMenu ? size : toggle('shadows', this.shadowsChanged ? 'Shadows: next start' : 'Shadows', phoneShadows())}</div>
+      ${this.inMenu ? '' : `<div class="m-rows"><div><h3>Button size</h3>${this.seg('size', [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']], s.size)}</div>
+      <div><h3>Racing line</h3>${this.seg('line', [['off', 'Off'], ['corners', 'Corners'], ['full', 'Full']], this.host.line())}</div></div>`}`;
   }
 
   private press(what: string): void {
@@ -218,6 +259,10 @@ export class MobileScreen {
     else if (kind === 'autoGas') this.drive.set('autoGas', !s.autoGas);
     else if (kind === 'swap') this.drive.set('swap', !s.swap);
     else if (kind === 'shadows') { setPhoneShadows(!phoneShadows()); this.shadowsChanged = true; }
+    else if (kind === 'page') this.page = value as typeof this.page;
+    else if (kind === 'sound') h.toggleSound();
+    else if (kind === 'volume') h.stepVolume(Number(value));
+    else if (kind === 'credits') { h.credits(); return; }
     else if (kind === 'assists' && value === 'custom') { this.page = 'assists'; this.pause.hidden = true; this.options.hidden = false; }
     else if (kind === 'assists') h.setAssists(value as AssistPreset);
     else if (kind === 'level') h.setLevel(value as LevelKey, level as AssistLevel);

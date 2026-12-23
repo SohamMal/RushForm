@@ -259,7 +259,7 @@ table.res tr.me td, .career .cr-table tr.me td {background:#262d10;border-color:
 .career .wk p {margin:2px 0 0;font-size:12px;color:#a7abb3}
 .career .wk button {margin:0}
 .wk-page .cr-board {align-items:stretch}
-.wk-hero {position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:max(440px,calc(100vh - 330px));padding:26px 30px;border:2px solid #d4ed00;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#0b0d1000 25%,#0b0d10f5 72%),var(--art) center 30%/cover}
+.wk-hero {position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:max(440px,calc(100vh - 330px));padding:26px 30px;border:2px solid #d4ed00;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#0b0d1000 25%,#0b0d10f5 72%),url('/assets/career-garage.webp') center 30%/cover}
 .career .wk-hero h2 {margin:4px 0 10px;font:italic 900 clamp(38px,4.6vw,72px)/1 'Segoe UI Black',system-ui,sans-serif;text-transform:uppercase}
 .wk-kicker {font:800 11px system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#d4ed00}
 .career .wk-hero .wk-who {margin:0;font-size:12px;color:#9aa0ab;text-transform:uppercase;letter-spacing:.08em}
