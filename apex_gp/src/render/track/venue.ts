@@ -140,7 +140,7 @@ function boats(c: Ctx, x: number, z: number, spread: number, n: number, moored =
 /** City skyline on an arc of bearings: instanced towers with lit windows. */
 function city(c: Ctx, from: number, to: number, n: number, beyond: number, height: number, night = false): void {
   const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
-  const ctx = cv.getContext('2d');
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
   if (!ctx) return;
   ctx.fillStyle = night ? '#141a2a' : '#8e9aab'; ctx.fillRect(0, 0, 64, 128);
   for (let x = 3; x < 64; x += 8) for (let y = 3; y < 128; y += 7) {
@@ -252,7 +252,7 @@ function fireworks(c: Ctx, n: number): void {
 /** Soft round light texture (white centre fading out) for halos and pools. */
 function glowTexture(): THREE.CanvasTexture {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-  const ctx = cv.getContext('2d');
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
   if (ctx) {
     const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,0.55)'); g.addColorStop(0.5, 'rgba(255,255,255,0.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -676,7 +676,7 @@ export function buildVenue(track: TrackModel, v: VenueTheme, footprints: Footpri
   else if (id === 'mumbai') g.add(buildMumbai(track, footprints, aniso, palmGeometry()));
   else if (id === 'jaipur') g.add(buildJaipur(track, footprints, aniso, palmGeometry()));
   else if (id === 'taj') g.add(buildTaj(track, footprints, aniso, palmGeometry()));
-  else if (id === 'wonders') g.add(buildWonders(track, footprints, aniso, palmGeometry()));
+  else if (id === 'wonders') g.add(buildWonders(track, footprints, aniso));
   else if (id === 'delhi') g.add(buildDelhi(track, footprints, aniso));
   else LANDMARKS[id]?.(c);
   woodland(c, v); // last: it avoids every footprint and the water

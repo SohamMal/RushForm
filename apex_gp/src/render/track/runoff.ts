@@ -21,7 +21,7 @@ function runoffTexture(aniso: number): THREE.CanvasTexture {
   const grain = tileableFbm(W, 40, 2, 91), blot = tileableFbm(W, 5, 4, 92), streak = tileableFbm(W, 3, 3, 93);
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
-  const ctx = c.getContext('2d')!;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
   const img = ctx.createImageData(W, H);
   for (let y = 0; y < H; y++) {
     const v = 1 - y / H; // canvas row 0 is v = 1 (outer edge); v = 0 at the kerb

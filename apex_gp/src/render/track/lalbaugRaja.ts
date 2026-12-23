@@ -31,7 +31,7 @@ function gilt(color: number, lit: number): THREE.MeshStandardMaterial {
 /** The gold disc behind his head: rings of spirals and beads round a plain centre. */
 function swirlDisc(aniso: number): THREE.CanvasTexture {
   const n = 1024, c = document.createElement('canvas'); c.width = c.height = n;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
   if (g) {
     const o = n / 2, R = n / 2;
     g.fillStyle = '#c8902c'; g.beginPath(); g.arc(o, o, R, 0, 7); g.fill();
@@ -50,7 +50,7 @@ function swirlDisc(aniso: number): THREE.CanvasTexture {
 /** Eyes, brows and tilak, painted at runtime and laid on the sculpted face. */
 function faceTexture(aniso: number): THREE.CanvasTexture {
   const n = 1024, c = document.createElement('canvas'); c.width = c.height = n;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
   if (g) {
     const X = (x: number) => (x + 0.48) / 0.96 * n, Y = (y: number) => (5.51 - y) / 0.96 * n, U = n / 0.96;
     for (const s of [-1, 1]) {

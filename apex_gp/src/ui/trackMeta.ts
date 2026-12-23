@@ -175,8 +175,8 @@ export const TRACK_META: Record<TrackId, TrackMeta> = {
     circuit: 'Seven Wonders',
     difficulty: 'Hard',
     diffLevel: 3,
-    turns: 13,
-    summary: 'From the Rio beach front under Christ the Redeemer: under the Taj Mahal, through the Colosseum, along the Great Wall, Petra\'s canyon, Chichén Itzá and Machu Picchu.',
+    turns: 19,
+    summary: 'The Wonders Ring: from the Rio beach through an Agra bazaar straight at the Taj Mahal, through the Colosseum, along the Great Wall and Petra\'s canyon, up the streets of Machu Picchu and right through the pyramid of Chichén Itzá.',
   },
   taj: {
     country: 'India',

@@ -9,7 +9,7 @@ export interface SkyTheme {
   haze: number;
   fogNear: number; fogFar: number;
   /** Gradient sky dome; without it the physical daytime sky is used. */
-  dome?: { zenith: number; mid: number; glow: number; clouds: number; cloudColour: number; stars?: boolean };
+  dome?: { zenith: number; mid: number; glow: number; clouds: number; cloudColour: number; stars?: boolean; /** Share of tall heaped fair-weather clouds (0-1). */ heaped?: number; /** Milky Way, bright stars and falling stars (0-1). */ galaxy?: number };
   /** Physical sky settings (daytime themes). */
   turbidity: number; clouds: number;
   /** Hemisphere fill: sky colour, ground colour, intensity. */
@@ -20,6 +20,8 @@ export type Ground = 'grass' | 'dry' | 'sand' | 'dune' | 'city';
 
 export interface VenueTheme {
   sky: SkyTheme;
+  /** Other skies along the lap, in track order: light and weather blend from each to the next (all need a dome). */
+  climate?: { s: number; sky: SkyTheme }[];
   ground: Ground;
   /** Woodland behind the barriers: trees per 1/16 lap, their mix (shares) and how far back they reach. */
   trees: { perSector: number; broad: number; pine: number; palm: number; bush: number; depth: number };
@@ -34,8 +36,12 @@ export interface VenueTheme {
   night?: boolean;
   /** Stretches [from, to, side] with only the low wall, no catch fence, so a view stays open. */
   openViews?: [number, number, 1 | -1][];
+  /** The main grandstand's stretch [s0, s1] when the usual 520 m one would hide a view (the sea at the Wonders beach). */
+  mainStand?: [number, number];
   /** No walls, catch fences, tyre walls or fence posts drawn (the physics barrier line is unchanged). */
   noBarriers?: boolean;
+  /** Stretch [from, to] of natural scenery: no circuit footbridge there. */
+  wild?: [number, number];
   /** Stretches [from, to, side] with a low kerb and railings in place of the advertising wall (visual only). */
   railings?: [number, number, 1 | -1][];
   /** Home-crowd colour (column of the crowd atlas: 0 red, 1 white, 2 green, 3 navy, 6 orange) and share. */
@@ -96,7 +102,22 @@ VENUES.jaipur = { sky: day({ elevation: 24, azimuth: 110, sun: 0xffe2b8, sunInte
 // Taj Mahal: sunrise with soft pink haze over the river.
 VENUES.taj = { sky: sunset({ elevation: 8, azimuth: 80, sun: 0xffc290, sunIntensity: 2.8, haze: 0xeac0b0, fogNear: 200, fogFar: 3400, dome: { zenith: 0x5a74b0, mid: 0xc9a3b6, glow: 0xffc488, clouds: 0.35, cloudColour: 0xffd6c0 }, fill: [0xd0c8f0, 0x6a5a48, 0.75] }), ground: 'grass', openViews: [[300, 600, 1], [300, 600, -1], [640, 2000, -1], [2100, 2420, 1], [2100, 2420, -1], [3300, 4200, -1]], railings: [[300, 600, 1], [300, 600, -1], [640, 2000, -1], [2100, 2420, 1], [2100, 2420, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.35] };
 // Seven Wonders: one sunset over all of them; open to the sea along the beach, low parapets along the Great Wall, bare rock in Petra's canyon.
-VENUES.wonders = { sky: sunset({ elevation: 7, azimuth: 250, sun: 0xffb780, sunIntensity: 2.7, haze: 0xe8b8a0, fogNear: 300, fogFar: 3800, dome: { zenith: 0x3e5a9a, mid: 0xc496a8, glow: 0xffb070, clouds: 0.35, cloudColour: 0xffc9a8 }, fill: [0xc8c4ec, 0x6a5a48, 0.75] }), ground: 'grass', openViews: [[7512, 8300, 1], [0, 834, 1], [3370, 4880, 1], [3370, 4880, -1], [4930, 5470, 1], [4930, 5470, -1]], railings: [[7512, 8300, 1], [0, 834, 1], [3370, 4880, 1], [3370, 4880, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.35] };
+// The Seven Wonders lap crosses countries, each with its own light and weather. Built so far: Peru (a cold white morning after
+// rain, cloud down on the peaks) and Mexico (blazing noon, tall white clouds); the rest of the lap is still one golden evening.
+const EVENING = sunset({ elevation: 15, azimuth: 250, sun: 0xffc48a, sunIntensity: 3.6, haze: 0xf0b88a, fogNear: 260, fogFar: 3600, dome: { zenith: 0x23457e, mid: 0xc98a66, glow: 0xff8a34, clouds: 0.55, cloudColour: 0xffa468 }, fill: [0xe6dfd6, 0x8a7a58, 1.25] });
+const PERU = sunset({ elevation: 30, azimuth: 160, sun: 0xffd08a, sunIntensity: 4.4, haze: 0xd6c8a8, fogNear: 90, fogFar: 1700, dome: { zenith: 0x5f8fb4, mid: 0xb9bfae, glow: 0xffca78, clouds: 0.72, cloudColour: 0xfff0d2 }, fill: [0xdfe2de, 0x7c7a5c, 1.5] });
+const MEXICO = sunset({ elevation: 64, azimuth: 205, sun: 0xfff6e2, sunIntensity: 4.6, haze: 0xcfe4ec, fogNear: 320, fogFar: 3600, dome: { zenith: 0x1f6fc0, mid: 0x6fb2dd, glow: 0x3a3a30, clouds: 0.12, cloudColour: 0xffffff, heaped: 1 }, fill: [0xcfe6fa, 0xb0a070, 1.35] });
+/** Inside the pyramid the eye adapts to torchlight: the same noon outside, hardly any of it in here. */
+const PASSAGE: SkyTheme = { ...MEXICO, fill: [0xd08a50, 0x8a5024, 0.62] };
+/** Cloud rolls over the road before the terraces; the rock arch is the border to Mexico; past the pyramid noon slowly turns into evening. */
+const DAWN = sunset({ elevation: 24, azimuth: 52, sun: 0xffdcae, sunIntensity: 5.4, haze: 0xdcc39a, fogNear: 130, fogFar: 2900, dome: { zenith: 0x2f72b4, mid: 0x82aecd, glow: 0xffcf86, clouds: 0.34, cloudColour: 0xfff1da }, fill: [0xc3d5ea, 0xa08660, 1.0] });
+const ROME = sunset({ elevation: 44, azimuth: 235, sun: 0xffedc8, sunIntensity: 4.7, haze: 0xdcd6c0, fogNear: 260, fogFar: 3000, dome: { zenith: 0x1c5fb4, mid: 0x6ea9d8, glow: 0x5a4a30, clouds: 0.06, cloudColour: 0xffffff }, fill: [0xc8dcf4, 0xb89a64, 1.15] });
+const CHINA = sunset({ elevation: 27, azimuth: 118, sun: 0xffe2b4, sunIntensity: 3.9, haze: 0xb4c8da, fogNear: 170, fogFar: 2300, dome: { zenith: 0x2f6eb0, mid: 0x98bcd6, glow: 0x6a5a40, clouds: 0.3, cloudColour: 0xf6f4f0 }, fill: [0xc6daee, 0x90806a, 1.35] });
+const JORDAN = sunset({ elevation: 38, azimuth: 222, sun: 0xb4c6f6, sunIntensity: 3.0, haze: 0x2a2440, fogNear: 120, fogFar: 1500, dome: { zenith: 0x060a20, mid: 0x1a1d44, glow: 0xb8502e, clouds: 0, cloudColour: 0x000000, stars: false, galaxy: 1 }, fill: [0x8c9ce0, 0x8a5a48, 2.3] });
+/** Rio's evening gives way inside the tunnel to a winter dawn by the Taj; the mist burns off over the bridge into a Roman afternoon; the wall's
+ *  first gate opens on a cold bright autumn; night falls at the mouth of Petra's canyon; cloud, then the rock arch, then Mexico's noon, slowly turning into evening. */
+const WONDERS_CLIMATE = [{ s: 735, sky: EVENING }, { s: 780, sky: DAWN }, { s: 2040, sky: DAWN }, { s: 2185, sky: ROME }, { s: 2820, sky: ROME }, { s: 2990, sky: CHINA }, { s: 4060, sky: CHINA }, { s: 4255, sky: JORDAN }, { s: 4800, sky: JORDAN }, { s: 4890, sky: PERU }, { s: 5688, sky: PERU }, { s: 5714, sky: MEXICO }, { s: 5986, sky: MEXICO }, { s: 6012, sky: PASSAGE }, { s: 6122, sky: PASSAGE }, { s: 6148, sky: MEXICO }, { s: 6330, sky: MEXICO }, { s: 7050, sky: EVENING }];
+VENUES.wonders = { sky: EVENING, ground: 'grass', climate: WONDERS_CLIMATE, wild: [640, 7390], mainStand: [-110, 70], openViews: [[640, 7380, 1], [640, 7380, -1], [7380, 7900, 1], [0, 640, 1]], railings: [[640, 7380, 1], [640, 7380, -1], [7380, 7900, 1], [0, 640, 1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.35] };
 // Winter morning in Delhi: a low pale sun and thick fog that swallows everything past a few hundred metres.
 VENUES.delhi = { sky: sunset({ elevation: 17, azimuth: -150, sun: 0xffe2b8, haze: 0xcfc6b8, sunIntensity: 2.1, fogNear: 20, fogFar: 470, dome: { zenith: 0xa9b1b8, mid: 0xc9c5bd, glow: 0xffdfb0, clouds: 0.1, cloudColour: 0xe0dbd0 }, fill: [0xd8dde2, 0x7a7260, 1.1] }), ground: 'grass', street: true, noBarriers: true, trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [3, 0.3] };
 

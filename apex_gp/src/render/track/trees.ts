@@ -51,7 +51,7 @@ function shade(g: THREE.BufferGeometry, yMin: number, yMax: number, radius: numb
 function leafAtlas(aniso: number): THREE.CanvasTexture {
   const S = 512, C = 256, c = document.createElement('canvas');
   c.width = c.height = S;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const rng = new Rng(77);
   ctx.fillStyle = 'rgb(150,170,120)';
@@ -80,7 +80,7 @@ function leafAtlas(aniso: number): THREE.CanvasTexture {
 function needleTexture(aniso: number): THREE.CanvasTexture {
   const W = 256, H = 128, c = document.createElement('canvas');
   c.width = W; c.height = H;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const rng = new Rng(55);
   ctx.fillStyle = 'rgb(120,140,110)';
@@ -223,7 +223,7 @@ export function coniferCrown(seed: number): THREE.BufferGeometry {
 function skylineTexture(seed: number, aniso: number): THREE.CanvasTexture {
   const W = 2048, H = 128, c = document.createElement('canvas');
   c.width = W; c.height = H;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const rng = new Rng(seed);
   ctx.fillStyle = '#fff';

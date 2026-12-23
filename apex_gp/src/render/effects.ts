@@ -21,7 +21,7 @@ function bodyToWorld(s: VehicleSnapshot, bx: number, by: number, h: number, out:
 function markTexture(aniso: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 32;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const img = ctx.createImageData(256, 32);
   let seed = 991;

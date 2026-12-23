@@ -39,7 +39,7 @@ const LOGOS = {
 /** A flat sign: lines of text on a coloured board, facing local +z. `font` holds `{px}` for the size. */
 function board(k: CityKit, lines: string[], bg: string, fg: string, font: string, w: number, h: number): [THREE.Material, THREE.BufferGeometry] {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.max(64, Math.round(1024 * h / w));
-  const c = cv.getContext('2d');
+  const c = cv.getContext('2d', { willReadFrequently: true });
   if (c) {
     c.fillStyle = bg; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
     const px = Math.round(cv.height / lines.length * 0.7);
@@ -51,7 +51,7 @@ function board(k: CityKit, lines: string[], bg: string, fg: string, font: string
 /** Brushed-silver capitals on a charcoal board. */
 function silver(k: CityKit, text: string, w: number, h: number): [THREE.Material, THREE.BufferGeometry] {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w);
-  const c = cv.getContext('2d');
+  const c = cv.getContext('2d', { willReadFrequently: true });
   if (c) {
     c.fillStyle = '#23272c'; c.fillRect(0, 0, 1024, cv.height);
     const g = c.createLinearGradient(0, cv.height * 0.1, 0, cv.height * 0.9); g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#cfd6dc'); g.addColorStop(0.52, '#9aa4ad'); g.addColorStop(1, '#eef2f5');
@@ -64,7 +64,7 @@ function silver(k: CityKit, text: string, w: number, h: number): [THREE.Material
 /** The institute's round seal, redrawn from the owner's photo (gear rim, two rings of lettering, inner gear and stupa); swap for the official file when there is one. */
 function seal(k: CityKit, d: number): [THREE.Material, THREE.BufferGeometry] {
   const cv = document.createElement('canvas'); cv.width = cv.height = 512;
-  const c = cv.getContext('2d');
+  const c = cv.getContext('2d', { willReadFrequently: true });
   if (c) {
     const ink = '#15171c', paper = '#f3efe6';
     c.fillStyle = paper; c.fillRect(0, 0, 512, 512); c.translate(256, 256);
@@ -90,7 +90,7 @@ function seal(k: CityKit, d: number): [THREE.Material, THREE.BufferGeometry] {
 /** Lettering fixed straight to a wall: only the letters are drawn. */
 function letters(k: CityKit, lines: string[], fg: string, w: number, h: number): [THREE.Material, THREE.BufferGeometry] {
   const cv = document.createElement('canvas'); cv.width = 2048; cv.height = Math.round(2048 * h / w);
-  const c = cv.getContext('2d');
+  const c = cv.getContext('2d', { willReadFrequently: true });
   if (c) { c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((t, i) => { c.font = `bold ${Math.round(cv.height / lines.length * 0.78)}px "Nirmala UI", "Segoe UI", sans-serif`; c.fillText(t, 1024, cv.height / lines.length * (i + 0.53), 2000); }); }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = k.aniso;
   return [new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.35, roughness: 0.6 }), new THREE.PlaneGeometry(w, h)];
@@ -111,7 +111,7 @@ const logo = (k: CityKit, l: keyof typeof LOGOS, w: number, h: number) => board(
 /** Sandstone cladding: pink-buff slabs in uneven shades, textured in metres. */
 function sandstone(k: CityKit, base: [number, number, number]): THREE.MeshStandardMaterial {
   const cv = document.createElement('canvas'); cv.width = cv.height = 512;
-  const c = cv.getContext('2d');
+  const c = cv.getContext('2d', { willReadFrequently: true });
   if (c) for (let y = 0; y < 8; y++) for (let x = -1; x < 5; x++) {
     const v = 0.86 + k.rng.next() * 0.2, w = (k.rng.next() - 0.5) * 14, X = x * 104 + (y % 2) * 52;
     c.fillStyle = `rgb(${base[0] * v + w},${base[1] * v},${base[2] * v - w})`; c.fillRect(X, y * 64, 103, 63);
@@ -446,7 +446,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
     const word = 'IIT DELHI', cols = ['#e0457b', '#f08a1c', '#d8202a', '#ffffff', '#f2b92e', '#e0457b', '#d8202a', '#f08a1c', '#7b3fb0'];
     for (let i = 0; i < word.length; i++) {
       if (word[i] === ' ') continue;
-      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 160; const c = cv.getContext('2d');
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 160; const c = cv.getContext('2d', { willReadFrequently: true });
       if (c) { c.fillStyle = cols[i]; c.font = 'bold 150px "Segoe UI", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#4a3020'; c.strokeText(word[i], 64, 86); c.fillText(word[i], 64, 86); }
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
       const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, roughness: 0.6 });
@@ -546,7 +546,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
       // The grey name board, large, on its lawn beside the road and turned to the cars.
       const bf = k.frame(716, -1, B + 9.5).multiply(new THREE.Matrix4().makeRotationY(0.95)), grey = k.paint(0xc3c4c2, 0.8);
       k.put(lawnG, box(19, 0.08, 9), bf, 0, 0.05, 0, 0, false); k.put(grey, box(14, 5, 0.9), bf, 0, 2.7, 0); k.put(bs, box(14.6, 0.4, 1.8), bf, 0, 0.2, 0);
-      const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 730; const c2 = cv.getContext('2d');
+      const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 730; const c2 = cv.getContext('2d', { willReadFrequently: true });
       if (c2) { c2.fillStyle = '#c9cac8'; c2.fillRect(0, 0, 2048, 730); c2.fillStyle = '#23262b'; c2.textBaseline = 'middle'; c2.font = '92px "Segoe UI", sans-serif'; c2.fillText('bharti', 70, 100); c2.font = 'bold 252px Arial, sans-serif'; c2.fillText('Bharti School', 200, 350, 1780); c2.font = 'bold 74px Arial, sans-serif'; c2.fillText('of Telecommunication Technology and Management', 200, 570, 1780); c2.strokeStyle = '#d23a4a'; c2.lineWidth = 9; c2.beginPath(); c2.arc(1990, 110, 70, 1.5, 4.8); c2.stroke(); }
       const bt = new THREE.CanvasTexture(cv); bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = aniso; k.put(new THREE.MeshStandardMaterial({ map: bt, roughness: 0.6 }), new THREE.PlaneGeometry(13.7, 4.85), bf, 0, 2.72, 0.47, 0, false);
       for (let i = 0; i < 24; i++) k.put(i % 2 ? white : dark, box(1, 0.3, 0.3), k.frame(704 + i, -1, B + 2.3), 0, 0.15, 0, 0, false);
@@ -718,7 +718,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
     const murals = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: mural(i * 37 + 5), roughness: 0.9 }));
     for (const [a, b] of [[1680, 1940], [2590, 2655], [2715, 2860]]) for (let s0 = a; s0 < b; s0 += 6) { const f = k.frame(s0, -1, B + 12); k.put(k.paint(0xe6dccb, 0.95), box(6, 3.4, 0.4), f, 0, 1.7, -0.25); k.put(murals[Math.floor(s0 / 6) % 6], new THREE.PlaneGeometry(6, 3.2), f, 0, 1.7, -0.04, 0, false); }
     // 6. Fest banners on every lamp post down the straight, and strings of lights.
-    const banners = [['RENDEZVOUS', '#d8262a'], ['TRYST', '#6a1fa0'], ['IIT DELHI GP', '#0d0d0d']].map(([t, c]) => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 512; const x = cv.getContext('2d'); if (x) { x.fillStyle = c; x.fillRect(0, 0, 128, 512); x.fillStyle = '#ffffff'; x.font = 'bold 60px "Segoe UI", sans-serif'; x.translate(64, 256); x.rotate(-Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 0, 0, 480); } const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: tx, roughness: 0.8, side: THREE.DoubleSide }); });
+    const banners = [['RENDEZVOUS', '#d8262a'], ['TRYST', '#6a1fa0'], ['IIT DELHI GP', '#0d0d0d']].map(([t, c]) => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 512; const x = cv.getContext('2d', { willReadFrequently: true }); if (x) { x.fillStyle = c; x.fillRect(0, 0, 128, 512); x.fillStyle = '#ffffff'; x.font = 'bold 60px "Segoe UI", sans-serif'; x.translate(64, 256); x.rotate(-Math.PI / 2); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, 0, 0, 480); } const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: tx, roughness: 0.8, side: THREE.DoubleSide }); });
     for (let s0 = Math.ceil(1660 / 42) * 42; s0 < 2860; s0 += 42) for (const side of [1, -1] as const) k.put(banners[(s0 / 42 + (side > 0 ? 0 : 1)) % 3], new THREE.PlaneGeometry(1, 3.6), k.frame(s0, side, B + 1.9), 0.65, 5.6, 0.25, Math.PI / 2, false);
   }
 
@@ -742,7 +742,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
     k.put(frameW, box(10, 0.28, 3.4), f, 10.6, 3.75, 1.7); k.put(k.paint(0x2f8a4c, 0.95), box(3, 0.05, 2), f, 11.8, 0.08, 1.4, 0, false);
     k.put(rubble, facadeBox(8, 6.6, 1.1, { ...W.admin, w: 1, h: 1 }), f, 19.2, 3.3, 0.7); k.put(rubble, facadeBox(1.1, 6.6, 6, { ...W.admin, w: 1, h: 1 }), f, 23.2, 3.3, 3.6);
     // The sign on the roof, larger than life so it reads from the car.
-    const cv = document.createElement('canvas'); cv.width = 1536; cv.height = 512; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = 1536; cv.height = 512; const c = cv.getContext('2d', { willReadFrequently: true });
     if (c) { c.fillStyle = '#ead98a'; c.fillRect(0, 0, 1536, 512); c.strokeStyle = '#a8763a'; c.lineWidth = 16; c.strokeRect(8, 8, 1520, 496); c.fillStyle = '#1f55a5'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 165px "Nirmala UI", sans-serif'; c.fillText('अस्पताल', 768, 115); c.font = 'bold 185px "Segoe UI", Arial, sans-serif'; c.fillText('HOSPITAL', 768, 280, 960); c.font = 'bold 230px "Segoe UI", Arial, sans-serif'; c.fillText('H', 145, 260); c.fillText('H', 1391, 260); c.fillStyle = '#33363a'; c.font = 'bold 90px "Segoe UI", Arial, sans-serif'; c.fillText('IIT, DELHI', 768, 430); }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
     k.put(k.paint(0x9a5a2c, 0.8), box(12.5, 4.3, 0.7), f, -2, 9, -1); k.put(new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.25, roughness: 0.6 }), new THREE.PlaneGeometry(12.2, 4.05), f, -2, 9, -0.63, 0, false);
@@ -774,7 +774,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
   {
     const f = k.frame(from(1858), 1, B + 5.5), black = k.paint(0x17181b, 0.7, 0.3), brickW = k.paint(0x7a4335, 0.95), low = k.paint(0xe6e2da, 0.95), bulb = k.paint(0xfff0cf, 0.5, 0, 2.2), wood = k.paint(0x3a2a22, 0.9), floor = k.paint(0x8c7f72, 0.95), HW = 14, DP = 13;
     const sign = (w: number, h: number): [THREE.Material, THREE.BufferGeometry] => {
-      const cv = document.createElement('canvas'); cv.width = 2048; cv.height = Math.round(2048 * h / w); const c = cv.getContext('2d'), q = cv.height;
+      const cv = document.createElement('canvas'); cv.width = 2048; cv.height = Math.round(2048 * h / w); const c = cv.getContext('2d', { willReadFrequently: true }), q = cv.height;
       if (c) { c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, 2048, q); c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#ffffff'; c.font = `bold ${Math.round(q * 0.6)}px Georgia, "Times New Roman", serif`; c.fillText('RAJDHANI', 1024, q * 0.34, 1980); c.font = `bold ${Math.round(q * 0.15)}px "Segoe UI", sans-serif`; c.fillText('CHATKARE FOOD', 1000, q * 0.71, 760); c.fillStyle = '#ff2b2b'; c.textAlign = 'left'; c.fillText('MULTI CUISINE', 40, q * 0.88, 800); c.textAlign = 'right'; c.fillText('IIT DELHI', 2010, q * 0.71, 520); c.fillText('CATERING', 2010, q * 0.88, 560); }
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
       return [new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.1, roughness: 0.6 }), new THREE.PlaneGeometry(w, h)];

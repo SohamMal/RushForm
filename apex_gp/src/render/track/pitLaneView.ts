@@ -73,7 +73,7 @@ class Strips {
 function speedLimitTexture(kph: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
-  const x = c.getContext('2d');
+  const x = c.getContext('2d', { willReadFrequently: true });
   if (x) {
     x.clearRect(0, 0, 256, 256);
     x.lineWidth = 18; x.strokeStyle = '#f4f4ee'; x.beginPath(); x.arc(128, 128, 104, 0, Math.PI * 2); x.stroke();
