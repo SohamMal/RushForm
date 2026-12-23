@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { airU } from './realKit';
+import { wetPatch } from './marineDrive';
+import { MUMBAI_NIGHT, cityGloss } from './mumbaiNight';
 import type { TrackModel } from '../../sim/track/trackModel';
 import { tileableFbm } from '../proceduralNoise';
 import { chainShaderPatch } from './shaderPatch';
@@ -86,6 +89,21 @@ export function buildVerge(track: TrackModel, groundLawn: THREE.Texture, tint: T
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.19, 0.15), wear * 0.55);
       }`);
   };
+  if (paved && track.def.id === 'mumbai') cityGloss(mat);
+  if (paved && track.def.id === 'mumbai') chainShaderPatch(mat, 'pavement', (sh) => {
+    sh.uniforms.uNoise = airU.uNoise;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vWp; varying float vAcross;').replace('#include <uv_vertex>', '#include <uv_vertex>\n vAcross = uv.y * ' + TILE.toFixed(2) + ';').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vWp; varying float vAcross; uniform sampler2D uNoise; float gDamp;').replace('#include <map_fragment>', `#include <map_fragment>
+      { vec4 a = texture2D(uNoise, vWp.xz / 53.0), b = texture2D(uNoise, vWp.xz / 11.0), c = texture2D(uNoise, vWp.xz / 2.7);
+        // Interlocking blocks, relaid in patches, with grit in the gutter, old spills and tyre dust.
+        vec2 q = vWp.xz * 2.6; q.x += step(1.0, mod(q.y, 2.0)) * 0.5; vec2 e = abs(fract(q) - 0.5), id = floor(q); float near = 1.0 / (1.0 + length(vViewPosition) / 22.0), joint = smoothstep(0.40, 0.48, max(e.x, e.y)), one = fract(sin(dot(id, vec2(12.9, 78.2))) * 43758.5);
+        vec3 brick = mix(vec3(0.185, 0.165, 0.150), vec3(0.200, 0.120, 0.090), step(0.55, a.b)); vec3 col = mix(brick, vec3(0.17, 0.165, 0.16), smoothstep(0.58, 0.60, a.a));
+        col *= 1.0 + near * ((one - 0.5) * 0.5 - joint * 0.55); col *= 0.62 + 0.55 * a.r + 0.34 * b.g;
+        float dust = smoothstep(2.0, 0.1, vAcross) * (0.5 + b.r * 0.6) + smoothstep(0.62, 0.8, b.b) * 0.3; col = mix(col, vec3(0.255, 0.215, 0.165), clamp(dust, 0.0, 0.75));
+        float spill = smoothstep(0.60, 0.86, b.a * 0.7 + a.g * 0.3); gDamp = spill; col *= 1.0 - 0.6 * spill; col *= 0.9 + 0.25 * c.r; diffuseColor.rgb = col; }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor = mix(${MUMBAI_NIGHT ? '0.82' : '0.93'}, 0.55, gDamp);`);
+    if (!MUMBAI_NIGHT) wetPatch(sh, 'uv.x * ' + TILE.toFixed(2), -500, 99999, 0.8);
+  });
   if (!paved) chainShaderPatch(mat, 'verge-v1', patch); // survives the CSM shadow hook
 
   const mesh = new THREE.Mesh(b.build(), mat);

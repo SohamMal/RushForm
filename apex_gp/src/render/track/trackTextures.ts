@@ -36,11 +36,11 @@ export function wallTexture(aniso: number): THREE.Texture {
   const rng = new Rng(77);
   ctx.fillStyle = '#b9bcbd'; ctx.fillRect(0, 0, 2048, 128);
   for (let i = 0; i < 5000; i++) { const g = 150 + rng.next() * 60; ctx.fillStyle = `rgb(${g},${g},${g})`; ctx.fillRect(rng.next() * 2048, rng.next() * 128, 2, 2); }
-  const panels: [string, string, string][] = [['RUSHFORM', '#0b2238', '#c8f53a'], [venueName.toUpperCase(), '#f2f2ee', '#8c1d24'], ['KESTREL ENGINEERING', '#14161a', '#e8e8e8']];
+  const panels: [string, string, string][] = [['RUSHFORM', '#0b2238', '#c8f53a'], [venueName.toUpperCase(), '#f2f2ee', '#8c1d24'], [venueName === 'Mumbai Street' ? 'MALVADKAR ENGINEERING' : 'KESTREL ENGINEERING', '#14161a', '#e8e8e8']];
   panels.forEach(([text, bg, fg], i) => {
     const x0 = i * 682 + 8;
     ctx.fillStyle = bg; ctx.fillRect(x0, 18, 666, 92);
-    ctx.fillStyle = fg; ctx.font = `900 ${text.length > 12 ? 44 : 60}px ${FONT}`;
+    ctx.fillStyle = fg; ctx.font = `900 ${text.length > 19 ? 40 : text.length > 12 ? 44 : 60}px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(text, x0 + 333, 66);
   });

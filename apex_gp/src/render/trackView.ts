@@ -5,6 +5,10 @@ import { groundTexture } from './track/ground';
 import { monsoonGround, reflect, wetRoad, WetWorld } from './track/wet';
 import * as THREE from 'three';
 import { createProjection, type TrackModel } from '../sim/track/trackModel';
+import { chainShaderPatch } from './track/shaderPatch';
+import { airU } from './track/realKit';
+import { wetPatch } from './track/marineDrive';
+import { MUMBAI_NIGHT, cityGloss } from './track/mumbaiNight';
 import { asphaltTextures, gravelTexture, kerbTexture } from './textures';
 import { buildBoards, buildGantry, buildTrees, type Footprint } from './track/scenery';
 import { buildPitLane } from './track/pitLaneView';
@@ -124,6 +128,18 @@ export class TrackView {
     const roadMat = new THREE.MeshStandardMaterial({ map: asphalt.map, roughnessMap: asphalt.rough, normalMap: asphalt.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 1, metalness: 0 });
     this.road = roadMat;
     if (venue.wet) wetRoad(roadMat);
+    if (def.id === 'mumbai') { cityGloss(roadMat); roadMat.normalScale.setScalar(0.28); }
+    if (def.id === 'mumbai') chainShaderPatch(roadMat, 'city-road', (sh) => {
+      sh.uniforms.uNoise = airU.uNoise;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vWp; uniform sampler2D uNoise; float gDamp;').replace('#include <map_fragment>', `#include <map_fragment>
+        { vec4 a = texture2D(uNoise, vWp.xz / 37.0), b = texture2D(uNoise, vWp.xz / 7.3), c = texture2D(uNoise, vWp.xz / 90.0); float line = smoothstep(0.30, 0.45, diffuseColor.r);
+          vec3 tar = diffuseColor.rgb * (0.95 + 0.9 * a.r + 0.45 * (b.g - 0.5)) + vec3(0.016, 0.013, 0.010) * c.g; float crack = smoothstep(0.010, 0.0, abs(b.a - 0.5)) * smoothstep(0.60, 0.74, c.b) / (1.0 + length(vViewPosition) / 14.0); tar *= 1.0 - 0.55 * crack;
+          float patch_ = smoothstep(0.60, 0.61, c.a * 0.8 + a.a * 0.2); tar = mix(tar, tar * vec3(0.62, 0.64, 0.68), patch_ * 0.7); gDamp = smoothstep(0.60, 0.72, c.r * 0.7 + a.b * 0.3); tar *= (1.0 - 0.35 * gDamp) * ${MUMBAI_NIGHT ? '1.0' : 'vec3(1.32, 1.50, 1.72)'};
+          diffuseColor.rgb = mix(tar, diffuseColor.rgb * (0.7 + 0.4 * b.r), line); }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor${MUMBAI_NIGHT ? ' * 0.72' : ''}, ${MUMBAI_NIGHT ? '0.36' : '0.55'}, gDamp * 0.7);`);
+      if (!MUMBAI_NIGHT) wetPatch(sh, 'uv.x * 14.0', -500, 99999, 1);
+    });
     if (venue.night) { this.dryRough = 0.62; roadMat.roughness = 0.62; }
     const road = new THREE.Mesh(finish(strip(track, half + 0.4, -half - 0.4, 0, 14, () => true)), roadMat);
     road.receiveShadow = true;
@@ -202,7 +218,7 @@ export class TrackView {
     }
     const wallMesh = new THREE.Mesh(wall.build(), new THREE.MeshStandardMaterial({ map: venue.parapet ? parapetTexture(anisotropy) : wallTexture(anisotropy), roughness: venue.parapet ? 0.5 : 0.8 }));
     wallMesh.castShadow = true; wallMesh.receiveShadow = true;
-    const fenceMesh = new THREE.Mesh(fence.build(), new THREE.MeshStandardMaterial({ map: fenceTexture(anisotropy), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.6 }));
+    const fenceMesh = new THREE.Mesh(fence.build(), new THREE.MeshStandardMaterial({ map: fenceTexture(anisotropy), color: def.id === 'mumbai' && MUMBAI_NIGHT ? 0x3c3e42 : def.id === 'mumbai' ? 0x77736c : 0xffffff, ...(def.id === 'mumbai' ? { transparent: true, opacity: 0.42, alphaTest: 0.12, depthWrite: false } : { alphaTest: 0.4 }), side: THREE.DoubleSide, roughness: 0.5, metalness: 0.6 }));
     const tyreMesh = new THREE.Mesh(tyres.build(), new THREE.MeshStandardMaterial({ map: tyreWallTexture(anisotropy), roughness: 0.9 }));
     tyreMesh.receiveShadow = true;
     g.add(wallMesh, fenceMesh, tyreMesh);

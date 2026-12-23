@@ -157,8 +157,8 @@ export class SceneRig {
   readonly camera: THREE.PerspectiveCamera;
   readonly preset: QualityPreset;
   private readonly spec: PresetSpec;
-  private readonly sunDir: THREE.Vector3;
-  private readonly sky: THREE.Object3D;
+  readonly sunDir: THREE.Vector3;
+  readonly sky: THREE.Object3D;
   private readonly theme: SkyTheme;
   private readonly outdoorFog: THREE.Fog;
   private readonly sun: THREE.DirectionalLight | null = null;

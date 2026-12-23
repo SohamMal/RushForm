@@ -35,8 +35,11 @@ export class CityKit {
   halo = { size: 7, opacity: 0.85, colour: 0xffd08a };
   /** Reach (m) of lamp light baked into nearby painted and stone surfaces; 0 = none. Costs nothing while driving. */
   bakeReach = 0;
+  nightHalos = false;
+  /** Lifelike finish: applied to the shared stone and plaster material. */
+  finishPaint?: (m: THREE.Material) => void;
   private readonly mats = new Map<string, THREE.MeshStandardMaterial>();
-  private readonly lights: number[] = [];
+  readonly lights: number[] = [];
   private readonly pr = createProjection();
 
   constructor(readonly track: TrackModel, readonly footprints: Footprint[], readonly aniso: number, seed: number) {
@@ -58,6 +61,7 @@ export class CityKit {
       let b = this.base.get(kind);
       if (!b) {
         b = kind === 'glow' ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: kind === 'metal' ? 0.42 : 0.9, metalness: kind === 'metal' ? 0.7 : 0 });
+        if (kind === 'matte') this.finishPaint?.(b);
         this.base.set(kind, b);
       }
       if (kind === 'glow') tint.multiplyScalar(0.6 + glow * 0.6);
@@ -193,6 +197,16 @@ export class CityKit {
         this.put(stone, new THREE.BoxGeometry(W, 0.16, 1.1), f, x, base + y, d / 2 + 0.55); bar(x, y + 0.95, d / 2 + 1.06, W, 0.08, 0.07, dark);
         for (let j = 0; j <= 4; j++) bar(x - W / 2 + j * W / 4, y + 0.5, d / 2 + 1.06, 0.06, 0.9, 0.06, dark);
       }
+      if (this.finishPaint) {
+        // Sun shades over the bays, box grilles hung outside windows, a sagging sheet, black pipes and a dish.
+        for (let b = 0; b < bays; b++) for (let i = 0; i < floors; i++) {
+          const x = (b + 0.5) / bays * w - w / 2, W = w / bays, y = i * fh, q = r();
+          if (q < 0.22) { bar(x, y + fh * 0.78, d / 2 + 0.4, W * 0.5, 0.07, 0.75); for (const e of [-1, -0.33, 0.33, 1]) bar(x + e * W * 0.22, y + fh * 0.5, d / 2 + 0.72, 0.04, fh * 0.42, 0.04, dark); for (const t of [0.3, 0.5, 0.7]) bar(x, y + fh * t, d / 2 + 0.72, W * 0.46, 0.04, 0.04, dark); }
+          else if (q < 0.3) this.put(this.paint([0x2b5b86, 0x3f6f9c, 0x9a958a][Math.floor(r() * 3)], 0.95), new THREE.PlaneGeometry(W * 0.8, 1.5).rotateX(-1.05), f, x, base + y + fh * 0.86, d / 2 + 0.65, 0, false);
+        }
+        for (let i = 0; i < 2; i++) bar((r() - 0.5) * w * 0.9, h / 2, d / 2 + 0.24, 0.11, h, 0.11, dark);
+        this.put(this.paint(0x8f9190, 0.9), new THREE.SphereGeometry(0.6, 10, 5, 0, 6.3, 0, 0.9).rotateX(1.1), f, (r() - 0.5) * w * 0.7, base + h + 1.9, d * 0.3, 0, false);
+      }
       // Rainwater pipe and air-conditioner boxes.
       bar((r() - 0.5) * w * 0.8, h / 2, d / 2 + 0.2, 0.14, h, 0.14, dark);
       for (let i = 0; i < 3; i++) bar((r() - 0.5) * w * 0.8, (Math.floor(r() * floors) + 0.25) * fh, d / 2 + 0.3, 0.9, 0.6, 0.55, this.paint(0xb9b6ac, 0.9));
@@ -259,7 +273,8 @@ export class CityKit {
     if (this.lights.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(this.lights, 3));
-      const halo = new THREE.Points(g, new THREE.PointsMaterial({ map: haloTexture(), color: this.halo.colour, size: this.halo.size, transparent: true, opacity: this.halo.opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: this.hazyLights }));
+      const night = this.nightHalos, own = !!this.finishPaint;
+      const halo = new THREE.Points(g, new THREE.PointsMaterial({ map: haloTexture(own), color: own ? 0xffc27a : this.halo.colour, size: night ? 7.5 : this.halo.size, transparent: true, opacity: night ? 0.42 : this.halo.opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: this.hazyLights }));
       halo.name = 'lamp halos';
       this.group.add(halo);
     }
@@ -267,12 +282,12 @@ export class CityKit {
   }
 }
 
-function haloTexture(): THREE.CanvasTexture {
+function haloTexture(tight = false): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const x = c.getContext('2d');
   if (x) {
     const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(tight ? 0.12 : 0.2, 'rgba(255,255,255,0.5)'); if (tight) g.addColorStop(0.35, 'rgba(255,255,255,0.13)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   }
   return new THREE.CanvasTexture(c);

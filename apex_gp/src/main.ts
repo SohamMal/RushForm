@@ -1,3 +1,6 @@
+import { bakeSky } from './render/track/skyBake';
+import { bakeSun } from './render/track/sunBake';
+import { MUMBAI_NIGHT } from './render/track/mumbaiNight';
 import { stewardReport } from './ui/stewardReport';
 import { SafetyCar } from './render/safetyCar';
 import { IncidentView } from './render/incidentView';
@@ -153,6 +156,12 @@ async function boot(): Promise<void> {
   const trackView = new TrackView(sim.track, aniso);
   if (TOUCH) lightenScenery(trackView.group);
   rig.scene.add(trackView.group);
+  // Mumbai: the evening sky and the city's long shadows are drawn once, before the first frame (and again if the graphics card resets).
+  const bakeEvening = sim.track.def.id === 'mumbai' && !MUMBAI_NIGHT ? () => {
+    bakeSky(rig.renderer, rig.scene, rig.sky as THREE.Mesh, rig.sunDir, (rig.scene.fog as THREE.Fog).color);
+    bakeSun(rig.renderer, trackView.group, sim.track, rig.sunDir, !rig.renderer.shadowMap.enabled);
+  } : null;
+  bakeEvening?.();
   // Monsoon circuits: the mirrored world for the wet road and the lake, and water thrown up by every car.
   const wet = trackView.wet, wetCars: { x: number; y: number; yaw: number; speed: number }[] = [];
   if (wet) rig.beforeScene = (r, s, c) => wet.render(r, s, c, rig.preset === 'low' ? 0.3 : rig.preset === 'medium' ? 0.42 : 0.5);
@@ -452,7 +461,7 @@ async function boot(): Promise<void> {
     setPaused(true);
     hud.showFlash('GRAPHICS RESET BY THE BROWSER · RESTORING… (RELOAD THE PAGE IF IT DOES NOT COME BACK)', 30);
   };
-  rig.onContextRestored = () => hud.showFlash('GRAPHICS RESTORED · PRESS P TO RESUME', 4);
+  rig.onContextRestored = () => { bakeEvening?.(); hud.showFlash('GRAPHICS RESTORED · PRESS P TO RESUME', 4); };
   window.addEventListener('blur', () => setPaused(true));
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
 

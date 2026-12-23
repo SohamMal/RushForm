@@ -14,7 +14,7 @@ const ball = (r: number, n = 14) => new THREE.SphereGeometry(r, n, Math.round(n 
 const dome = (r: number, tall = 1, n = 20) => new THREE.SphereGeometry(r, n, 9, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, tall, 1);
 
 /** Material from a drawn tile that repeats every `size` metres (for geometry whose uv is in metres). */
-function tiled(k: CityKit, size: number, draw: (c: CanvasRenderingContext2D, n: number) => void): THREE.MeshStandardMaterial {
+export function tiled(k: CityKit, size: number, draw: (c: CanvasRenderingContext2D, n: number) => void): THREE.MeshStandardMaterial {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256;
   const c = cv.getContext('2d'); if (c) draw(c, 256);
   const t = new THREE.CanvasTexture(cv);
@@ -46,7 +46,7 @@ function limb(k: CityKit, m: THREE.Material, f: Frame, a: THREE.Vector3, b: THRE
   k.put(m, ball(r0, 10), f, a.x, a.y, a.z); k.put(m, ball(r1, 10), f, b.x, b.y, b.z);
 }
 
-const pointed = (x: number, w: number, h: number) => {
+export const pointed = (x: number, w: number, h: number) => {
   const p = new THREE.Path(); p.moveTo(x - w / 2, 0.01); p.lineTo(x - w / 2, h * 0.6);
   p.quadraticCurveTo(x - w / 2, h * 0.88, x, h); p.quadraticCurveTo(x + w / 2, h * 0.88, x + w / 2, h * 0.6);
   p.lineTo(x + w / 2, 0.01); p.closePath();
@@ -294,7 +294,10 @@ export function vadaPavStall(k: CityKit, s: number, side: 1 | -1): void {
   for (const x of [-4.4, 4.4]) for (const z of [-2.2, 2.3]) k.put(wood, box(0.22, 3.9, 0.22), f, x, 2, z);
   for (let i = 0; i < 10; i++) k.put(i % 2 ? cream : red, box(0.96, 0.1, 2.6).rotateX(0.28), f, -4.32 + i * 0.96, 3.75, 3.2, 0, false);
   k.put(red, box(9.6, 0.4, 5.4), f, 0, 4, 0); k.put(glow, box(8, 0.1, 0.3), f, 0, 3.6, 0.5, 0, false);
-  sign(k, f, 'वडा पाव', 9.4, 2, 0, 5.1, 2.8, '#ffc928', '#a3161a', 0.7);
+  sign(k, f, 'सूरज वडा पाव', 9.4, 2, 0, 5.1, 2.8, '#ffc928', '#a3161a', 0.7);
+  sign(k, f, 'SURAJ VADA PAV', 6.4, 0.8, 0, 0.95, 2.37, '#a3161a', '#ffe08a', 0.4);
+  // A small name carved into the right-hand post, for anyone who stops to look.
+  sign(k, f, 'रोहिणी', 0.62, 0.2, 4.4, 2.45, 2.42, '#7a4320', '#d9b48a', 0.05);
   // On the counter: the frying pan, and trays of vadas and pav.
   k.put(steel, cyl(0.75, 0.5, 0.35, 16), f, -3, 1.85, 2);
   for (let i = 0; i < 14; i++) k.put(k.paint(0xd98a24, 0.75), ball(0.2, 7), f, -0.6 + (i % 7) * 0.4, 1.85 + Math.floor(i / 7) * 0.2, 2, 0, false);

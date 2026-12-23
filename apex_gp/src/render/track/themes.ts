@@ -1,3 +1,4 @@
+import { MUMBAI_NIGHT } from './mumbaiNight';
 /**
  * The look of each circuit (visual only): sky and light, ground, vegetation, horizon and crowd.
  * Landmarks are in venue.ts and monza.ts. All names and structures are our own; no real brands.
@@ -9,7 +10,7 @@ export interface SkyTheme {
   haze: number;
   fogNear: number; fogFar: number;
   /** Gradient sky dome; without it the physical daytime sky is used. */
-  dome?: { zenith: number; mid: number; glow: number; clouds: number; cloudColour: number; stars?: boolean };
+  dome?: { zenith: number; mid: number; glow: number; clouds: number; cloudColour: number; stars?: boolean; /** Layered evening cloud lit from below (0-1), in place of the streaks. */ evening?: number; /** Night over a lit city (0-1). */ city?: number };
   /** Physical sky settings (daytime themes). */
   turbidity: number; clouds: number;
   /** Hemisphere fill: sky colour, ground colour, intensity. */
@@ -95,7 +96,8 @@ export const VENUES: Record<string, VenueTheme> = {
 };
 
 // India universe.
-VENUES.mumbai = { sky: sunset({ elevation: 11, azimuth: -98, haze: 0xe0a88c, sunIntensity: 3.2, fogNear: 150, fogFar: 3000, dome: { zenith: 0x33468a, mid: 0xb57a98, glow: 0xffa24e, clouds: 0.5, cloudColour: 0xffbf96 }, fill: [0xc6b8e6, 0x7a5a48, 0.85] }), ground: 'city', railings: [[640, 925, 1], [2095, 3815, 1], [3400, 3815, -1]], openViews: [[640, 925, 1], [1150, 1250, 1], [1500, 1600, 1], [2090, 3820, 1], [3400, 3815, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.35] };
+VENUES.mumbai = { sky: sunset({ elevation: 6.5, azimuth: -148, sun: 0xffbd88, sunIntensity: 5.4, haze: 0x9a989f, fogNear: 50, fogFar: 2300, dome: { zenith: 0x3d6290, mid: 0xc3a48e, glow: 0xff7a2c, clouds: 0, cloudColour: 0xffa868, evening: 1 }, fill: [0xb4c2da, 0x77736c, 1.4] }), ground: 'city', railings: [[640, 925, 1], [2095, 3815, 1], [3400, 3815, -1]], openViews: [[640, 925, 1], [1150, 1250, 1], [1500, 1600, 1], [2090, 3820, 1], [3400, 3815, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.35] };
+if (MUMBAI_NIGHT) VENUES.mumbai = { ...VENUES.mumbai, sky: sunset({ elevation: 24, azimuth: -150, sun: 0xb4c0d8, sunIntensity: 0.26, haze: 0x2a2523, fogNear: 40, fogFar: 2000, dome: { zenith: 0x060a18, mid: 0x14171f, glow: 0x232629, clouds: 0, cloudColour: 0x6b4436, city: 1 }, fill: [0x4c5568, 0x54422f, 1.15] }) };
 
 // Sahyadri: a monsoon evening, the sun breaking in low under the rain clouds, straight ahead over the lake.
 VENUES.sahyadri = { sky: sunset({ elevation: 13, azimuth: -68, sun: 0xffd9ae, sunIntensity: 2.7, haze: 0xb4b8bc, fogNear: 180, fogFar: 3300, dome: { zenith: 0x3f4f66, mid: 0x7f8797, glow: 0xffb066, clouds: 0.8, cloudColour: 0xa9a6ad }, fill: [0xc9d6e8, 0x5a6a48, 1.7] }), ground: 'grass', street: true, wet: true, parapet: true, lowEdge: [[1125, 1402], [3385, 3930]], railings: [[1125, 1402, 1], [1125, 1352, -1], [3385, 3930, 1], [4125, 4872, 1], [4125, 4872, -1]], openViews: [[0, 9999, 1], [0, 9999, -1]], trees: trees(0, 0, 0, 0, 0), parkland: 0, hills: 0, hillForest: 0, treeline: false, crowd: [6, 0.5] };
