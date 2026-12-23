@@ -42,6 +42,14 @@ export const TOUR: Record<TourCity, City> = {
       { file: 'delhi-circle', place: 'Himadri Circle' }, { file: 'delhi-square', place: 'Red Square' }, { file: 'delhi-food', place: 'Rajdhani, Hostel Road' },
     ],
   },
+  sahyadri: {
+    name: 'Sahyadri', mood: 'Monsoon in the ghats', top: 9.5, width: 80, ink: '#f7ecd6', shade: ['#0c1512d9', '#0c151247'],
+    views: [
+      { file: 'sahyadri', place: 'Raigad' }, { file: 'sahyadri-devkund', place: 'Devkund falls' }, { file: 'sahyadri-kalavantin', place: 'Kalavantin Durg' },
+      { file: 'sahyadri-kaas', place: 'Kaas flowers below Rajgad' }, { file: 'sahyadri-malshej', place: 'Malshej Ghat' }, { file: 'sahyadri-sandhan', place: 'Sandhan Valley' },
+      { file: 'sahyadri-sindhudurg', place: 'Sindhudurg' }, { file: 'sahyadri-dudhsagar', place: 'Dudhsagar falls' }, { file: 'sahyadri-bazaar', place: 'Raigad Bazaar Peth' },
+    ],
+  },
   wonders: {
     name: 'Wonders', mood: 'All seven in one sunset lap', top: 12.5, width: 84, ink: '#fffaf2', shade: ['#141b2eeb', '#141b2e8c'],
     views: [

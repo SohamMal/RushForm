@@ -15,7 +15,7 @@ console.log(track, await p.evaluate(() => {
   const a = window.__apex, sc = a.rig.scene; let n = 0; window.__fov = 40;
   Object.defineProperty(a.rig.camera, 'fov', { get: () => window.__fov, set() {}, configurable: true });
   const hide = (o) => { n++; o.visible = false; Object.defineProperty(o, 'visible', { get: () => false, set() {} }); };
-  sc.traverse((o) => { if (o.name === 'racing-line') hide(o); });
+  sc.traverse((o) => { if (o.name === 'racing-line' || o.name === 'Race rain') hide(o); });
   sc.traverse((o) => { const c = o.children; for (let i = 1; i < c.length; i++) { const m = c[i].material; if (m && m.alphaTest === 0.4 && m.side === 2 && m.map && c[i - 1].material?.map && c[i + 1]?.material?.map && !c[i].isInstancedMesh && !c[i].name) { hide(c[i - 1]); hide(c[i]); } }
     if (o.isInstancedMesh && o.material.color?.getHex() === 0x8a9097) hide(o); if (o.geometry?.type === 'PlaneGeometry' && o.material.color?.getHex() === 0xd7ff3f) hide(o); });
   return JSON.stringify({ hidden: n, top: sc.children.map((c) => c.name || c.type + (c.material ? ':' + c.material.type : '')) });

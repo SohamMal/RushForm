@@ -118,20 +118,39 @@ def wS():
         o.append(P(q).convex_hull)
     return U([U(o).buffer(.8),P([(60,0),(62,0),(62,28),(60,28)]),P([(2,72),(4,72),(4,100),(2,100)])]).intersection(box(-9,-.6,75,100.6))
 won=row([wW(),wO(),wN(),wD(),wE(),wR(),wS()],[3,9,9,8,8,5])
+# --- Sahyadri: the hill forts. Battered basalt bastions, a low parapet of leaf-shaped battlements, pointed gates.
+def mer(x0,x1,y=0,p=8,h=6.4):
+    n=max(2,round((x1-x0)/p)); d=(x1-x0)/n; o=[]
+    for i in range(n):
+        c=x0+(i+.5)*d; r=d*.4; o.append(P([(c-r,y+1),(c-r,y-h*.42),(c-r*.55,y-h*.76),(c,y-h),(c+r*.55,y-h*.76),(c+r,y-h*.42),(c+r,y+1)]))
+    return U(o)
+def gateway(cx,base,w,h): return translate(ogee(w,h,h*.5),cx,base)
+def bast(x,w=23,b=2): return U([P([(x+b,0),(x+w-b,0),(x+w,100),(x,100)]),mer(x+b,x+w-b)])
+course=lambda g:g.difference(box(-9,6.4,200,8.2))
+def fS():
+    c=[(64,10.5),(29,10.5)]+arc(29,30.2,19.7,19.7,-90,-270)+[(40,49.9)]+arc(40,69.7,19.8,19.8,-90,90)+[(2,89.5)]
+    return course(U([LineString(c).buffer(10.5,cap_style=2,join_style=1),mer(25,64)]))
+def fA(): return course(U([P([(25,0),(57,0),(84,100),(-2,100)]).difference(U([P([(23,100.1),(29.5,76),(52.5,76),(59,100.1)]),gateway(41,59,17,38)])),mer(25,57)]))
+def fH(): return U([course(bast(0)),course(bast(57)),box(21,39,59,66).difference(gateway(40,82,35,28))])
+def fY(): return course(U([P([(0,0),(24,0),(41.5,39),(59,0),(83,0),(53,60),(54,100),(29,100),(30,60)]),mer(0,24),mer(59,83)]))
+def fD(): return course(U([P([(2,0),(36,0)]+arc(36,50,43,50,-90,90)+[(0,100)]).difference(gateway(39.5,83,33,66)),mer(2,42)]))
+def fR(): return course(U([P([(2,0),(40,0)]+arc(40,29.5,32,29.5,-90,90)+[(23.6,59),(23.6,100),(0,100)]).difference(gateway(36.5,43,25,27)),P([(30,55),(55,54),(80,100),(53,100)]),mer(2,46)]))
+sah=row([fS(),fA(),fH(),fY(),fA(),fD(),fR(),course(bast(0))],[6,9,5,-5,9,9,8])
+bastion=U([P([(5,0),(73,0),(78,92),(0,92)]),mer(5,73,0,13.6,11)])
 def path(g):
     g=g.simplify(.04); o=""
     for p in (g.geoms if isinstance(g,MultiPolygon) else [g]):
         for r in [p.exterior]+list(p.interiors): o+="M"+"L".join(f"{x:.2f} {y:.2f}" for x,y in list(r.coords)[:-1])+"Z"
     return o
 out={}
-for n,g in(("mumbai",mum),("jaipur",jai),("delhi",dl),("wonders",won)):
+for n,g in(("mumbai",mum),("jaipur",jai),("delhi",dl),("sahyadri",sah),("wonders",won)):
     a=g.bounds; g=translate(g,-a[0],-a[1]); out[n]={"w":round(a[2]-a[0],2),"h":round(a[3]-a[1],2),"d":path(g)}
 # doorways, unit box 0..1 wide, 0..1 tall, all with the same number of points
 def door(g):
     a=g.bounds; g=scale(translate(g,-a[0],-a[1]),1/(a[2]-a[0]),1/(a[3]-a[1]),origin=(0,0)); r=g.exterior
     s=r.project(Point(0,1)); return [[round(v,4) for v in r.interpolate((s+r.length*i/160)%r.length).coords[0]] for i in range(160)]
 taj=ogee(78,100,66)
-doors={"mumbai":door(P([(-39,0),(-39,-58)]+arc(8,-58,47,47,180,260,40)+list(reversed([(-x,y) for x,y in arc(8,-58,47,47,180,260,40)]))+[(39,-58),(39,0)])),"jaipur":door(cusp(78,100,7)),"delhi":door(P([(-39,0),(-39,-44),(14,-100),(39,-52),(39,0)])),"wonders":door(taj)}
+doors={"mumbai":door(P([(-39,0),(-39,-58)]+arc(8,-58,47,47,180,260,40)+list(reversed([(-x,y) for x,y in arc(8,-58,47,47,180,260,40)]))+[(39,-58),(39,0)])),"jaipur":door(cusp(78,100,7)),"delhi":door(P([(-39,0),(-39,-44),(14,-100),(39,-52),(39,0)])),"wonders":door(taj),"sahyadri":door(bastion)}
 json.dump({"names":out,"doors":doors},open("letters.json","w"))
 h="<body style='background:#335;margin:10px'>"+"".join(f"<svg viewBox='-3 -3 {v['w']+6} {v['h']+6}' width=1150 style='display:block;margin:12px'><path fill-rule=evenodd fill='#fff6e8' d='{v['d']}'/></svg>" for v in out.values())+"".join("<svg viewBox='-.05 -.05 1.1 1.1' width=130 height=165 preserveAspectRatio=none><polygon fill='#fff6e8' points='"+" ".join(f"{x},{y}" for x,y in d)+"'/></svg>" for d in doors.values())
 open("letters.html","w").write(h); print({k:v["w"] for k,v in out.items()})

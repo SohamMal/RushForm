@@ -38,8 +38,8 @@
 .wt .wt-race:hover {color:#f0ff6a;transform:rotateX(34deg)}
 .wt .wt-race:active {transform:rotateX(50deg)}
 .wt .wt-drive {margin-top:6px;padding:4px 8px;font-size:18px}
-.wt-doors {display:flex;justify-content:flex-end;align-items:flex-end;gap:clamp(10px,1.5cqw,26px)}
-.wt .wt-door {width:clamp(50px,min(6.7cqw,12cqh),120px);text-align:center;white-space:nowrap}
+.wt-doors {display:flex;justify-content:flex-end;align-items:flex-end;gap:clamp(8px,.9cqw,18px)}
+.wt .wt-door {width:clamp(50px,min(6.4cqw,12cqh),116px);text-align:center;white-space:nowrap}
 .wt-hole {position:relative;display:block;aspect-ratio:78/104;margin-bottom:7px;transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 button:hover > .wt-hole {transform:scale(1.1)}
 .wt-hole i,.wt-hole img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:var(--door)}
