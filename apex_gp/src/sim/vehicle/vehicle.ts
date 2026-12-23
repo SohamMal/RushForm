@@ -1,6 +1,6 @@
 import type { AssistLevel, Assists, DriverCommand } from '../commands';
 import { clamp, G, RPM_TO_RAD_PER_S, Table1D } from '../math/scalar';
-import { createSurfaceSample, isLoose, looseResistance, type GroundQuery, type SurfaceSample } from '../track/surface';
+import { createSurfaceSample, isLoose, looseResistance, SurfaceId, type GroundQuery, type SurfaceSample } from '../track/surface';
 import { NEUTRAL_SPEC, type CarSpec } from './carSpec';
 import type { AxleSuspensionParams, TyreParams, VehicleParams } from './params';
 import { brushStiffnessFraction, brushTyre, createTyreForces, type TyreForces } from './tyre';
@@ -29,6 +29,14 @@ const ABS_LEVELS: Record<AssistLevel, { slip: number; phi: number; minPhiX: numb
   medium: { slip: 0.13, phi: 1.0, minPhiX: 0.5 },
   high: { slip: 0.1, phi: 0.8, minPhiX: 0.4 },
 };
+
+/**
+ * Forgiveness for beginners, TC High (Easy) only: more grip on loose ground, and above
+ * LOOSE_TC_SPEED (m/s) the usage and stability cuts work there too. Below it they stay off, so a
+ * stopped car can still drive out.
+ */
+const EASY_LOOSE_GRIP: Partial<Record<SurfaceId, number>> = { [SurfaceId.Grass]: 0.75, [SurfaceId.Gravel]: 0.65 };
+const LOOSE_TC_SPEED = 8;
 
 /** Below this contact speed (m/s) extra slip damping fades in to settle the tyre springs. */
 const LOW_SPEED_DAMPING_V = 3;
@@ -242,7 +250,8 @@ export class Vehicle {
     const cfg = TC_LEVELS[this.assists.tractionControl];
     if (!cfg || this.gear === 0) { this.tcFactor = 1; return; }
     const W = this.wheels, dir = this.gear > 0 ? 1 : -1;
-    let target = 1, onLoose = false;
+    let target = 1;
+    const stability = cfg.yawDeg < 90;
     for (let i = RL; i <= RR; i++) { // driven wheels; index loop avoids a per-step allocation
       const w = W[i];
       const slip = dir * w.slipRatio;
@@ -250,10 +259,9 @@ export class Vehicle {
       // Only judge combined usage while the tyre is actually being driven, and only on firm ground:
       // on grass or gravel the tyre lives near its (low) limit, and cutting power there leaves the
       // car unable to drive out (TC High held 5-12 % torque at full throttle in the 2026-12-04 drive).
-      if (cfg.phi < 9 && slip > 0.02 && !isLoose(w.surface.surface)) target = Math.min(target, 1 - (w.forces.phi - cfg.phi) * 4);
-      if (isLoose(w.surface.surface)) onLoose = true;
+      if (cfg.phi < 9 && slip > 0.02 && (!isLoose(w.surface.surface) || (stability && this.speed > LOOSE_TC_SPEED))) target = Math.min(target, 1 - (w.forces.phi - cfg.phi) * 4);
     }
-    if (cfg.yawDeg < 90 && !onLoose && this.speed > 8 && Math.abs(this.r) > 0.05) {
+    if (stability && this.speed > LOOSE_TC_SPEED && Math.abs(this.r) > 0.05) {
       // Oversteer angle: rear sliding to the outside of the turn the car is rotating into.
       const over = (-this.sideslip * Math.sign(this.r) * 180) / Math.PI;
       target = Math.min(target, 1 - (over - cfg.yawDeg) / 4);
@@ -396,7 +404,8 @@ export class Vehicle {
       const slipVx = w.omega * t.radius - vl;
       const kappa = w.defX / t.relaxLong + (fade * TAU_LONG * slipVx) / t.relaxLong;
       const tanA = w.defY / t.relaxLat + (fade * TAU_LAT * -vt) / t.relaxLat;
-      brushTyre(t, w.fz, kappa, tanA, w.surface.grip * this.slickGrip * this.carSpec.grip, w.forces);
+      const grip = (this.assists.tractionControl === 'high' && EASY_LOOSE_GRIP[w.surface.surface]) || w.surface.grip;
+      brushTyre(t, w.fz, kappa, tanA, grip * this.slickGrip * this.carSpec.grip, w.forces);
       w.fx = w.forces.fx; w.fy = w.forces.fy;
       w.fxBody = w.fx * c - w.fy * s;
       w.fyBody = w.fx * s + w.fy * c;
