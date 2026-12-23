@@ -1,5 +1,6 @@
 import type { DigitalKeys } from './keyboardShaper';
 import { slideCentre, slideSteer, tiltSteer } from './touchModel';
+import { portalDevice } from '../platform/sdkReady';
 import '../mobile/mobile.css';
 
 export type TouchSteering = 'slide' | 'tilt' | 'buttons';
@@ -24,6 +25,8 @@ const REACH = 58;
 export function isTouchDevice(): boolean {
   const forced = new URLSearchParams(location.search).get('mobile');
   if (forced) return forced === '1';
+  // CrazyGames asks games to go by its own answer: many laptops have touch screens.
+  if (portalDevice) return portalDevice !== 'desktop';
   return navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
 }
 

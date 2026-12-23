@@ -1,3 +1,4 @@
+import { cpSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 
 /** Page changes for the CrazyGames upload: their SDK, no development labels, no browser shortcuts in text. */
@@ -10,7 +11,11 @@ const crazyGamesPage = (html: string): string => html
 
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: mode === 'crazygames' ? [{ name: 'crazygames-page', transformIndexHtml: { order: 'pre' as const, handler: crazyGamesPage } }] : [],
+  plugins: mode === 'crazygames' ? [{
+    name: 'crazygames-page', transformIndexHtml: { order: 'pre' as const, handler: crazyGamesPage },
+    // The campus menu pictures with that build's made-up shop names.
+    closeBundle: () => cpSync('tools/worldtour/portal', 'dist-crazygames/assets/worldtour', { recursive: true }),
+  }] : [],
   build: {
     outDir: mode === 'crazygames' ? 'dist-crazygames' : 'dist',
     rollupOptions: { input: (mode === 'crazygames' ? { game: 'index.html' } : { game: 'index.html', pad: 'phone/pad.html' }) as Record<string, string> },

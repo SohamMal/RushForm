@@ -118,7 +118,7 @@ export class MobileScreen {
       if (!this.options.hidden) this.drawOptions();
     };
     const full = this.turn.querySelector('button')!;
-    full.hidden = !document.fullscreenEnabled;
+    full.hidden = !host.fullScreen || !document.fullscreenEnabled;
     full.onclick = () => void this.fullScreen();
     // The browser's bars take a fifth of a phone's height: use the whole screen from the first tap, and again after a pause.
     if (host.fullScreen && document.fullscreenEnabled) addEventListener('pointerup', (e) => {

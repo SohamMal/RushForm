@@ -11,7 +11,7 @@
 .pm-word { position:absolute; left:var(--p-left); top:calc(var(--m-top) + 8px); font:var(--m-head); font-size:24px; line-height:1; text-transform:uppercase; }
 .pm-card { background:#14171df0; border:1px solid var(--m-line); border-radius:14px; color:#fff2dc; }
 /* Card and buttons stand on the bar at the bottom, so a short phone loses the empty part at the top. */
-.pm-home { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; padding:calc(var(--m-top) + 40px) var(--p-right) calc(var(--p-tabs) + env(safe-area-inset-bottom) + 8px) var(--p-left); }
+.pm-home { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:12px; padding:calc(var(--m-top) + 40px) var(--p-right) calc(var(--p-tabs) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 8px) var(--p-left); }
 .pm-lead { width:min(420px,58vw); padding:14px 16px; border:2px solid var(--m-lime); }
 .pm-lead .m-seg { margin:0; }
 .pm-lead .m-seg button { font-size:15px; padding:0 4px; }
@@ -28,14 +28,14 @@
 .pm-pair { width:min(420px,58vw); }
 .pm-pair button { flex:1; min-height:54px; }
 .pm-door { position:absolute; right:calc(var(--p-right) + 8px); top:50%; translate:0 calc(-50% - 22px); width:clamp(92px,28vh,150px); padding:0; background:none; border:0; color:#fff2dc; font:var(--m-head); font-size:17px; line-height:1.1; text-transform:uppercase; white-space:nowrap; text-align:center; }
-.pm-tabs { position:absolute; left:0; right:0; bottom:0; height:calc(var(--p-tabs) + env(safe-area-inset-bottom)); padding:0 var(--p-right) env(safe-area-inset-bottom) var(--p-left); display:grid; grid-template-columns:repeat(4,1fr); background:#0b0d10f2; border-top:1px solid #23272f; }
+.pm-tabs { position:absolute; left:0; right:0; bottom:0; height:calc(var(--p-tabs) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); padding:0 var(--p-right) var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) var(--p-left); display:grid; grid-template-columns:repeat(4,1fr); background:#0b0d10f2; border-top:1px solid #23272f; }
 .pm-tabs button { position:relative; display:flex; gap:9px; align-items:center; justify-content:center; padding:0; border:0; background:none; color:#a3a9b4; font:italic 800 15px system-ui,sans-serif; text-transform:uppercase; }
 .pm-tabs .on { color:var(--m-lime); }
 .pm-tabs .on::before { content:''; position:absolute; top:-1px; left:18%; right:18%; height:3px; border-radius:0 0 3px 3px; background:var(--m-lime); }
 .pm-tabs svg,.pm-back svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
 /* Settings in the menu: the same pages as in a pause, above the bar. */
-.m-options.in-menu { background:#090b0d; bottom:calc(var(--p-tabs) + env(safe-area-inset-bottom)); padding:var(--m-top) var(--p-right) 10px var(--p-left); }
+.m-options.in-menu { background:#090b0d; bottom:calc(var(--p-tabs) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); padding:var(--m-top) var(--p-right) 10px var(--p-left); }
 .m-options.in-menu header .m-seg { max-width:none; margin:0; }
 .m-options.in-menu .m-assists { gap:4px 16px; }
 .m-options.in-menu > .m-seg { margin:0; }

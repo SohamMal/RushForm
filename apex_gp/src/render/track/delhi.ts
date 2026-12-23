@@ -26,10 +26,17 @@ const cyl = (r0: number, r1: number, h: number, n = 14) => new THREE.CylinderGeo
 const I = new THREE.Matrix4();
 
 /**
- * Real brand signs, by the owner's choice (2026-12-21). All of them are drawn here and nowhere else,
- * so they can be swapped for lookalikes before a public release if a portal asks.
+ * Real brand signs, by the owner's choice (2026-12-21). All of them are drawn here and nowhere else.
+ * CrazyGames asks for original names only, so its build has made-up shops instead (owner, 2026-12-24):
+ * these, the Bharti, Rajdhani and Delhi Metro signs below, and its own menu pictures (tools/worldtour/portal).
  */
-const LOGOS = {
+const PORTAL = import.meta.env.MODE === 'crazygames';
+const LOGOS = PORTAL ? {
+  amul: { text: 'Milk Bar', bg: '#1d5c48', fg: '#ffffff' },
+  ccd: { text: 'Campus Brew', bg: '#234a5e', fg: '#ffffff' },
+  nescafe: { text: 'HOT CHAI', bg: '#c47a1c', fg: '#ffffff' },
+  canara: { text: 'ATM  24 HOURS', bg: '#3d4550', fg: '#ffffff' },
+} : {
   amul: { text: 'Amul', bg: '#d0202a', fg: '#ffffff' },
   ccd: { text: 'Café Coffee Day', bg: '#a5162a', fg: '#ffffff' },
   nescafe: { text: 'NESCAFÉ', bg: '#b3261e', fg: '#ffffff' },
@@ -324,7 +331,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
 
   /* ------------------------------------------------ Cafe Coffee Day, before the tunnel: glass cafe, terrace with umbrellas, students studying */
   {
-    const f = cafeF, W2 = 9, brown = k.paint(0x4a2c20, 0.85), wood = k.paint(0x9a6a42, 0.9), ccd = k.paint(0xa5162a, 0.7), glow = k.paint(0xffe0ae, 0.8, 0, 0.95), pane = k.paint(0x27343a, 0.25, 0.2), chair = k.paint(0x7a1522, 0.85), cream = k.paint(0xf3e9d8, 0.9);
+    const f = cafeF, W2 = 9, brown = k.paint(0x4a2c20, 0.85), wood = k.paint(0x9a6a42, 0.9), ccd = k.paint(new THREE.Color(LOGOS.ccd.bg).getHex(), 0.7), glow = k.paint(0xffe0ae, 0.8, 0, 0.95), pane = k.paint(0x27343a, 0.25, 0.2), chair = k.paint(0x7a1522, 0.85), cream = k.paint(0xf3e9d8, 0.9);
     // Back and side walls lit warm inside, a counter with the menu, a slim-framed glass front left mostly open, the red roof band.
     k.put(brown, box(W2 * 2, 0.15, 8), f, 0, 0.08, -4, 0, false); k.put(cream, box(W2 * 2, 4.2, 0.3), f, 0, 2.1, -8); k.put(glow, box(W2 * 2 - 0.6, 3.4, 0.1), f, 0, 2.2, -7.8, 0, false);
     for (const e of [-1, 1]) k.put(pane, box(0.2, 4.2, 8), f, e * W2, 2.1, -4);
@@ -333,7 +340,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
     k.put(ccd, box(W2 * 2 + 1.4, 1.9, 9.4), f, 0, 5.1, -3.9); k.put(brown, box(W2 * 2 + 2, 0.25, 10.4), f, 0, 6.15, -3.8);
     const [lm, lg] = logo(k, 'ccd', 11, 1.7); k.put(lm, lg, f, 1.6, 5.1, 0.84, 0, false); k.put(lm, lg.clone().scale(0.6, 0.8, 1).rotateY(-Math.PI / 2), f, -W2 - 0.74, 5.1, -3.9, 0, false); k.put(lm, lg.clone().scale(0.6, 0.8, 1).rotateY(Math.PI / 2), f, W2 + 0.74, 5.1, -3.9, 0, false);
     // The white speech-mark badge beside the name.
-    k.put(white, box(1.5, 1.2, 0.1), f, -5.4, 5.2, 0.86, 0, false); k.put(white, new THREE.ConeGeometry(0.3, 0.6, 3).rotateZ(Math.PI), f, -5.7, 4.4, 0.86, 0, false); { const [qm, qg] = board(k, ['CCD'], '#ffffff', '#a5162a', 'bold {px} "Segoe UI", sans-serif', 1.3, 0.8); k.put(qm, qg, f, -5.4, 5.2, 0.93, 0, false); }
+    k.put(white, box(1.5, 1.2, 0.1), f, -5.4, 5.2, 0.86, 0, false); k.put(white, new THREE.ConeGeometry(0.3, 0.6, 3).rotateZ(Math.PI), f, -5.7, 4.4, 0.86, 0, false); { const [qm, qg] = board(k, [PORTAL ? 'CB' : 'CCD'], '#ffffff', LOGOS.ccd.bg, 'bold {px} "Segoe UI", sans-serif', 1.3, 0.8); k.put(qm, qg, f, -5.4, 5.2, 0.93, 0, false); }
     // Terrace: decking, tables with books and laptops, red umbrellas over every second one.
     k.put(wood, box(W2 * 2 + 5, 0.1, 5.8), f, 0, 0.05, 3.1, 0, false);
     const tableAt = (x: number, z: number, shade: boolean, i: number) => {
@@ -536,7 +543,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
       k.put(glowIn, box(6.8, 4.6, 0.2), f, X - 3.2, 3.2, 0.7, 0, false); for (let x = 0; x <= 4; x++) k.put(dark, box(0.14, 4.6, 0.2), f, X - 6.6 + x * 1.7, 3.2, 0.9, 0, false); k.put(dark, box(6.8, 0.16, 0.2), f, X - 3.2, 3.6, 0.9, 0, false);
       for (let i = 0; i < 4; i++) k.put(pave, box(17, 0.22, 1.2), f, X, 0.11 + i * 0.22, 9.6 - i * 0.8, 0, false);
       k.put(bs, box(13, 1.7, 0.6), f, X - 16, 0.85, 10.5); k.put(bs, box(13, 1.7, 0.6), f, X + 16, 0.85, 10.5);
-      const [em, eg] = letters(k, ['BHARTI SCHOOL'], '#3a2f2a', 13, 1.5); k.put(em, eg, f, X + 0.8, 10.4, 7.45, 0, false);
+      const [em, eg] = letters(k, [PORTAL ? 'TELECOM SCHOOL' : 'BHARTI SCHOOL'], '#3a2f2a', 13, 1.5); k.put(em, eg, f, X + 0.8, 10.4, 7.45, 0, false);
       // Forecourt: a paved way from the road to the doors, clipped hedges along it, globe lamps, people.
       const spot = (x: number, z: number): Pt => { const p = V(x, 0, z).applyMatrix4(f); return [p.x, -p.z]; };
       for (let z = 11; z < 70; z += 2) for (let x = -7; x < 8; x += 2) if (Math.abs(lat(spot(X + x, z))) > B + 1.6) k.put(pave, box(2, 0.06, 2), f, X + x, 0.05, z, 0, false);
@@ -547,7 +554,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
       const bf = k.frame(716, -1, B + 9.5).multiply(new THREE.Matrix4().makeRotationY(0.95)), grey = k.paint(0xc3c4c2, 0.8);
       k.put(lawnG, box(19, 0.08, 9), bf, 0, 0.05, 0, 0, false); k.put(grey, box(14, 5, 0.9), bf, 0, 2.7, 0); k.put(bs, box(14.6, 0.4, 1.8), bf, 0, 0.2, 0);
       const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 730; const c2 = cv.getContext('2d', { willReadFrequently: true });
-      if (c2) { c2.fillStyle = '#c9cac8'; c2.fillRect(0, 0, 2048, 730); c2.fillStyle = '#23262b'; c2.textBaseline = 'middle'; c2.font = '92px "Segoe UI", sans-serif'; c2.fillText('bharti', 70, 100); c2.font = 'bold 252px Arial, sans-serif'; c2.fillText('Bharti School', 200, 350, 1780); c2.font = 'bold 74px Arial, sans-serif'; c2.fillText('of Telecommunication Technology and Management', 200, 570, 1780); c2.strokeStyle = '#d23a4a'; c2.lineWidth = 9; c2.beginPath(); c2.arc(1990, 110, 70, 1.5, 4.8); c2.stroke(); }
+      if (c2) { c2.fillStyle = '#c9cac8'; c2.fillRect(0, 0, 2048, 730); c2.fillStyle = '#23262b'; c2.textBaseline = 'middle'; c2.font = '92px "Segoe UI", sans-serif'; if (!PORTAL) c2.fillText('bharti', 70, 100); c2.font = 'bold 252px Arial, sans-serif'; c2.fillText(PORTAL ? 'Telecom School' : 'Bharti School', 200, 350, 1780); c2.font = 'bold 74px Arial, sans-serif'; c2.fillText('of Telecommunication Technology and Management', 200, 570, 1780); c2.strokeStyle = '#d23a4a'; c2.lineWidth = 9; if (!PORTAL) { c2.beginPath(); c2.arc(1990, 110, 70, 1.5, 4.8); c2.stroke(); } }
       const bt = new THREE.CanvasTexture(cv); bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = aniso; k.put(new THREE.MeshStandardMaterial({ map: bt, roughness: 0.6 }), new THREE.PlaneGeometry(13.7, 4.85), bf, 0, 2.72, 0.47, 0, false);
       for (let i = 0; i < 24; i++) k.put(i % 2 ? white : dark, box(1, 0.3, 0.3), k.frame(704 + i, -1, B + 2.3), 0, 0.15, 0, 0, false);
       for (const s of [640, 660, 680, 700]) { const e = track.poseAt(s, 0); for (const q of [spot(X, 6), spot(10, 2), spot(L - 4, 2)]) views.push([[e.x, e.y], q, 7]); }
@@ -686,7 +693,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
     k.put(conc, box(x1 - x0, 1.4, 9), f, (x0 + x1) / 2, Y, 0);
     for (const z of [-4.5, 4.5]) { k.put(edge, box(x1 - x0, 1.4, 0.35), f, (x0 + x1) / 2, Y + 1.1, z); k.put(magenta, box(x1 - x0, 0.55, 0.42), f, (x0 + x1) / 2, Y + 0.95, z, 0, false); }
     for (let x = x0; x < 72; x += 25) { k.put(steel, box(0.2, 6, 0.2), f, x, Y + 3.6, -4.2, 0, false); k.put(steel, box(0.12, 0.12, 4.4), f, x, Y + 6.3, -2.1, 0, false); }
-    const [bm, bg] = board(k, ['दिल्ली मेट्रो  DELHI METRO', 'MAGENTA LINE'], '#b0146c', '#ffffff', 'bold {px} "Nirmala UI", "Segoe UI", sans-serif', 17, 2.5); k.put(magenta, box(17.6, 3, 0.3), f, 2, Y + 0.1, 4.75); k.put(bm, bg, f, 2, Y + 0.1, 4.95, 0, false);
+    const [bm, bg] = board(k, PORTAL ? ['शहर मेट्रो  CITY METRO', 'CAMPUS LINE'] : ['दिल्ली मेट्रो  DELHI METRO', 'MAGENTA LINE'], '#b0146c', '#ffffff', 'bold {px} "Nirmala UI", "Segoe UI", sans-serif', 17, 2.5); k.put(magenta, box(17.6, 3, 0.3), f, 2, Y + 0.1, 4.75); k.put(bm, bg, f, 2, Y + 0.1, 4.95, 0, false);
     // The station: a long shed on the viaduct, open at the end the trains enter.
     for (const z of [-7, 7]) { k.put(conc, box(64, 1.4, 5.4), f, 104, Y + 0.6, z); k.put(steelW, box(64, 6.6, 0.4), f, 104, Y + 4.2, z * 1.38); k.put(magenta, box(64.2, 1.1, 0.46), f, 104, Y + 6.4, z * 1.38, 0, false); }
     for (const x of [80, 104, 128]) for (const z of [-8, 8]) k.put(conc, box(1.6, Y, 1.6), f, x, Y / 2, z);
@@ -775,7 +782,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
     const f = k.frame(from(1858), 1, B + 5.5), black = k.paint(0x17181b, 0.7, 0.3), brickW = k.paint(0x7a4335, 0.95), low = k.paint(0xe6e2da, 0.95), bulb = k.paint(0xfff0cf, 0.5, 0, 2.2), wood = k.paint(0x3a2a22, 0.9), floor = k.paint(0x8c7f72, 0.95), HW = 14, DP = 13;
     const sign = (w: number, h: number): [THREE.Material, THREE.BufferGeometry] => {
       const cv = document.createElement('canvas'); cv.width = 2048; cv.height = Math.round(2048 * h / w); const c = cv.getContext('2d', { willReadFrequently: true }), q = cv.height;
-      if (c) { c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, 2048, q); c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#ffffff'; c.font = `bold ${Math.round(q * 0.6)}px Georgia, "Times New Roman", serif`; c.fillText('RAJDHANI', 1024, q * 0.34, 1980); c.font = `bold ${Math.round(q * 0.15)}px "Segoe UI", sans-serif`; c.fillText('CHATKARE FOOD', 1000, q * 0.71, 760); c.fillStyle = '#ff2b2b'; c.textAlign = 'left'; c.fillText('MULTI CUISINE', 40, q * 0.88, 800); c.textAlign = 'right'; c.fillText('IIT DELHI', 2010, q * 0.71, 520); c.fillText('CATERING', 2010, q * 0.88, 560); }
+      if (c) { c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, 2048, q); c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#ffffff'; c.font = `bold ${Math.round(q * 0.6)}px Georgia, "Times New Roman", serif`; c.fillText(PORTAL ? 'NIGHT MESS' : 'RAJDHANI', 1024, q * 0.34, 1980); c.font = `bold ${Math.round(q * 0.15)}px "Segoe UI", sans-serif`; c.fillText(PORTAL ? 'OPEN TILL LATE' : 'CHATKARE FOOD', 1000, q * 0.71, 760); c.fillStyle = '#ff2b2b'; c.textAlign = 'left'; c.fillText('MULTI CUISINE', 40, q * 0.88, 800); c.textAlign = 'right'; c.fillText('IIT DELHI', 2010, q * 0.71, 520); c.fillText('CATERING', 2010, q * 0.88, 560); }
       const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
       return [new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.1, roughness: 0.6 }), new THREE.PlaneGeometry(w, h)];
     };
@@ -799,7 +806,7 @@ export function buildDelhi(track: TrackModel, footprints: Footprint[], aniso: nu
     const [sm, sgm] = sign(19, 5); k.put(black, box(19.5, 5.4, 0.4), f, -3.5, 7, 1.1); k.put(sm, sgm, f, -3.5, 7, 1.34, 0, false);
     const [em2, eg2] = sign(12.4, 4); k.put(black, box(0.4, 4.4, 12.9), f, -HW - 1.2, 6.9, -DP / 2 + 0.4); k.put(em2, eg2.rotateY(-Math.PI / 2), f, -HW - 1.44, 6.9, -DP / 2 + 0.4, 0, false);
     // The pink banner on the railing, brass pots, plants, the blue no-parking sign.
-    const [pm, pg] = board(k, ['Rajdhani', 'Chatkare Food · IIT DELHI'], '#c23a6a', '#fff2f6', 'bold {px} "Segoe UI", sans-serif', 4.6, 1.3); k.put(pm, pg, f, 5, 1.35, 0.95, 0, false);
+    const [pm, pg] = board(k, PORTAL ? ['Night Mess', 'Open till late'] : ['Rajdhani', 'Chatkare Food · IIT DELHI'], '#c23a6a', '#fff2f6', 'bold {px} "Segoe UI", sans-serif', 4.6, 1.3); k.put(pm, pg, f, 5, 1.35, 0.95, 0, false);
     for (const x of [-5.4, -4.3]) k.put(k.paint(0xc9983a, 0.35, 0.7), new THREE.SphereGeometry(0.45, 12, 8), f, x, 1.2, 0.1, 0, false); for (let i = 0; i < 7; i++) k.put(hedge, new THREE.IcosahedronGeometry(0.42, 1), f, -12.5 + i * 2.5, 0.95, 0.35, 0, false);
     { const [nm, ng] = board(k, ['P', 'NO PARKING'], '#1f5fc0', '#ffffff', 'bold {px} "Segoe UI", sans-serif', 1.3, 1.5); k.put(steel, cyl(0.05, 0.05, 2.6, 6), f, 9.5, 1.3, 2.6, 0, false); k.put(nm, ng, f, 9.5, 2.5, 2.66, 0, false); k.put(k.paint(0xd8262a, 0.7), new THREE.TorusGeometry(0.36, 0.06, 6, 20), f, 9.5, 2.85, 2.7, 0, false); }
     const spot = (x: number, z: number): Pt => { const p = V(x, 0, z).applyMatrix4(f); return [p.x, -p.z]; };

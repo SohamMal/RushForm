@@ -151,6 +151,8 @@ export class AudioEngine {
     if (p === this.paused) return;
     this.paused = p;
     this.applyMaster();
+    // A phone stops the sound while another app is in front; the tap on Resume brings it back.
+    if (!p && this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
   }
 
   /** Per-frame update. `gear` and `wallHits` drive the one-shot sounds. */

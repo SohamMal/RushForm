@@ -4,13 +4,13 @@
  * Docs: https://docs.crazygames.com/sdk/intro/
  */
 import { useCloudProgress } from './progress';
+import { sdkReady } from './sdkReady';
 import type { KeyValueStorage } from '../sim/career/store';
 
 export const CRAZYGAMES = import.meta.env.MODE === 'crazygames';
 
 interface Settings { muteAudio?: boolean }
 interface Sdk {
-  init(): Promise<void>;
   /** Saves that follow a signed-in player. Needs "Progress Save: Data Module" ticked when uploading. */
   data?: KeyValueStorage;
   game: {
@@ -36,8 +36,8 @@ function call(fn: (s: Sdk) => void): void {
 export async function initPlatform(onMute: (muted: boolean) => void, progressKeys: readonly (readonly string[])[] = []): Promise<void> {
   if (!CRAZYGAMES) return;
   const found = (window as unknown as { CrazyGames?: { SDK?: Sdk } }).CrazyGames?.SDK;
-  if (!found) return; // script blocked or offline
-  const ready = found.init().then(() => {
+  if (!found || !sdkReady) return; // script blocked or offline
+  const ready = sdkReady.then(() => {
     sdk = found;
     call((s) => {
       s.game.loadingStart();

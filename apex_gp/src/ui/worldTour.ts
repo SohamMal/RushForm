@@ -39,7 +39,7 @@ export const TOUR: Record<TourCity, City> = {
     name: 'IIT Delhi', mood: 'Winter fog on campus', top: 10.5, width: 72, ink: '#b5492f', nav: '#232b26', shade: ['#11130feb', '#11130f99'],
     views: [
       { file: 'delhi', place: 'Dogra Hall' }, { file: 'delhi-avenue', place: 'The flower avenue', nav: '#fff4e2' },
-      { file: 'delhi-circle', place: 'Himadri Circle' }, { file: 'delhi-square', place: 'Red Square' }, { file: 'delhi-food', place: 'Rajdhani, Hostel Road' },
+      { file: 'delhi-circle', place: 'Himadri Circle' }, { file: 'delhi-square', place: 'Red Square' }, { file: 'delhi-food', place: import.meta.env.MODE === 'crazygames' ? 'Night mess, Hostel Road' : 'Rajdhani, Hostel Road' },
     ],
   },
   sahyadri: {

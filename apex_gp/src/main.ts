@@ -269,6 +269,7 @@ async function boot(): Promise<void> {
   };
   window.addEventListener('keydown', startAudio);
   window.addEventListener('pointerdown', startAudio);
+  window.addEventListener('touchend', startAudio); // an iPhone counts a finished tap only, also after a call or another app
   // Menu sound. Buttons are caught on the way down, before a click redraws the screen.
   const uiSound = new UiSound(audio);
   onEnter(() => uiSound.cue('whoosh'));
