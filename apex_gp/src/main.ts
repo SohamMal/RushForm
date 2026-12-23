@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import './ui/hud.css';
 import './ui/normal.css';
 import './ui/menus.css';
+import './ui/worldTour.css';
 import { UiSound } from './audio/uiSound';
 import { Flyover } from './ui/flyover';
 import { onEnter } from './ui/enter';
@@ -42,9 +43,10 @@ import { driverEye, exhaustOutlet } from './render/car/agp26Model';
 import { SceneRig, specOverrides, type QualityPreset } from './render/scene';
 import { DynamicResolution } from './render/dynamicResolution';
 import { TrackView } from './render/trackView';
+import { createProjection } from './sim/track/trackModel';
 import { LobbyView } from './render/lobbyView';
 import { createCommand, matchPreset } from './sim/commands';
-import { RACE_TRACKS, createDefaultSimulation, trackName } from './sim/factory';
+import { SELECTABLE_TRACKS, createDefaultSimulation, trackName } from './sim/factory';
 import { currentTrack, isComplete, newChampionship, recordRound, type Championship } from './sim/race/championship';
 import { progress } from './platform/progress';
 import { SLOT_KEYS } from './sim/career/store';
@@ -112,12 +114,13 @@ function readQuality(): QualityPreset {
 }
 
 /** The graphics chip the browser renders with; empty when it does not say. */
+/** The context made to check for WebGL 2; gpuName() reads the graphics card from it and lets it go. */
+let probe: WebGL2RenderingContext | null = null;
 function gpuName(): string {
-  const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
+  const gl = probe;
   if (!gl) return '';
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  gl.getExtension('WEBGL_lose_context')?.loseContext();
   return name;
 }
 
@@ -147,6 +150,7 @@ async function boot(): Promise<void> {
   window.addEventListener('blur', () => { rearPointer = null; });
   const params = sim.vehicle.p;
   const quality = readQuality();
+  probe?.getExtension('WEBGL_lose_context')?.loseContext(); probe = null; // the game makes its own
 
   const rig = new SceneRig(document.getElementById('game') as HTMLElement, quality, { ...(TOUCH && quality === 'low' ? { ...PHONE_PIXELS, ...(phoneShadows() ? PHONE_SHADOWS : {}) } : {}), ...specOverrides(location.search) }, sim.track.def.id);
   // Dynamic resolution (all presets): trims the render resolution while below ~57 FPS. ?dynres=0 turns it off.
@@ -155,6 +159,7 @@ async function boot(): Promise<void> {
   const aniso = Math.min(8, rig.maxAnisotropy);
   const trackView = new TrackView(sim.track, aniso);
   if (TOUCH) lightenScenery(trackView.group);
+  const cameraAt = createProjection();
   rig.scene.add(trackView.group);
   // Mumbai: the evening sky and the city's long shadows are drawn once, before the first frame (and again if the graphics card resets).
   const bakeEvening = sim.track.def.id === 'mumbai' && !MUMBAI_NIGHT ? () => {
@@ -269,7 +274,7 @@ async function boot(): Promise<void> {
     if (!b?.closest('.overlay, .grid-show, .finish-show')) return;
     uiSound.cue(b.matches('[data-tyre]') ? 'gun' : b.matches('.sm-go[data-act="start"], [data-act="hero"]') ? 'rev' : 'click');
   }, true);
-  await initPlatform((muted) => audio.setPlatformMuted(muted), [SLOT_KEYS, [CHAMP_KEY], ...RACE_TRACKS.map((id) => [practiceBestKey(id)])]);
+  await initPlatform((muted) => audio.setPlatformMuted(muted), [SLOT_KEYS, [CHAMP_KEY], ...SELECTABLE_TRACKS.map((id) => [practiceBestKey(id)])]);
   const carPos = new THREE.Vector3(), camLocal = new THREE.Vector3();
   let lastListenDist = -1, radialSpeed = 0; // -1: no previous frame (after a teleport or camera switch)
 
@@ -948,6 +953,11 @@ async function boot(): Promise<void> {
     startRace({ ...weekend }, gridOrder(weekend.grid, weekendDrivers(weekend.opponents), weekend.difficulty, seed));
   };
   mainMenu.onTrack = (id, then) => switchTrack(id, then);
+  mainMenu.onTourStart = (id, what) => {
+    if (id !== trackId) switchTrack(id, what);
+    else if (what === 'practice') startPractice();
+    else mainMenu.onQuickRace(mainMenu.settings);
+  };
   mainMenu.onNewChampionship = (w, calendar) => {
     championship = newChampionship(w, calendar);
     saveChampionship(championship);
@@ -1329,6 +1339,8 @@ async function boot(): Promise<void> {
       }
     }
     if (wet) { car.root.userData.reflect = true; wetCars.push({ x: view.x, y: view.y, yaw: view.yaw, speed: sim.vehicle.speed }); wet.spray.set(wetCars); }
+    // Light, weather and scenery follow the camera round the lap (circuits that cross several countries).
+    { const c = rig.camera.position; sim.track.project(c.x, -c.z, cameraAt); rig.setPlace(cameraAt.s, sim.track.length); trackView.setPlace(cameraAt.s, sim.track.length); rig.prepare(trackView.places); }
     rig.render(paused ? 0 : frameTime, car.root);
     const screen = rig.renderer.domElement;
     if (!TOUCH) nameTags.update(modal.visible || mainMenu.visible || mode !== 'race' ? null : race, rig.camera,
@@ -1385,6 +1397,7 @@ async function boot(): Promise<void> {
     // A portal visitor's first screen is the track: one click (the guide) from driving.
     || ((CRAZYGAMES || TOUCH) && firstVisit && !pendingStart)) startPractice();
   else if (pendingStart === 'grandprix') startWeekend(mainMenu.settings);
+  else if (pendingStart === 'quick') mainMenu.onQuickRace(mainMenu.settings);
   else if (pendingStart === 'career' && CAREER_OPEN && careerUi.nextTrack() === trackId) {
     showMenu();
     mainMenu.setVisible(false);
@@ -1393,6 +1406,8 @@ async function boot(): Promise<void> {
     showMenu();
     startWeekend(championship.settings, true);
   } else showMenu();
+  rig.setPlace(sim.track.project(sim.vehicle.x, sim.vehicle.y, cameraAt).s, sim.track.length); trackView.setPlace(cameraAt.s, sim.track.length);
+  await rig.compile();
   // Straight into a session the wipe runs while the first frames draw; to the menu it is waited for.
   if (direct) void finishLoader(true, pendingStart ? 2200 : 0); else await finishLoader(false, 2200);
   if (!seenGuide && !phone) { // a phone teaches while driving (mobile/mobileScreen.ts)
@@ -1424,7 +1439,7 @@ function showStartError(title: string, body: string, detail?: string): void {
 
 function hasWebGL2(): boolean {
   if (new URLSearchParams(location.search).get('simulate') === 'nowebgl') return false; // to test the message
-  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+  try { probe = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); return !!probe; } catch { return false; }
 }
 
 if (!hasWebGL2()) {

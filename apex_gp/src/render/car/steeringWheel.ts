@@ -42,7 +42,7 @@ function roundedRect(w: number, h: number, r: number): THREE.Shape {
 function faceTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 1024; canvas.height = Math.round(1024 * FACE_H / FACE_W);
-  const c = canvas.getContext('2d');
+  const c = canvas.getContext('2d', { willReadFrequently: true });
   if (!c) throw new Error('2D canvas unavailable');
   const k = canvas.width / FACE_W;
   const u = (z: number) => canvas.width / 2 + z * k, v = (y: number) => canvas.height / 2 - y * k;
@@ -149,7 +149,7 @@ export class SteeringWheel {
     // Dash display (canvas, redrawn only when what it shows changes).
     this.canvas = document.createElement('canvas');
     this.canvas.width = 256; this.canvas.height = 160;
-    const ctx = this.canvas.getContext('2d');
+    const ctx = this.canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('2D canvas unavailable');
     this.ctx = ctx;
     this.screen = new THREE.CanvasTexture(this.canvas);

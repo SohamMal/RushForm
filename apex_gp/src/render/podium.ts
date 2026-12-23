@@ -16,7 +16,7 @@ const CONFETTI = 260;
 function textPanel(text: string, sub: string, w: number, h: number, bg: string, fg: string): THREE.Mesh {
   const c = document.createElement('canvas');
   c.width = 1024; c.height = Math.round(1024 * h / w);
-  const g = c.getContext('2d')!;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
   g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `italic 900 ${Math.round(c.height * (sub ? 0.42 : 0.7))}px system-ui, sans-serif`;

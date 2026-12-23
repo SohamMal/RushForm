@@ -1,6 +1,7 @@
 import { buildEmbankments } from './track/embankment';
 import { buildVenue } from './track/venue';
 import { venueOf } from './track/themes';
+import { showPlaces } from './track/countries';
 import { groundTexture } from './track/ground';
 import { monsoonGround, reflect, wetRoad, WetWorld } from './track/wet';
 import * as THREE from 'three';
@@ -97,6 +98,10 @@ export class TrackView {
   readonly wet: WetWorld | null;
   /** Follow the camera with the terrain's LOD rings. */
   update(camX: number, camZ: number) { this.terrain.update(camX, camZ); }
+  /** Parts of the scenery drawn only from their own stretch of the lap (see countries.ts). */
+  readonly places: THREE.Object3D[] = [];
+  /** Show the scenery that belongs to track position `s`. */
+  setPlace(s: number, length: number) { if (this.places.length) showPlaces(this.places, s, length); }
 
   constructor(track: TrackModel, anisotropy: number) {
     const def = track.def, half = def.width / 2, B = def.barrierOffset, L = track.length;
@@ -258,7 +263,7 @@ export class TrackView {
     // Start/finish chequer and sector lines.
     const chequer = document.createElement('canvas');
     chequer.width = 256; chequer.height = 32;
-    const cx = chequer.getContext('2d');
+    const cx = chequer.getContext('2d', { willReadFrequently: true });
     if (cx) for (let i = 0; i < 32; i++) for (let k = 0; k < 4; k++) { cx.fillStyle = (i + k) % 2 ? '#111' : '#f4f4f4'; cx.fillRect(i * 8, k * 8, 8, 8); }
     const cTex = new THREE.CanvasTexture(chequer); cTex.colorSpace = THREE.SRGBColorSpace;
     const lineAt = (s: number, mat: THREE.Material, depth: number) => {
@@ -294,7 +299,7 @@ export class TrackView {
     }
     // Street circuits show the city instead: one short stand before the line.
     const stands: StandSpec[] = venue.ground === 'city' || venue.street ? [def.gridOffset > 100 ? { s0: -def.gridOffset - 40, s1: 30 - def.gridOffset, side: 1 as const, rows: 16, gap: 4, roof: true } : { s0: -190, s1: 20, side: 1 as const, rows: 16, gap: 4, roof: true }] : [
-      { s0: -260, s1: 260, side: 1 as const, rows: 22, gap: 5, roof: true },
+      { s0: venue.mainStand?.[0] ?? -260, s1: venue.mainStand?.[1] ?? 260, side: 1 as const, rows: 22, gap: 5, roof: true },
       { s0: 60, s1: 300, side: -1 as const, rows: 14, gap: 4, roof: true, seat: 1 },
     ];
     // A stand behind every gravel trap (outside of the braking zones and big corners).
@@ -310,10 +315,11 @@ export class TrackView {
       const a = rel(st.s0), b = a + (((st.s1 - st.s0) % L) + L) % L;
       return b < lane.entryS || a > lane.exitS;
     })());
+    const wild = venue.wild, kept = wild ? clear.filter((st) => st.s1 < wild[0] || st.s0 > wild[1]) : clear; // no stands in natural scenery
     // Sahyadri is wild country: only the road, no spectators, marshal posts, screens or bridges.
-    if (!venue.wet) g.add(buildGrandstands(track, clear, anisotropy, footprints, ao, venue.crowd));
+    if (!venue.wet) g.add(buildGrandstands(track, kept, anisotropy, footprints, ao, venue.crowd));
     const braking = this.brakingZones(track);
-    if (!venue.wet) g.add(buildTrackside(track, braking, footprints, ao, anisotropy, venue.noBarriers));
+    if (!venue.wet) g.add(buildTrackside(track, braking, footprints, ao, anisotropy, venue.noBarriers, venue.wild));
     const banks = def.id === 'monza' ? buildEmbankments(track, braking, footprints) : null;
     if (banks) g.add(banks.mesh);
     g.add(buildVenue(track, venue, footprints, anisotropy));
@@ -322,6 +328,7 @@ export class TrackView {
     if (venue.parkland) g.add(buildTrees(track, venue.parkland, footprints, anisotropy, banks?.groundHeight));
     // Distant woodland ring, 250 m beyond the farthest point of the circuit from its centre.
     if (venue.hillForest) g.add(buildHillForest(this.terrain, venue.hillForest, anisotropy));
+    g.traverse((o) => { if (o.userData.place) this.places.push(o); });
     if (venue.treeline) g.add(forestSkyline(c.x, c.z, reach + 250, anisotropy, (x, z) => this.terrain.heightAt(x, z)));
   }
 

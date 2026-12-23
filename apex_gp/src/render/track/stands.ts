@@ -66,7 +66,7 @@ function inAisle(s: number, side: 1 | -1): boolean {
 function seatTexture(aniso: number): THREE.CanvasTexture {
   const W = 2048, RH = 64, c = document.createElement('canvas');
   c.width = W; c.height = RH * 4;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const rng = new Rng(515);
   const pxm = W / BLOCK, aisle = AISLE * pxm;
@@ -149,7 +149,7 @@ function buildBackdrop(trees: { x: number; y: number; z: number; scale: number; 
 function lampTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 80;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   ctx.fillStyle = '#5b6168'; ctx.fillRect(0, 0, 128, 80);
   for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
@@ -175,7 +175,7 @@ function roofTextures(aniso: number): { underside: THREE.CanvasTexture; fascia: 
   const make = (w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) => {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('2D canvas unavailable');
     draw(ctx);
     const t = new THREE.CanvasTexture(c);
@@ -220,7 +220,7 @@ const BANNER = 12;
 function bannerTexture(aniso: number): THREE.CanvasTexture {
   const W = 2048, Hp = 512, c = document.createElement('canvas');
   c.width = W; c.height = Hp;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const font = 'Arial Black, Arial, sans-serif';
   const panel = (x0: number, w: number, bg: string, fg: string, text: string, size: number, italic = false) => {
@@ -377,7 +377,7 @@ export function buildGrandstands(track: TrackModel, specs: StandSpec[], aniso: n
     grp.add(beams);
   }
   grp.add(buildCrowd(crowd, aniso, 7, home));
-  grp.add(buildBackdrop(backTrees, topFlags, masts, aniso, rng));
+  grp.add(buildBackdrop(track.def.id === 'wonders' ? [] : backTrees, topFlags, masts, aniso, rng));
   grp.userData.spectators = crowd.length;
   return grp;
 }

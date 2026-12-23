@@ -14,7 +14,7 @@ const BANKING_S = 3480, PODIUM_S = 34, TOWER_S = 150;
 function concreteTexture(aniso: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const rng = new Rng(1955);
   ctx.fillStyle = '#a39b8d'; ctx.fillRect(0, 0, 512, 512);
@@ -113,7 +113,7 @@ function buildBanking(track: TrackModel, aniso: number, out: Footprint[]): THREE
 function nameBoard(text: string, w: number, h: number, bg: string, fg: string): THREE.Mesh {
   const c = document.createElement('canvas');
   c.width = 1024; c.height = Math.round(1024 * h / w);
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (ctx) {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
     ctx.fillStyle = fg; ctx.font = `italic 900 ${c.height * 0.6}px Arial Black, Arial, sans-serif`;

@@ -86,36 +86,147 @@ export function jharokha(k: CityKit, f: Frame, x: number, y: number, w: number, 
   if (domed) k.put(trim, new THREE.SphereGeometry(w * 0.42, 8, 4, 0, Math.PI, 0, Math.PI / 2).rotateY(-Math.PI / 2), f, x, y + h + 0.1, 0.02, 0, false);
 }
 
-/** Rugged hills (noisy half-ellipsoids) with rock, dust and scrub coloured in, and the ground height on them. */
+/* Deterministic value noise and ridged fractal noise for mountains. */
+function hash2(i: number, j: number): number {
+  let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x: number, z: number): number {
+  const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const a = hash2(i, j), b = hash2(i + 1, j), c = hash2(i, j + 1), d = hash2(i + 1, j + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+/** Ridged noise in 0..1: sharp crests and soft gullies, like eroded rock. */
+function ridged(x: number, z: number): number {
+  let s = 0, amp = 0.5, f = 1 / 170, w = 1;
+  for (let o = 0; o < 5; o++) {
+    let n = 1 - Math.abs(2 * vnoise(x * f + o * 17.3, z * f - o * 9.1) - 1);
+    n *= n * w; w = THREE.MathUtils.clamp(n * 1.8, 0, 1);
+    s += n * amp; amp *= 0.5; f *= 2.03;
+  }
+  return Math.min(1, s / 0.75);
+}
+
+type Peak = { x: number; z: number; r: number; h: number; rock: THREE.Color; scrub: THREE.Color; dust: THREE.Color };
+
+/** One heightfield for all the hills of a circuit: ridges and gullies, flattened near the road, coloured by slope. */
+class Terrain {
+  readonly peaks: Peak[] = [];
+  private bins?: Map<number, number[]>;
+  constructor(private readonly k: CityKit) { k.beforeFinish.push(() => this.build()); }
+  /** Fast distance from the road (points every 4 m, binned in 80 m cells); exact enough for blending slopes. */
+  private road(x: number, z: number): number {
+    if (!this.bins) {
+      this.bins = new Map();
+      for (let s = 0; s < this.k.track.length; s += 4) {
+        const p = this.k.track.poseAt(s, 0), key = Math.floor(p.x / 80) * 4096 + Math.floor(-p.y / 80);
+        (this.bins.get(key) ?? this.bins.set(key, []).get(key)!).push(p.x, -p.y);
+      }
+    }
+    const bx = Math.floor(x / 80), bz = Math.floor(z / 80);
+    let d = 1e9;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const l = this.bins.get((bx + i) * 4096 + bz + j);
+      if (l) for (let q = 0; q < l.length; q += 2) d = Math.min(d, (l[q] - x) ** 2 + (l[q + 1] - z) ** 2);
+    }
+    return Math.sqrt(d);
+  }
+  private part(p: Peak, x: number, z: number, R: number): number {
+    // Ragged outline (warped distance), spurs running down the slopes, crests along the ridges.
+    const warp = 1 + 0.55 * (vnoise(x / 140 + 3.1, z / 140 - 7.7) - 0.5) + 0.25 * (vnoise(x / 55, z / 55) - 0.5);
+    const t = Math.hypot(x - p.x, z - p.z) / (p.r * 1.45) * warp;
+    if (t >= 1) return 0;
+    const foot = 0.22 * (1 - t) ** 1.2, core = Math.max(0, 1 - t * 1.45), peak = 0.5 * core ** 1.4 + 0.3 * core * core;
+    return p.h * (foot * (0.7 + 0.6 * R) + peak * (0.35 + 0.95 * R ** 1.2)) * (1 + 0.4 * core * (vnoise(x / 260 - 11, z / 260 + 5) - 0.4));
+  }
+  private sum(x: number, z: number, R: number, parts?: number[]): number {
+    let s = 0;
+    for (let i = 0; i < this.peaks.length; i++) { const v = this.part(this.peaks[i], x, z, R); if (parts) parts[i] = v; s += v * v * v; }
+    return Math.cbrt(s);
+  }
+  /** Ground height at a world point (the road and its verges stay flat). */
+  height(x: number, z: number): number {
+    const R = ridged(x, z), H = this.sum(x, z, R);
+    if (H < 0.05) return 0;
+    return H * THREE.MathUtils.smoothstep(this.road(x, z), this.k.B + 10, this.k.B + 70);
+  }
+  private build(): void {
+    if (!this.peaks.length) return;
+    const cell = 10, t0 = performance.now();
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const p of this.peaks) { const r = p.r * 1.45 * 1.6; x0 = Math.min(x0, p.x - r); x1 = Math.max(x1, p.x + r); z0 = Math.min(z0, p.z - r); z1 = Math.max(z1, p.z + r); }
+    const nx = Math.ceil((x1 - x0) / cell) + 1, nz = Math.ceil((z1 - z0) / cell) + 1, H = new Float32Array(nx * nz), Rg = new Float32Array(nx * nz);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const x = x0 + i * cell, z = z0 + j * cell, R = ridged(x, z), h = this.sum(x, z, R);
+      Rg[j * nx + i] = R;
+      H[j * nx + i] = h < 0.05 ? 0 : h * THREE.MathUtils.smoothstep(this.road(x, z), this.k.B + 10, this.k.B + 70);
+    }
+    const id = new Int32Array(nx * nz).fill(-1), pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
+    const parts: number[] = [], c = new THREE.Color(), mixC = new THREE.Color(), rock = new THREE.Color(), scrub = new THREE.Color(), dust = new THREE.Color();
+    const vert = (i: number, j: number): number => {
+      const n = j * nx + i;
+      if (id[n] >= 0) return id[n];
+      const x = x0 + i * cell, z = z0 + j * cell, h = H[n];
+      // Slope from the neighbours, and the mix of palettes of the hills this point belongs to.
+      const hx = H[j * nx + Math.min(nx - 1, i + 1)] - H[j * nx + Math.max(0, i - 1)], hz = H[Math.min(nz - 1, j + 1) * nx + i] - H[Math.max(0, j - 1) * nx + i];
+      const slope = Math.hypot(hx, hz) / (2 * cell);
+      this.sum(x, z, Rg[n], parts);
+      let w = 0; rock.setRGB(0, 0, 0); scrub.setRGB(0, 0, 0); dust.setRGB(0, 0, 0);
+      parts.forEach((v, q) => { const a = v * v * v + 1e-6; w += a; const p = this.peaks[q]; rock.add(mixC.copy(p.rock).multiplyScalar(a)); scrub.add(mixC.copy(p.scrub).multiplyScalar(a)); dust.add(mixC.copy(p.dust).multiplyScalar(a)); });
+      rock.multiplyScalar(1 / w); scrub.multiplyScalar(1 / w); dust.multiplyScalar(1 / w);
+      const fine = vnoise(x / 23, z / 23), top = THREE.MathUtils.clamp(h / 220, 0, 1);
+      c.copy(scrub).lerp(dust, THREE.MathUtils.clamp(0.45 - h / 25, 0, 0.45));
+      c.lerp(rock, THREE.MathUtils.clamp(THREE.MathUtils.smoothstep(slope, 0.7, 1.25) + top * 0.3 + (fine - 0.5) * 0.35 - (1 - Rg[n]) * 0.25, 0, 1));
+      c.multiplyScalar((0.82 + 0.3 * Rg[n]) * (0.9 + 0.2 * fine));
+      id[n] = pos.length / 3;
+      pos.push(x, h - 1.2 * (1 - THREE.MathUtils.smoothstep(h, 0, 4)), z); col.push(c.r, c.g, c.b); uv.push(x / 21, z / 21);
+      return id[n];
+    };
+    for (let j = 0; j + 1 < nz; j++) for (let i = 0; i + 1 < nx; i++) {
+      const n = j * nx + i;
+      if (Math.max(H[n], H[n + 1], H[n + nx], H[n + nx + 1]) < 0.05) continue;
+      const a = vert(i, j), b = vert(i + 1, j), cc = vert(i, j + 1), d = vert(i + 1, j + 1);
+      idx.push(a, cc, b, b, cc, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, this.k.hillMaterial ?? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map: grain(this.k.aniso) }));
+    m.receiveShadow = true; m.name = 'terrain hills';
+    console.info(`terrain ${nx}x${nz} built in ${(performance.now() - t0).toFixed(0)} ms, ${idx.length / 3} tris`);
+    this.k.group.add(m);
+  }
+}
+
+/** A grey grain of rock and grass, tiled over the terrain so it is not smooth up close. */
+function grain(aniso: number): THREE.CanvasTexture {
+  const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  if (g) {
+    g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 2600; i++) { const v = 150 + Math.floor(hash2(i, 7) * 105), x = hash2(i, 1) * n, y = hash2(i, 2) * n, r = 1 + hash2(i, 3) * 3.5; g.fillStyle = `rgba(${v},${v},${v},0.55)`; g.beginPath(); g.ellipse(x, y, r, r * (0.5 + hash2(i, 4)), hash2(i, 5) * 3, 0, 7); g.fill(); }
+  }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+  return t;
+}
+
+const terrains = new WeakMap<CityKit, Terrain>();
+
+/** Hills and mountains of a circuit, with their own colours; all of a circuit's hills share one terrain. */
 export class Hills {
   readonly list: { x: number; z: number; r: number; h: number }[] = [];
-  private readonly mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: false });
-  constructor(private readonly k: CityKit, private readonly rock = new THREE.Color(0x8c6c4a), private readonly scrub = new THREE.Color(0x6f7a3e), private readonly dust = new THREE.Color(0xc9a878)) {}
-  private noise(a: number, b: number): number {
-    return Math.sin(a * 0.021 + b * 0.013) * Math.cos(a * 0.017 - b * 0.026) + 0.5 * Math.sin(a * 0.061 - b * 0.047) * Math.cos(b * 0.055 + a * 0.012) + 0.25 * Math.sin(a * 0.13 + b * 0.11);
+  private readonly terrain: Terrain;
+  constructor(private readonly k: CityKit, private readonly rock = new THREE.Color(0x8c6c4a), private readonly scrub = new THREE.Color(0x6f7a3e), private readonly dust = new THREE.Color(0xc9a878)) {
+    this.terrain = terrains.get(k) ?? new Terrain(k);
+    terrains.set(k, this.terrain);
   }
   add(x: number, z: number, r: number, h: number): void {
     this.list.push({ x, z, r, h });
-    const g = new THREE.SphereGeometry(r, 72, 22, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h / r, 1), p = g.getAttribute('position');
-    const col = new Float32Array(p.count * 3), c = new THREE.Color();
-    for (let i = 0; i < p.count; i++) {
-      const px = p.getX(i) + x, pz = p.getZ(i) + z, y = p.getY(i), nz = this.noise(px, pz);
-      if (y > 0.5) p.setY(i, y * (1 + 0.17 * nz));
-      const fine = this.noise(px * 3.1 + 17, pz * 2.7 - 9), t = y / h;
-      c.copy(this.rock).lerp(this.scrub, THREE.MathUtils.clamp(0.55 + fine * 0.6 - t * 0.5, 0, 1)).lerp(this.dust, THREE.MathUtils.clamp(0.3 - t + nz * 0.2, 0, 0.7));
-      c.multiplyScalar(0.85 + 0.3 * THREE.MathUtils.clamp(fine * 0.5 + 0.5, 0, 1));
-      c.toArray(col, i * 3);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, this.mat);
-    m.position.set(x, -0.5, z); m.receiveShadow = true;
-    this.k.group.add(m);
+    this.terrain.peaks.push({ x, z, r, h, rock: this.rock, scrub: this.scrub, dust: this.dust });
   }
   height(x: number, z: number): number {
-    let y = 0;
-    for (const h of this.list) { const d = Math.hypot(x - h.x, z - h.z); if (d < h.r) y = Math.max(y, h.h * Math.sqrt(1 - (d / h.r) ** 2) * (1 + 0.17 * this.noise(x, z)) - 0.5); }
-    return y;
+    return this.terrain.height(x, z);
   }
   /** Crenellated wall following points across the hills, `t` thick and `H` tall, with round bastions. */
   wall(points: [number, number][], m: THREE.Material, H = 7, t = 3, bastion = 120): void {

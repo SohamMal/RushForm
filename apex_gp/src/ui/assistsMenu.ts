@@ -133,7 +133,7 @@ export class AssistsMenu {
         <div class="seg">${btn('data-gearbox="auto"', 'Auto', a.autoShift)}${btn('data-gearbox="manual"', 'Manual', !a.autoShift)}</div></div>
       <div class="menu-row"><div class="menu-label">Auto rejoin<small>Puts your car back on the track after 5 seconds stopped off the road.</small></div>
         <div class="seg">${btn('data-rejoin="off"', 'Off', !this.autoRejoin)}${btn('data-rejoin="on"', 'On', this.autoRejoin)}</div></div>
-      <p>Assists change only your inputs and the engine/brake torque, never the car's physics. Settings are saved in this browser.
+      <p>Assists help with your inputs and the engine/brake torque. With traction control on High (as in Easy) the car also grips better on grass and gravel; on asphalt it is the same car at every setting. Settings are saved in this browser.
       Keys: 1 ABS · 2 TC · 3 gearbox · 4 steering · 5 braking assist · O this menu.</p>
       <div class="menu-foot"><button data-close>Close (O)</button></div>`;
   }

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Rng } from '../../sim/math/rng';
 import { createProjection, type TrackModel } from '../../sim/track/trackModel';
 import type { Footprint } from './scenery';
@@ -25,10 +24,15 @@ export class CityKit {
   readonly rng: Rng;
   readonly B: number;
   readonly keepouts: Keepout[] = [];
-  private readonly batches = new Map<string, { mat: THREE.Material; cast: boolean; geos: THREE.BufferGeometry[]; near: boolean }>();
+  /** Material for the shared hills terrain (world space, vertex colours); the plain grain when unset. */
+  hillMaterial?: THREE.Material;
+  private readonly batches = new Map<string, { mat: THREE.Material; cast: boolean; geos: Piece[]; near: boolean }>();
   private readonly base = new Map<string, THREE.Material>();
   /** While true, what is put down is small detail, drawn only near the camera. */
   detail = false;
+  /** Size of the squares pieces are merged in, and (if set) how far away the shadowless small parts of a square stop being drawn. */
+  tile = TILE;
+  fine = 0;
   /** Let haze swallow distant lamp halos (foggy venues). */
   hazyLights = false;
   /** Size (m) and strength of lamp halos. */
@@ -83,23 +87,27 @@ export class CityKit {
 
   /** Add a piece: geometry at (x, y, z) in the frame. */
   put(mat: THREE.Material, geo: THREE.BufferGeometry, f: Frame, x = 0, y = 0, z = 0, ry = 0, cast = true): void {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
-    if (ry) g.rotateY(ry);
-    g.translate(x, y, z).applyMatrix4(f);
-    g.computeBoundingBox();
-    const c = g.boundingBox!.getCenter(new THREE.Vector3());
-    const tint = mat.userData.tint as { mat: THREE.Material; color: THREE.Color } | undefined;
-    if (tint) {
-      const n = g.getAttribute('position').count, col = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) tint.color.toArray(col, i * 3);
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); mat = tint.mat;
+    // One pass straight into plain arrays: big circuits add tens of thousands of pieces.
+    const m4 = this.m4.makeRotationY(ry).setPosition(x, y, z).premultiply(f), e = m4.elements, n3 = this.n3.getNormalMatrix(m4).elements;
+    const P = geo.getAttribute('position'), N = geo.getAttribute('normal'), U = geo.getAttribute('uv'), n = P.count, pos = new Float32Array(n * 3), nor = new Int16Array(n * 4), uv = new Float32Array(n * 2);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const a = P.getX(i), b = P.getY(i), c = P.getZ(i), X = e[0] * a + e[4] * b + e[8] * c + e[12], Z = e[2] * a + e[6] * b + e[10] * c + e[14];
+      pos[i * 3] = X; pos[i * 3 + 1] = e[1] * a + e[5] * b + e[9] * c + e[13]; pos[i * 3 + 2] = Z;
+      if (X < x0) x0 = X; if (X > x1) x1 = X; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z;
+      if (N) {
+        const p = N.getX(i), q = N.getY(i), r = N.getZ(i), u = n3[0] * p + n3[3] * q + n3[6] * r, v = n3[1] * p + n3[4] * q + n3[7] * r, w = n3[2] * p + n3[5] * q + n3[8] * r, l = 32767 / (Math.sqrt(u * u + v * v + w * w) || 1);
+        nor[i * 4] = u * l; nor[i * 4 + 1] = v * l; nor[i * 4 + 2] = w * l;
+      }
+      if (U) { uv[i * 2] = U.getX(i); uv[i * 2 + 1] = U.getY(i); }
     }
+    const tint = mat.userData.tint as { mat: THREE.Material; color: THREE.Color } | undefined;
+    if (tint) mat = tint.mat;
     if (this.detail) cast = false;
-    const key = `${mat.uuid}|${cast}|${this.detail}|${Math.floor(c.x / TILE)}|${Math.floor(c.z / TILE)}`;
+    const small = this.detail || (this.fine > 0 && !cast), key = `${mat.uuid}|${cast}|${small}|${Math.floor((x0 + x1) / 2 / this.tile)}|${Math.floor((z0 + z1) / 2 / this.tile)}`;
     let b = this.batches.get(key);
-    if (!b) { b = { mat, cast, geos: [], near: this.detail }; this.batches.set(key, b); }
-    b.geos.push(g);
+    if (!b) { b = { mat, cast, geos: [], near: small }; this.batches.set(key, b); }
+    b.geos.push({ n, pos, nor, uv, idx: geo.index ? geo.index.array : null, tint: tint ? tint.color : null });
   }
 
   /** A straight bar between two points of the frame. */
@@ -116,8 +124,25 @@ export class CityKit {
     this.lights.push(p.x, p.y, p.z);
   }
 
+  /** Set for big scenery: distances come from points every 4 m along the road (a few centimetres off), many times quicker. */
+  fast = false;
+  private last = 0; private readonly m4 = new THREE.Matrix4(); private readonly n3 = new THREE.Matrix3();
+  private static roads = new WeakMap<TrackModel, Float32Array>();
+  /** Distance from (x, z) to the centreline and the arc length there, from points every 4 m. */
+  nearest(x: number, z: number): [number, number] {
+    let r = CityKit.roads.get(this.track);
+    if (!r) { const n = Math.ceil(this.track.length / 4); r = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const p = this.track.poseAt(i * 4, 0); r[i * 2] = p.x; r[i * 2 + 1] = -p.y; } CityKit.roads.set(this.track, r); }
+    let at = this.last < r.length ? this.last : 0, best = (r[at] - x) ** 2 + (r[at + 1] - z) ** 2; // start from the last answer: the next question is usually close by
+    for (let i = 0; i < r.length;) { const dx = r[i] - x, dz = r[i + 1] - z, d = dx * dx + dz * dz; if (d < best) { best = d; at = i; } i += 2 * Math.max(1, Math.floor((Math.sqrt(d) - Math.sqrt(best)) / 4)); } // the road cannot come closer sooner than that
+    this.last = at; return [Math.sqrt(best), at * 2];
+  }
+
+  /** Work to run first when `finish()` is called (e.g. building one terrain from everything added). */
+  readonly beforeFinish: (() => void)[] = [];
+
   /** Distance of a world point from the nearest part of the circuit's centreline. */
   distance(x: number, z: number): number {
+    if (this.fast) return this.nearest(x, z)[0];
     this.track.project(x, -z, this.pr);
     return Math.abs(this.pr.lateral);
   }
@@ -242,32 +267,32 @@ export class CityKit {
     for (let i = 0; i < L.length; i += 3) { const c = key(L[i], L[i + 2]); (cells.get(c) ?? cells.set(c, []).get(c)!).push(i); }
     let near: number[] = [], ncx = NaN, ncz = NaN; // the lamps round the cell of the last vertex
     for (const { geos } of this.batches.values()) for (const g of geos) {
-      const p = g.getAttribute('position'), n = g.getAttribute('normal'), c = g.getAttribute('color'); if (!c) continue;
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), y = p.getY(i), z = p.getZ(i), cx = Math.floor(x / R), cz = Math.floor(z / R); let e = 0;
+      if (!g.tint) continue; const { pos, nor } = g;
+      for (let i = 0; i < g.n; i++) {
+        const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], cx = Math.floor(x / R), cz = Math.floor(z / R); let e = 0;
         if (cx !== ncx || cz !== ncz) { ncx = cx; ncz = cz; near = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) near.push(...(cells.get(`${cx + a},${cz + b}`) ?? [])); }
         for (const l of near) {
           const dx = L[l] - x, dy = L[l + 1] - y, dz = L[l + 2] - z, d = Math.hypot(dx, dy, dz) + 0.01; if (d > R) continue;
-          e += (1 - d / R) ** 2 * Math.max(0.15, (dx * n.getX(i) + dy * n.getY(i) + dz * n.getZ(i)) / d) / (1 + d * d * 0.03);
+          e += (1 - d / R) ** 2 * Math.max(0.15, (dx * nor[i * 4] + dy * nor[i * 4 + 1] + dz * nor[i * 4 + 2]) / 32767 / d) / (1 + d * d * 0.03);
         }
-        if (e) { e = 7 * e / (1 + e * 0.8); c.setXYZ(i, c.getX(i) * (1 + e), c.getY(i) * (1 + e * 0.52), c.getZ(i) * (1 + e * 0.17)); }
+        if (e) { e = 7 * e / (1 + e * 0.8); const lit = g.lit ??= new Float32Array(g.n * 3).fill(1); lit[i * 3] = 1 + e; lit[i * 3 + 1] = 1 + e * 0.52; lit[i * 3 + 2] = 1 + e * 0.17; }
       }
     }
   }
 
   /** Merge everything collected so far into the group. */
   finish(): THREE.Group {
+    for (const f of this.beforeFinish.splice(0)) f();
     if (this.bakeReach) this.bake();
     for (const { mat, cast, geos, near } of this.batches.values()) {
-      const m = new THREE.Mesh(mergeGeometries(geos)!, mat);
+      const m = new THREE.Mesh(join(geos), mat);
       m.castShadow = cast; m.receiveShadow = true;
       if (near) {
         const at = m.geometry.boundingSphere ?? (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere!), lod = new THREE.LOD();
         lod.position.copy(at.center); m.position.copy(at.center).negate();
-        lod.addLevel(m, 0); lod.addLevel(new THREE.Object3D(), at.radius + 160);
-        this.group.add(lod);
-      } else this.group.add(m);
-      for (const g of geos) g.dispose();
+        lod.addLevel(m, 0); lod.addLevel(new THREE.Object3D(), at.radius + (this.fine || 160));
+        this.group.add(once(lod));
+      } else this.group.add(once(m));
     }
     this.batches.clear();
     if (this.lights.length) {
@@ -282,9 +307,28 @@ export class CityKit {
   }
 }
 
+/** Merged scenery never moves: place it once, not every frame. */
+function once<T extends THREE.Object3D>(o: T): T { const place = o.updateMatrixWorld.bind(o); let done = false; o.updateMatrixWorld = () => { if (!done) { done = true; place(true); } }; return o; }
+
+/** A piece of scenery, already in its place in the world. */
+interface Piece { n: number; pos: Float32Array; nor: Int16Array; uv: Float32Array; idx: ArrayLike<number> | null; tint: THREE.Color | null; /** Baked lamp light per vertex, multiplying the tint. */ lit?: Float32Array }
+function join(ps: Piece[]): THREE.BufferGeometry {
+  let n = 0, k = 0; for (const p of ps) { n += p.n; k += p.idx ? p.idx.length : p.n; }
+  const pos = new Float32Array(n * 3), nor = new Int16Array(n * 4), uv = new Float32Array(n * 2), col = ps[0].tint ? new Float32Array(n * 3) : null, idx = n > 65535 ? new Uint32Array(k) : new Uint16Array(k);
+  let v = 0, o = 0;
+  for (const p of ps) {
+    pos.set(p.pos, v * 3); nor.set(p.nor, v * 4); uv.set(p.uv, v * 2);
+    if (col) { const c = p.tint ?? new THREE.Color(1, 1, 1); for (let i = v * 3; i < (v + p.n) * 3; i += 3) { col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; } if (p.lit) for (let i = 0; i < p.n * 3; i++) col[v * 3 + i] *= p.lit[i]; }
+    const m = p.idx ? p.idx.length : p.n; for (let i = 0; i < m; i++) idx[o + i] = v + (p.idx ? p.idx[i] : i);
+    v += p.n; o += m;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
+}
+
 function haloTexture(tight = false): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = c.height = 64;
-  const x = c.getContext('2d');
+  const x = c.getContext('2d', { willReadFrequently: true });
   if (x) {
     const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(tight ? 0.12 : 0.2, 'rgba(255,255,255,0.5)'); if (tight) g.addColorStop(0.35, 'rgba(255,255,255,0.13)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -307,7 +351,7 @@ type Draw = (wall: CanvasRenderingContext2D, lit: CanvasRenderingContext2D, rng:
 export function facade(aniso: number, seed: number, w: number, h: number, tints: number[], glow: number, draw: Draw, px = 512, floors = 2): Facade {
   const a = document.createElement('canvas'), b = document.createElement('canvas');
   a.width = b.width = px; a.height = b.height = Math.max(64, Math.round(px * h / w / 64) * 64);
-  const ca = a.getContext('2d'), cb = b.getContext('2d');
+  const ca = a.getContext('2d', { willReadFrequently: true }), cb = b.getContext('2d', { willReadFrequently: true });
   let bump: THREE.DataTexture | null = null;
   if (ca && cb) {
     cb.fillStyle = '#000'; cb.fillRect(0, 0, b.width, b.height);
@@ -387,7 +431,7 @@ export function seaMaterial(color: number): THREE.MeshStandardMaterial {
   const t = new THREE.DataTexture(data, n, n);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true; t.needsUpdate = true;
-  return new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.3, normalMap: t, normalScale: new THREE.Vector2(0.55, 0.55), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide });
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.34, metalness: 0.12, emissive: 0x0d3a46, emissiveIntensity: 0.5, normalMap: t, normalScale: new THREE.Vector2(0.55, 0.55), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide });
 }
 
 /** Flat water over a polygon of [x, z] points, with optional holes (islands). */

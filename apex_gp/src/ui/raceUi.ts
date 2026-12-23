@@ -13,6 +13,7 @@ import { CLASSIC_TRACKS, RACE_TRACKS, SELECTABLE_TRACKS, trackName, type TrackId
 import { MAX_ROUNDS, MIN_ROUNDS, currentTrack, isComplete, standings, type Championship } from '../sim/race/championship';
 import type { PendingStart } from './trackChoice';
 import { TRACK_META, trackLengthKm, trackMapSvg } from './trackMeta';
+import { WorldTour, doorHtml, isTourCity, type TourCity } from './worldTour';
 
 /**
  * Race-weekend screens and HUD: main menu, qualifying panel and results, race tower, start lights,
@@ -53,7 +54,10 @@ const DIFF_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium',
 /** Track name without the generic suffix, for buttons ("Brianza Park", "Silver Airfield"). */
 export const shortTrackName = (id: TrackId): string => trackName(id).replace(/\s+(Grand Prix |International )?Circuit$/i, '');
 
-export type MenuScreen = 'mode' | 'track';
+/** 'mode' is the Formula home, 'tour' the World Tour home, 'track' the circuit and race settings screen. */
+export type MenuScreen = 'mode' | 'track' | 'tour';
+/** The home screen used last: the menu opens on it again after a race. */
+const WORLD_KEY = 'apexgp.world';
 
 /** Main menu: 3-step launch screen -> mode selection -> track & weekend setup. */
 /** Career ships in the next version: its card stays on the menu, marked and not clickable, until this is true. */
@@ -89,6 +93,11 @@ export class MainMenu {
   careerInfo: () => CareerInfo | null = () => null;
   soundOn: () => boolean = () => true;
   onSound: () => void = () => {};
+  /** World Tour asked for a race or a free drive in this city. */
+  onTourStart: (id: TrackId, what: 'quick' | 'practice') => void = () => {};
+  private readonly tour: WorldTour;
+  /** Where Back leads from the circuit screen. */
+  private home: 'mode' | 'tour' = 'mode';
   private settingsOpen = false;
   /** Set when phone pairing is available (hosted build): shows the Phone controller button. */
   onPhone: (() => void) | null = null;
@@ -96,6 +105,14 @@ export class MainMenu {
   constructor(readonly track: TrackId) {
     this.settings = loadWeekend();
     this.selectedTrack = track;
+    this.tour = new WorldTour(isTourCity(track) ? track : 'mumbai');
+    this.tour.soundOn = () => this.soundOn();
+    this.tour.onSound = () => this.onSound();
+    this.tour.onFormula = () => this.go('mode');
+    this.tour.onRace = (id) => this.startTour(id, 'quick');
+    this.tour.onDrive = (id) => this.startTour(id, 'practice');
+    this.tour.onSettings = (id) => { this.selectedTrack = id; this.pendingMode = 'grandprix'; this.go('track'); };
+    try { if (localStorage.getItem(WORLD_KEY) === 'tour') this.screen = this.home = 'tour'; } catch { /* storage unavailable */ }
     document.body.appendChild(this.el);
     this.render();
     window.addEventListener('keydown', (e) => {
@@ -107,17 +124,21 @@ export class MainMenu {
       if (e.code === 'Enter') {
         // A focused menu button presses itself; otherwise Enter presses the screen's main button.
         const onButton = e.target instanceof HTMLButtonElement && this.el.contains(e.target);
-        if (onButton && (this.screen === 'mode' || this.settingsOpen) && !e.repeat) return;
+        if (onButton && (this.screen !== 'track' || this.settingsOpen) && !e.repeat) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.repeat) return;
         if (this.settingsOpen) this.closeSettings();
         else if (this.screen === 'track') this.launchSelected();
+        else if (this.screen === 'tour') this.startTour(this.tour.city, 'quick');
         else this.runHero();
+      } else if (this.screen === 'tour' && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')) {
+        e.preventDefault();
+        this.tour.step(e.code === 'ArrowRight' ? 1 : -1);
       } else if (e.code === 'Escape' && this.screen !== 'mode') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (this.settingsOpen) this.closeSettings(); else this.go('mode');
+        if (this.settingsOpen) this.closeSettings(); else this.go(this.screen === 'tour' ? 'mode' : this.home);
       }
     }, true);
   }
@@ -128,11 +149,21 @@ export class MainMenu {
     this.go('track');
   }
 
-  private go(screen: MenuScreen): void {
+  private go(screen: MenuScreen, door: Element | null = null): void {
     this.screen = screen;
     this.settingsOpen = false;
-    this.render();
+    if (screen !== 'track') {
+      this.home = screen;
+      try { localStorage.setItem(WORLD_KEY, screen === 'tour' ? 'tour' : 'formula'); } catch { /* storage unavailable */ }
+    }
+    this.render(door);
     playEnter(this.el);
+  }
+
+  private startTour(id: TourCity, what: 'quick' | 'practice'): void {
+    saveWeekend(this.settings);
+    this.selectedTrack = id;
+    this.onTourStart(id, what);
   }
 
   private launchSelected(): void {
@@ -152,9 +183,20 @@ export class MainMenu {
     else this.onGrandPrix(this.settings);
   }
 
-  private render(): void {
+  private render(door: Element | null = null): void {
+    if (this.screen === 'tour') { this.renderTour(door); return; }
+    this.tour.stop();
     if (this.screen === 'mode') { this.renderMode(); return; }
     this.renderTrack();
+  }
+
+  /** World Tour keeps its own element between visits. Through a doorway, the Formula menu stays behind until it is open. */
+  private renderTour(door: Element | null): void {
+    this.tour.onPhone = this.onPhone;
+    if (this.tour.el.parentElement === this.el) { this.tour.drawNav(); if (this.visible) void this.tour.start(); return; }
+    if (!door) { this.el.replaceChildren(this.tour.el); if (this.visible) void this.tour.start(); return; }
+    this.el.append(this.tour.el);
+    void this.tour.start(door).then(() => { if (this.screen === 'tour') this.el.replaceChildren(this.tour.el); });
   }
 
   /** The big card: carry on with whatever is in progress (career or championship), else a quick race. */
@@ -215,11 +257,14 @@ export class MainMenu {
           </div>
         </div>
         <div class="mn-body">
-          <div class="sm-panel mn-hero">
-            <span class="sm-kicker">${hero.kicker}</span>
-            <h1>${esc(hero.title)}</h1>
-            <p>${hero.text}</p>
-            <button class="sm-go" data-act="hero">${hero.go}</button>
+          <div class="mn-row">
+            <div class="sm-panel mn-hero">
+              <span class="sm-kicker">${hero.kicker}</span>
+              <h1>${esc(hero.title)}</h1>
+              <p>${hero.text}</p>
+              <button class="sm-go" data-act="hero">${hero.go}</button>
+            </div>
+            <button class="mn-tour" data-act="tour">${doorHtml(this.tour.city)}World Tour</button>
           </div>
           <div class="mn-tiles">
             ${tile('data-mode="grandprix"', 'Grand Prix', 'Qualify, then race')}
@@ -241,6 +286,7 @@ export class MainMenu {
       b.addEventListener('focus', look);
     });
     this.on('hero', () => this.runHero());
+    this.on('tour', () => this.go('tour', this.el.querySelector('.mn-tour .wt-hole')));
     this.on('credits', () => this.onCredits());
     this.on('phone', () => this.onPhone?.());
     this.on('career', () => this.openCareer());
@@ -331,7 +377,7 @@ export class MainMenu {
       if (on) strip.scrollLeft = on.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - on.offsetWidth) / 2;
     }
 
-    this.on('back', () => this.go('mode'));
+    this.on('back', () => this.go(this.home));
     this.on('settings', () => { this.settingsOpen = true; this.render(); this.el.querySelector<HTMLButtonElement>('.ct-drawer .sm-go')?.focus({ preventScroll: true }); });
     this.el.querySelectorAll('[data-act="done"]').forEach((b) => b.addEventListener('click', () => this.closeSettings()));
     this.el.querySelectorAll<HTMLButtonElement>('[data-scroll]').forEach((b) => b.addEventListener('click', () => {
@@ -402,6 +448,7 @@ export class MainMenu {
       playEnter(this.el);
     }
     this.visible = v; this.el.classList.toggle('show', v);
+    if (this.screen === 'tour') { if (v) void this.tour.start(); else this.tour.stop(); }
   }
 }
 
@@ -617,6 +664,7 @@ export function creditsHtml(): string {
   const html = `<div class="credits">
     <p><b>Track layouts.</b> ${names} are based on the <a href="https://github.com/TUMFTM/racetrack-database" target="_blank" rel="noopener">TUMFTM racetrack-database</a>, Technical University of Munich, licensed under the GNU LGPL-3.0 (<a href="./LICENSE-LGPL-3.0.txt" target="_blank">licence text</a>). Modified: smoothed, resampled, re-originated, constant width, flat.</p>
     <p><b>Software.</b> <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, MIT licence (<a href="./LICENSE-three.txt" target="_blank">licence</a>).</p>
+    <p><b>World Tour lettering font.</b> Anek Latin by Ek Type, SIL Open Font License 1.1 (<a href="./LICENSE-anek.txt" target="_blank">licence</a>).</p>
     <p><b>Everything else</b> (car, liveries, textures, circuit dressing, sounds and code) is original work for this game. Sponsor names are invented.</p>
     <p>Team, driver and circuit names are altered versions of real motorsport names. This is an unofficial game, not affiliated with or endorsed by any racing series, team, driver or circuit.</p>
     <p><a href="./CREDITS.txt" target="_blank">Full credits</a></p></div>`;

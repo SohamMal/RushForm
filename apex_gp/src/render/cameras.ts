@@ -108,7 +108,8 @@ export class CameraRig {
       cam.lookAt(this.look);
     } else if (this.mode === 'tvpod') {
       // Rigid on the roll hoop above the driver's head, looking over the halo; rides the body.
-      cam.fov = 70;
+      // The view widens a little at speed (up to +6 degrees), so the edges stream past.
+      cam.fov = 70 + THREE.MathUtils.clamp((speed - 25) * 0.09, 0, 6);
       const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
       cam.position.set(s.x + c * TV_POD.x, TV_POD.y + s.heave, -(s.y + sn * TV_POD.x));
       cam.rotation.set(-s.pitch - 0.1 + A * 0.008 * n1, s.yaw - Math.PI / 2 + A * 0.003 * n2, -s.roll + A * 0.005 * n2, 'YXZ');

@@ -23,7 +23,7 @@ function gradientTexture(radial: boolean): THREE.CanvasTexture {
   const n = 64;
   const c = document.createElement('canvas');
   c.width = radial ? n : 4; c.height = n;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas unavailable');
   const img = ctx.createImageData(c.width, n);
   for (let y = 0; y < n; y++) for (let x = 0; x < c.width; x++) {

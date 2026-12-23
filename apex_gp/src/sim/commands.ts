@@ -25,8 +25,8 @@ export type AssistLevel = 'off' | 'low' | 'medium' | 'high';
 export const ASSIST_LEVELS: readonly AssistLevel[] = ['off', 'low', 'medium', 'high'];
 
 /**
- * Driver aids. They modulate driver inputs and engine/brake torque; they never alter tyre or
- * chassis physics. See docs/ASSISTS.md for what each level does.
+ * Driver aids. They modulate driver inputs and engine/brake torque; tyre and chassis
+ * physics stay the same, except that traction control High gives more grip on grass and gravel. See docs/ASSISTS.md for what each level does.
  */
 export interface Assists {
   autoShift: boolean;

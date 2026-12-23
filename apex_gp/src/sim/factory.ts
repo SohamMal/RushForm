@@ -20,6 +20,9 @@ import spielbergJson from '../content/tracks/spielberg.json';
 import spaJson from '../content/tracks/spa.json';
 import mumbaiJson from '../content/tracks/mumbai.json';
 import sahyadriJson from '../content/tracks/sahyadri.json';
+import jaipurJson from '../content/tracks/jaipur.json';
+import tajJson from '../content/tracks/taj.json';
+import wondersJson from '../content/tracks/wonders.json';
 import delhiJson from '../content/tracks/delhi.json';
 import { defaultAssists, type Assists } from './commands';
 import { TrackModel } from './track/trackModel';
@@ -57,6 +60,11 @@ const TRACKS = {
   mumbai: mumbaiJson,
   /** Western Ghats in the monsoon (tools/build-sahyadri.mjs). */
   sahyadri: sahyadriJson,
+  jaipur: jaipurJson,
+  /** 7 Wonders: the first one, and the link between the two universes (tools/build-taj.mjs). */
+  taj: tajJson,
+  /** All seven Wonders on one lap (tools/build-wonders.mjs). */
+  wonders: wondersJson,
   delhi: delhiJson,
   /** Original fictional test circuit. Automated tests are calibrated against it. */
   'kestrel-park': kestrelJson,
@@ -68,7 +76,8 @@ export const TEST_TRACK_ID: TrackId = 'kestrel-park';
 /** Circuits a player can race on, in calendar order (the test circuit is not one of them). */
 export const RACE_TRACKS: readonly TrackId[] = ['monza', 'mexico', 'silverstone', 'sakhir', 'melbourne', 'montreal', 'yasmarina', 'shanghai', 'sepang', 'hockenheim', 'sochi', 'budapest', 'catalunya', 'zandvoort', 'austin', 'saopaulo', 'spielberg', 'spa'];
 /** India universe city circuits. Kept apart from RACE_TRACKS so career calendars and saves do not change. */
-export const CITY_TRACKS: readonly TrackId[] = ['mumbai', 'delhi', 'sahyadri'];
+/** The Taj Riverside lap is left out: the Seven Wonders lap took its place. */
+export const CITY_TRACKS: readonly TrackId[] = ['mumbai', 'jaipur', 'delhi', 'sahyadri', 'wonders'];
 /** Everything offered on the circuit screen. */
 export const SELECTABLE_TRACKS: readonly TrackId[] = [...CITY_TRACKS, ...RACE_TRACKS];
 /** The original four-round world tour of the Championship mode (career mode uses the whole list). */

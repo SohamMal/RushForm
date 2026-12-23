@@ -146,12 +146,14 @@ describe('vehicle: lateral', () => {
   });
 
   it('off-track surfaces reduce stopping and cornering capability', () => {
-    const asphalt = brakingDistance(makeVehicle(), 30);
-    const grass = brakingDistance(makeVehicle(), 30, 1, flat(SurfaceId.Grass));
-    expect(grass).toBeGreaterThan(asphalt * 1.4);
-    const ayAsphalt = rampSteerMaxAy(makeVehicle(), 25).maxAy;
-    const ayGravel = rampSteerMaxAy(makeVehicle(), 25, flat(SurfaceId.Gravel)).maxAy;
-    expect(ayGravel).toBeLessThan(ayAsphalt * 0.6);
+    // The surface itself, without Easy's extra grip on loose ground (traction control High).
+    const plain = () => makeVehicle({ ...ASSISTS, tractionControl: 'medium' });
+    expect(brakingDistance(plain(), 30, 1, flat(SurfaceId.Grass))).toBeGreaterThan(brakingDistance(plain(), 30) * 1.4);
+    // Easy is forgiving there, but grass still costs stopping distance.
+    expect(brakingDistance(makeVehicle(), 30, 1, flat(SurfaceId.Grass))).toBeGreaterThan(brakingDistance(makeVehicle(), 30) * 1.2);
+    const gravel = (make: () => ReturnType<typeof makeVehicle>) => rampSteerMaxAy(make(), 25, flat(SurfaceId.Gravel)).maxAy / rampSteerMaxAy(make(), 25).maxAy;
+    expect(gravel(plain)).toBeLessThan(0.6);
+    expect(gravel(() => makeVehicle())).toBeLessThan(0.75);
   });
 
   it('combined-slip forces stay inside each tyre envelope in an aggressive manoeuvre', () => {

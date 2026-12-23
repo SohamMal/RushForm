@@ -1,5 +1,5 @@
 /**
- * Draws the Delhi Campus GP lap map (SVG, then PNG through Edge): campus buildings and lawns from
+ * Draws the IIT Delhi GP lap map (SVG, then PNG through Edge): campus buildings and lawns from
  * OpenStreetMap, the lap as built, corner numbers, landmarks and where each in-game picture is taken.
  * Run: node tools/delhi-map.mjs <outDir>
  */
@@ -93,7 +93,7 @@ if (!process.env.NOINSET)
 // Title, key and scale.
 const km = (L / 1000).toFixed(2);
 svg += `<rect x="0" y="0" width="${W}" height="78" fill="#15181c"/>
-<text x="26" y="44" font-size="30" font-weight="900" font-style="italic" fill="#fff">DELHI CAMPUS <tspan fill="#c6f24e">GP</tspan></text>
+<text x="26" y="44" font-size="30" font-weight="900" font-style="italic" fill="#fff">IIT DELHI <tspan fill="#c6f24e">GP</tspan></text>
 <text x="28" y="66" font-size="13" fill="#b9c0c8" letter-spacing="1">LAP ${km} KM · 14 CORNERS · CLOCKWISE · PROTOTYPE LAYOUT</text>
 <g transform="translate(${W - 520},26)" font-size="12" fill="#e8ecef">
 <rect width="20" height="8" y="2" fill="#2b2b2e" stroke="#c6f24e"/><text x="28" y="10">track</text>

@@ -3,7 +3,7 @@
 Open the menu with **O** (or from the pause screen). Settings are saved in the browser.
 Quick keys: **1** ABS, **2** TC, **3** gearbox, **4** steering assist, **5** braking assist (each cycles Off → Low → Medium → High).
 
-Assists only change the driver's inputs and the engine and brake torque. The tyres, chassis, aero and powertrain physics are identical at every setting. While an assist is intervening, its HUD tag turns amber.
+Assists only change the driver's inputs and the engine and brake torque. The tyres, chassis, aero and powertrain physics are identical at every setting, with one exception: traction control on High (the Easy preset) gives more grip on grass and gravel, and its usage and stability cuts keep working there above 8 m/s, so beginners spin less. Asphalt grip never changes. While an assist is intervening, its HUD tag turns amber.
 
 ## Presets
 | Preset | Braking assist | ABS | Traction control | Steering assist | Gearbox |

@@ -42,14 +42,24 @@ function hash(i: number, j: number): number { let h = (Math.imul(i, 374761393) +
 export function vn(x: number, z: number): number { const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b), p = hash(i, j), q = hash(i + 1, j), r = hash(i, j + 1), s = hash(i + 1, j + 1); return p + (q - p) * u + (r - p) * v + (p - q - r + s) * u * v; }
 export function fbm(x: number, z: number, o = 4): number { let s = 0, a = 0.5, t = 0; for (let i = 0; i < o; i++) { s += a * vn(x, z); t += a; const y = 0.8 * z * 2.03 - 0.6 * x * 2.03; x = 0.8 * x * 2.03 + 0.6 * z * 2.03 + 11.3; z = y; a *= 0.5; } return s / t; }
 function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, colour = true): THREE.CanvasTexture {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); if (c) draw(c);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d', { willReadFrequently: true }); if (c) draw(c);
   const t = new THREE.CanvasTexture(cv); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 /** Normal map from a grey height picture. */
 function bumps(src: THREE.CanvasTexture, k: number): THREE.CanvasTexture {
   const a = src.image as HTMLCanvasElement, w = a.width, h = a.height;
-  return paint(w, h, (c) => { const s = a.getContext('2d')?.getImageData(0, 0, w, h).data; if (!s) return; const o = c.createImageData(w, h), at = (x: number, y: number) => { const i = (((y + h) % h) * w + ((x + w) % w)) * 4; return (s[i] + s[i + 1] + s[i + 2]) / 765; };
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (at(x - 1, y) - at(x + 1, y)) * k, dy = (at(x, y + 1) - at(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4; o.data[i] = 127.5 + dx / l * 127.5; o.data[i + 1] = 127.5 + dy / l * 127.5; o.data[i + 2] = 127.5 + 127.5 / l; o.data[i + 3] = 255; } c.putImageData(o, 0, 0); }, false);
+  return paint(w, h, (c) => {
+    const s = a.getContext('2d', { willReadFrequently: true })?.getImageData(0, 0, w, h).data; if (!s) return;
+    const o = c.createImageData(w, h), d = o.data, g = new Float32Array(w * h); for (let i = 0; i < g.length; i++) g[i] = (s[i * 4] + s[i * 4 + 1] + s[i * 4 + 2]) / 765;
+    for (let y = 0; y < h; y++) {
+      const row = y * w, up = ((y + h - 1) % h) * w, down = ((y + 1) % h) * w;
+      for (let x = 0; x < w; x++) {
+        const dx = (g[row + (x ? x - 1 : w - 1)] - g[row + (x + 1 < w ? x + 1 : 0)]) * k, dy = (g[down + x] - g[up + x]) * k, l = 127.5 / Math.sqrt(dx * dx + dy * dy + 1), i = (row + x) * 4;
+        d[i] = 127.5 + dx * l; d[i + 1] = 127.5 + dy * l; d[i + 2] = 127.5 + l; d[i + 3] = 255;
+      }
+    }
+    c.putImageData(o, 0, 0);
+  }, false);
 }
 const bark = (r: Rng) => paint(256, 512, (c) => {
   c.fillStyle = '#4c443b'; c.fillRect(0, 0, 256, 512);
@@ -88,6 +98,14 @@ function tuft(r: Rng, n: number, size: number, flat: number): THREE.BufferGeomet
 function fern(r: Rng): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];
   for (let f = 0; f < 9; f++) { const a = f / 9 * 6.283 + r.next() * 0.5, L = 0.8 + r.next() * 0.4, lift = 0.75 + r.next() * 0.5, w = 0.17, dx = Math.cos(a), dz = Math.sin(a), b = pos.length / 3; for (let i = 0; i <= 5; i++) { const t = i / 5, d = L * t * (1 - 0.12 * t), y = lift * (t - 0.78 * t * t) * 1.5; for (const s of [-1, 1]) { pos.push(dx * d - dz * w * s, y - 0.03 * Math.abs(s), dz * d + dx * w * s); nor.push(-dx * 0.3 * t, 0.95, -dz * 0.3 * t); uv.push((s + 1) / 2, t); const l = 0.4 + 0.7 * t; col.push(l, l, l); } if (i < 5) { const k = b + i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
+}
+
+/** A coconut palm's head: long feathered leaves, the young ones upright, the old ones hanging, each folded along its spine. */
+function palmHead(r: Rng): THREE.BufferGeometry {
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [], N = 26, M = 7;
+  for (let f = 0; f < N; f++) { const old = f / (N - 1), a = f * 2.4 + r.next() * 0.4, L = 0.86 + r.next() * 0.28, up0 = 1.25 - old * 1.65 + (r.next() - 0.5) * 0.25, bend = 1.15 + r.next() * 0.5 + old * 0.35, w = 0.125 + r.next() * 0.03, dx = Math.cos(a), dz = Math.sin(a), b = pos.length / 3; let d = 0, y = 0;
+    for (let i = 0; i <= M; i++) { const t = i / M, e = up0 - bend * t * t; if (i) { d += Math.cos(e) * L / M; y += Math.sin(e) * L / M; } const W = w * Math.min(1, 0.35 + t * 3) * (1 - 0.35 * t), l = (0.34 + 0.62 * t) * (1 - 0.32 * old); for (const s of [-1, 0, 1]) { pos.push(dx * d - dz * W * s, y - Math.abs(s) * W * (0.55 + 0.5 * old), dz * d + dx * W * s); nor.push(-dz * s * 0.5 - dx * Math.sin(e) * 0.4, 0.85, dx * s * 0.5 - dz * Math.sin(e) * 0.4); uv.push((s + 1) / 2, t); col.push(l * (1 + 0.35 * old), l * (1 - 0.06 * old), l * 0.82); } if (i < M) for (const s of [0, 1]) { const k = b + i * 3 + s; idx.push(k, k + 1, k + 3, k + 1, k + 4, k + 3); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
 }
 
@@ -149,7 +167,7 @@ export function mist(at: number[][]): THREE.Mesh {
 /** Rock in weathered bands, grass and moss wherever it is flat enough to hold soil; all from slope and position, so no seams.
  *  With `vertex`, the mesh's own colours set the hue and only the detail is added. World-space geometry only. */
 /** A country's rock and turf: rock colour range, grass colour range (linear). */
-export interface RockLook { name: string; dark: number[]; light: number[]; low: number[]; high: number[] }
+export interface RockLook { name: string; dark: number[]; light: number[]; low: number[]; high: number[]; /** Coloured layers in the rock. */ strata?: number[][]; /** How strongly lanterns at the foot light it. */ glow?: number; /** Dressed smooth by hand: less cracked and streaked (0-1). */ smooth?: number }
 const gl3 = (v: number[]) => v.map((x) => x.toFixed(4)).join(', ');
 export function rockMaterial(vertex = false, green = 1, look?: RockLook): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: vertex });
@@ -168,6 +186,8 @@ export function rockMaterial(vertex = false, green = 1, look?: RockLook): THREE.
         ${vertex ? 'vec3 hue = vColor.rgb; float warm = 0.0;' : ''}
         vec3 rock = mix(vec3(0.075, 0.070, 0.066), vec3(0.34, 0.30, 0.25), clamp(a.r * 0.5 + (b.g - 0.5) * 0.9 + (c.r - 0.5) * 0.6 + 0.22, 0.0, 1.0));
         ${look ? `rock = mix(vec3(${gl3(look.dark)}), vec3(${gl3(look.light)}), clamp(a.r * 0.5 + (b.g - 0.5) * 0.9 + (c.r - 0.5) * 0.6 + 0.22, 0.0, 1.0));` : ''}
+        ${look?.strata ? `{ float ly = vWp.y * 0.34 + (a.g - 0.5) * 2.4 + (b.r - 0.5) * 0.7, s1 = 0.5 + 0.5 * sin(ly), s2 = 0.5 + 0.5 * sin(ly * 2.7 + a.b * 6.0), s3 = 0.5 + 0.5 * sin(ly * 7.3 + b.g * 3.0); vec3 st = mix(vec3(${gl3(look.strata[0])}), vec3(${gl3(look.strata[1])}), s1); st = mix(st, vec3(${gl3(look.strata[2])}), s2 * 0.6); rock = mix(rock, st * (0.62 + 1.0 * dot(rock, vec3(0.7))) * (0.86 + 0.2 * s3), 0.88); }` : ''}
+        ${look?.smooth ? `streak *= ${(1 - look.smooth).toFixed(2)}; crack *= ${(1 - look.smooth).toFixed(2)}; e.r = mix(e.r, 0.5, ${look.smooth.toFixed(2)}); gRock = 1.0;` : ''}
         ${vertex ? 'rock = mix(rock, hue * (0.55 + 1.1 * dot(rock, vec3(1.5))), 0.75);' : ''}
         rock *= (0.55 + 0.9 * e.r) * (1.0 - 0.55 * streak) * (1.0 - 0.55 * crack);
         vec3 grass = mix(vec3(0.030, 0.062, 0.014), vec3(0.150, 0.190, 0.042), clamp(a.g * 0.65 + (b.b - 0.5) * 0.7 + 0.12, 0.0, 1.0)) * (0.5 + 1.0 * e.b);
@@ -176,31 +196,32 @@ export function rockMaterial(vertex = false, green = 1, look?: RockLook): THREE.
         ${vertex ? 'grass = mix(grass, hue * (0.5 + 1.0 * e.b), smoothstep(0.0, 0.06, hue.r - hue.g));' : ''}
         diffuseColor.rgb = mix(rock * vec3(0.8, 1.0, 0.7), grass, ${green.toFixed(2)}); diffuseColor.rgb = mix(diffuseColor.rgb, rock, gRock);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(1.0, 0.86, gRock);')
+      .replace('#include <emissivemap_fragment>', look?.glow ? `#include <emissivemap_fragment>\n { float g1 = texture2D(uNoise, (vWp.xz + vWp.y * 0.3) / 23.0).r; totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.52, 0.20) * ${(look.glow * 1.6).toFixed(2)} * exp(-max(vWp.y, 0.0) / 13.0) * smoothstep(0.25, 0.75, g1 + 0.12); }` : '#include <emissivemap_fragment>')
       .replace('#include <normal_fragment_maps>', `
-        { float hgt = (c.r * 0.9 + b.g * 2.0 - crack * 0.5) * mix(0.5, 2.6, gRock) + e.r * 0.3; vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1), far = 1.0 / (1.0 + length(vViewPosition) * 0.007);
+        { float hgt = (c.r * 0.9 + b.g * 2.0 - crack * 0.5) * mix(0.5, ${look?.strata ? '1.2' : '2.6'}, gRock) + e.r * 0.3; vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1), far = 1.0 / (1.0 + length(vViewPosition) * 0.007);
           vec3 gr = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2) * far; normal = normalize(abs(det) * normal - gr); }`);
   });
   return m;
 }
 
 /** Old masonry: courses of worn blocks (8 m a tile), stained by rain, with lichen and moss that follow the building, not the tile. */
-export function masonry(seed: number, rgb: [number, number, number], rows: number, rubble = 0): THREE.MeshStandardMaterial {
+export function masonry(seed: number, rgb: [number, number, number], rows: number, rubble = 0, age = 1): THREE.MeshStandardMaterial {
   let q = seed; const r: Rng = { next: () => ((q = (q * 16807) % 2147483647) / 2147483647) }, N = 512;
   const draw = (c: CanvasRenderingContext2D, grey: boolean) => { q = seed;
     c.fillStyle = grey ? '#000' : `rgb(${rgb[0] * 0.28 | 0},${rgb[1] * 0.26 | 0},${rgb[2] * 0.24 | 0})`; c.fillRect(0, 0, N, N); const h = N / rows;
     for (let j = 0; j < rows; j++) { const cuts = [0]; while (cuts[cuts.length - 1] < N - h * 1.2) cuts.push(cuts[cuts.length - 1] + h * (0.9 + r.next() * 1.5)); cuts[cuts.length - 1] = N;
-      for (let i = 0; i + 1 < cuts.length; i++) { const x = cuts[i], w = cuts[i + 1] - x, v = 0.72 + r.next() * 0.42, t = r.next() * 0.1, y = j * h, g = 1 + rubble * r.next() * 3, k = 3 + rubble * h * 0.25;
+      for (let i = 0; i + 1 < cuts.length; i++) { const x = cuts[i], w = cuts[i + 1] - x, v = 0.72 + 0.21 * (1 - Math.min(1, age)) * 1.1 + r.next() * 0.42 * (0.3 + 0.7 * Math.min(1, age)), t = r.next() * 0.1, y = j * h, g = 1 + rubble * r.next() * 3, k = 3 + rubble * h * 0.25;
         c.fillStyle = grey ? `rgb(${150 + v * 60 | 0},0,0)` : `rgb(${rgb[0] * (v + t) | 0},${rgb[1] * v | 0},${rgb[2] * (v - t) | 0})`; c.beginPath(); c.roundRect(x + g, y + g, w - 2 * g, h - 2 * g, k); c.fill();
         for (let n = 0; n < 22; n++) { const px = x + 3 + r.next() * (w - 8), py = y + 3 + r.next() * (h - 8), s = 1 + r.next() * 5, d = r.next(); c.fillStyle = grey ? `rgba(${d < 0.6 ? 60 : 255},0,0,0.22)` : d < 0.6 ? 'rgba(40,30,20,0.20)' : 'rgba(255,240,215,0.14)'; c.beginPath(); c.ellipse(px, py, s, s * 0.6, d * 6, 0, 7); c.fill(); } } } };
   const map = paint(N, N, (c) => draw(c, false)), hgt = paint(N, N, (c) => draw(c, true), false); map.anisotropy = 8;
   const m = new THREE.MeshStandardMaterial({ map, normalMap: bumps(hgt, 2.4), normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.95 });
-  chainShaderPatch(m, 'old-masonry', (sh) => { sh.uniforms.uNoise = airU.uNoise;
+  chainShaderPatch(m, `old-masonry-${age}`, (sh) => { sh.uniforms.uNoise = airU.uNoise;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n varying vec3 vWp, vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = position; vWn = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n varying vec3 vWp, vWn; uniform sampler2D uNoise;').replace('#include <map_fragment>', `#include <map_fragment>
       { vec2 h = vec2(vWp.x + vWp.z * 0.7, vWp.y); vec4 a = texture2D(uNoise, h / 41.0 + vWn.xz * 0.13), b = texture2D(uNoise, vec2(h.x / 7.0, h.y / 55.0)), c = texture2D(uNoise, (vWp.xz + vWp.y) / 5.3);
-        diffuseColor.rgb *= 0.66 + 0.68 * a.r; diffuseColor.rgb *= 1.0 - 0.5 * smoothstep(0.52, 0.78, b.g) * (1.0 - vWn.y);
+        diffuseColor.rgb *= mix(1.0, 0.66 + 0.68 * a.r, ${(0.35 + 0.65 * age).toFixed(2)}); diffuseColor.rgb *= 1.0 - ${(0.18 + 0.32 * age).toFixed(2)} * smoothstep(0.52, 0.78, b.g) * (1.0 - vWn.y);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(1.05, 1.05, 0.95), 0.6 * smoothstep(0.5, 0.7, a.b));
-        float moss = smoothstep(0.60, 0.80, c.r * 0.6 + a.g * 0.4 + 0.22 * smoothstep(0.5, 0.9, vWn.y) + 0.12 * smoothstep(5.0, 0.0, vWp.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.055, 0.080, 0.022) * (0.6 + c.g), moss * 0.55); }`); });
+        float moss = smoothstep(0.60, 0.80, c.r * 0.6 + a.g * 0.4 + 0.22 * smoothstep(0.5, 0.9, vWn.y) + 0.12 * smoothstep(5.0, 0.0, vWp.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.055, 0.080, 0.022) * (0.6 + c.g), moss * ${(0.55 * age).toFixed(2)}); }`); });
   return m;
 }
 /** A block whose masonry keeps one size; `taper` leans the walls in. */
@@ -308,7 +329,7 @@ export function jungle(k: CityKit, trees: Planting[], bushes: THREE.Vector4[], h
   const wood = new THREE.MeshStandardMaterial({ color: look.bark, map: bk, normalMap: bumps(bk, 2.6), normalScale: new THREE.Vector2(1.3, 1.3), roughness: 0.9, vertexColors: true });
   const sway = (m: THREE.Material, amp: number) => chainShaderPatch(m, `dry-leaf-${amp}`, (sh) => { sh.uniforms.uT = airU.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n uniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>\n { vec3 a = instanceMatrix[3].xyz; float w = sin(uT * 0.9 + a.x * 0.13 + a.z * 0.17) + 0.4 * sin(uT * 2.7 + a.x + position.x * 1.3); transformed.xz += w * ${amp.toFixed(3)} * (0.4 + abs(position.y)); }`); leafCard(sh); });
   const leafM = new THREE.MeshLambertMaterial({ map: lf, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, emissive: look.street ? 0x9a8a3a : 0x7d8a40, emissiveMap: lf, emissiveIntensity: look.street ? 0.42 : 0.13 }), fernM = new THREE.MeshLambertMaterial({ map: fr, alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true, emissive: 0x8a9a50, emissiveMap: fr, emissiveIntensity: 0.12 }); sway(leafM, 0.05); sway(fernM, 0.03);
-  const trunks = [trunk(r, 0.5), trunk(r, 0.9), trunk(r, 0.3)], canopy = tuft(r, 11, 4.4, 1.15), crown = fern(r), droop = fern(r).scale(1, 0.45, 1), under = tuft(r, 8, 1.5, 0.9), ferns = fern(r), limb = new THREE.CylinderGeometry(0.35, 1, 1, 6, 1, true).translate(0, 0.5, 0); limb.setAttribute('color', new THREE.BufferAttribute(new Float32Array(limb.getAttribute('position').count * 3).fill(0.7), 3));
+  const trunks = [trunk(r, 0.5), trunk(r, 0.9), trunk(r, 0.3)], canopy = tuft(r, 11, 4.4, 1.15), crown = look.street ? fern(r) : palmHead(r), droop = look.street ? fern(r).scale(1, 0.45, 1) : crown, under = tuft(r, 8, 1.5, 0.9), ferns = fern(r), limb = new THREE.CylinderGeometry(0.35, 1, 1, 6, 1, true).translate(0, 0.5, 0); limb.setAttribute('color', new THREE.BufferAttribute(new Float32Array(limb.getAttribute('position').count * 3).fill(0.7), 3));
   type Put = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rot: THREE.Quaternion, sx: number, sy: number) => void;
   const cells = <T>(list: T[], size: number, at: (t: T) => [number, number]) => { const c = new Map<string, T[]>(); for (const t of list) { const [x, z] = at(t), key = `${Math.floor(x / size)},${Math.floor(z / size)}`, l = c.get(key); if (l) l.push(t); else c.set(key, [t]); } return [...c.values()]; };
   const grow = new THREE.Matrix4().makeScale(1.32, 1.2, 1.32);
@@ -316,9 +337,9 @@ export function jungle(k: CityKit, trees: Planting[], bushes: THREE.Vector4[], h
     const near = new THREE.Group(), wide = new THREE.Group(); near.userData = wide.userData = { x: O.x, z: O.z }; const into = (to: THREE.Group, g: THREE.BufferGeometry, m: THREE.Material, at: THREE.Matrix4[]) => { const o = live(new THREE.InstancedMesh(g, m, at.length)); at.forEach((x, i) => { o.setMatrixAt(i, x); const b = 0.72 + ((i * 0.618) % 1) * 0.5; { const pick = look.tints, e = x.elements, t = m === wood ? [1, 1, 1] : pick ? pick[Math.floor(hash(Math.round((e[12] + to.userData.x) / 11), Math.round((e[14] + to.userData.z) / 11)) * pick.length)] : look.tint; o.setColorAt(i, col.setRGB(b * (0.94 + ((i * 0.37) % 1) * 0.2) * t[0], b * t[1], b * (0.8 + ((i * 0.73) % 1) * 0.2) * t[2])); } }); o.computeBoundingSphere(); o.castShadow = to === near && (g === canopy || m === wood); o.receiveShadow = to === near; to.add(o); };
     for (const [g, { m, at }] of lists) { into(near, g, m, at); if (g === ferns || g === under || g === limb) continue; const few = g === canopy ? at.filter((_, i) => i % 2 === 0).map((x) => x.clone().multiply(grow)) : at; if (few.length) into(wide, g, m, few); }
     const lod = new THREE.LOD(); lod.position.copy(O); lod.addLevel(near, 0); lod.addLevel(wide, 230); lod.addLevel(new THREE.Object3D(), far); out.add(lod); };
-  for (const l of cells(trees, 70, (t) => [t.x, t.z])) group(V(l[0].x, 0, l[0].z), 1000, (put) => { for (const { x, z, young, kind = 'broad' } of l) { const y = Math.max(0, height(x, z)), R = young ? 0.09 + r.next() * 0.07 : 0.24 + r.next() ** 2 * 0.5, H = (young ? 4 + r.next() * 6 : 13 + r.next() * 9 + R * 5) * (young ? Math.max(0.7, look.height) : look.height); if (kind === 'palm') { const h = (young ? 7 : 11) + r.next() * 7; put(trunks[2], wood, x, y - 0.2, z, spin(), 0.2 + r.next() * 0.06, h); const n = look.street ? 5 : 3, big = look.street ? 1.25 : 1; for (let j = 0; j < n; j++) put(j < n - 2 ? crown : droop, fernM, x, y + h - 0.5 - j * 0.2, z, spin(), (3.6 + r.next() * 0.9) * big, 3.4 * big * (1 - j * 0.12)); continue; }
+  for (const l of cells(trees, look.street ? 70 : 105, (t) => [t.x, t.z])) group(V(l[0].x, 0, l[0].z), 1000, (put) => { for (const { x, z, young, kind = 'broad' } of l) { const y = Math.max(0, height(x, z)), R = young ? 0.09 + r.next() * 0.07 : 0.24 + r.next() ** 2 * 0.5, H = (young ? 4 + r.next() * 6 : 13 + r.next() * 9 + R * 5) * (young ? Math.max(0.7, look.height) : look.height); if (kind === 'palm') { const h = (young ? 7 : 11) + r.next() * 7; put(trunks[2], wood, x, y - 0.2, z, spin(), 0.2 + r.next() * 0.06, h); if (look.street) { const n = look.street ? 5 : 3, big = look.street ? 1.25 : 1; for (let j = 0; j < n; j++) put(j < n - 2 ? crown : droop, fernM, x, y + h - 0.5 - j * 0.2, z, spin(), (3.6 + r.next() * 0.9) * big, 3.4 * big * (1 - j * 0.12)); } else { const w = 4.3 + r.next() * 0.9; put(crown, fernM, x, y + h - 0.35, z, spin(), w, w); } continue; }
       if (kind === 'pine') { const h = 13 + r.next() * 7, w = 4.2 + r.next() * 1.8; put(trunks[2], wood, x, y - 0.2, z, spin(), 0.34 + r.next() * 0.14, h); for (let j = 0; j < 6; j++) put(limb, wood, x, y + h * (0.72 + 0.03 * j), z, new THREE.Quaternion().setFromAxisAngle(up, j * 1.05 + r.next()).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.95)), 0.13, w * 0.95); for (let j = 0; j < 15; j++) { const a = j * 2.4, d = w * Math.sqrt((j + 0.4) / 15); put(canopy, leafM, x + Math.cos(a) * d, y + h * 0.985 - d * d * 0.035 + r.next() * 0.4, z + Math.sin(a) * d, spin(), 0.62 + r.next() * 0.2, 0.34); } continue; }
-      if (kind === 'cypress') { const h = 9 + r.next() * 6; put(trunks[2], wood, x, y - 0.2, z, spin(), 0.16, h * 0.7); for (let j = 0; j < 9; j++) { const t = j / 8, w = 0.40 * (1 - t) ** 0.6 + 0.1; put(canopy, leafM, x, y + 0.9 + t * (h - 1), z, spin(), w * 0.8, 0.5); } continue; }
+      if (kind === 'cypress') { const h = 9 + r.next() * 6; put(trunks[2], wood, x, y - 0.2, z, spin(), 0.16, h * 0.7); for (let j = 0; j < 15; j++) { const t = j / 14, w = 0.44 * (1 - t) ** 0.55 * (0.72 + 0.28 * Math.min(1, t * 6)) + 0.07; put(canopy, leafM, x, y + 0.7 + t * (h - 1), z, spin(), w, 0.5); } continue; }
       put(trunks[Math.floor(r.next() * 3)], wood, x, y - 0.2, z, spin(), R, H);
       if (!young) for (let j = 0; j < 4; j++) { const e = new THREE.Quaternion().setFromAxisAngle(up, r.next() * 6.283).multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.6 + r.next() * 0.6)), b = R * (0.2 + r.next() * 0.16); put(limb, wood, x, y + H * (0.42 + r.next() * 0.4), z, e, b, 2.6 + R * 5); }
       const m = young ? 4 : 8 + Math.floor(R * 9); for (let j = 0; j < m; j++) { const a = r.next() * 6.283, d = r.next() * (young ? 1.3 : 2.8 + R * 5), q0 = young ? 0.4 + r.next() * 0.35 : 0.7 + r.next() * 0.65; put(canopy, leafM, x + Math.cos(a) * d, y + H * (0.56 + r.next() * 0.46), z + Math.sin(a) * d, spin(), q0, q0); }
@@ -331,7 +352,7 @@ export function jungle(k: CityKit, trees: Planting[], bushes: THREE.Vector4[], h
 export function meadow(k: CityKit, s0: number, s1: number, open: (s: number, side: 1 | -1, lat: number) => boolean, extra: THREE.Vector4[], tone: [number, number, number] = [1, 1, 1]): THREE.Group {
   const r = k.rng, out = new THREE.Group(), half = k.track.def.width / 2; out.name = 'grass';
   const card = (n: number, lo: number, hi: number, bend: number, wide: number, extra: number, root = 1) => {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d', { willReadFrequently: true });
     if (c) for (let i = 0; i < n; i++) {
       const x = 14 + r.next() * 484, h = lo + r.next() ** 1.3 * (hi - lo), b = (r.next() - 0.5) * bend, v = r.next(), back = i / n, w = wide * (0.7 + r.next() * 0.6);
       const f = c.createLinearGradient(0, 256, 0, 256 - h), l = 0.55 + back * 0.55; f.addColorStop(0, `rgb(${22 * root * l},${36 * root * l},${10 * root * l})`); f.addColorStop(0.45, `rgb(${58 * l},${96 * l},${22 * l})`); f.addColorStop(1, v < 0.06 ? `rgb(${172 * l},${156 * l},${92 * l})` : `rgb(${(92 + v * 48) * l},${(140 + v * 40) * l},${(34 + v * 22) * l})`);

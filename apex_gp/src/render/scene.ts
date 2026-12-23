@@ -11,7 +11,9 @@ import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { GradePass, HeatHazePass, MotionBlurPass } from './post/passes';
 import { SHADOW_ONLY_LAYER } from './car/carLod';
 import { venueOf, type SkyTheme } from './track/themes';
-import { skyDome } from './skyDome';
+import { paintDome, skyDome } from './skyDome';
+import { climateAt, mixSky, sunDirection, type ClimateKey } from './climate';
+import { setAir } from './track/realKit';
 
 export type QualityPreset = 'low' | 'medium' | 'high';
 
@@ -144,6 +146,25 @@ let sceneGeneration = 0;
   }
 }
 
+const drawable = (o: THREE.Object3D): o is THREE.Mesh => (o as THREE.Mesh).isMesh || (o as unknown as THREE.Points).isPoints || (o as unknown as THREE.Line).isLine;
+/** Split places into portions of about `limit` bytes of shapes and pictures that have not been counted yet. */
+function portions(places: readonly THREE.Object3D[], limit: number): { place: THREE.Object3D; items: Set<THREE.Object3D> }[] {
+  const seen = new Set<object>(), out: { place: THREE.Object3D; items: Set<THREE.Object3D> }[] = [];
+  const once = (o: object, bytes: number): number => { if (seen.has(o)) return 0; seen.add(o); return bytes; };
+  for (const place of places) {
+    let items = new Set<THREE.Object3D>(), size = 0;
+    place.traverse((o) => {
+      if (!drawable(o)) return;
+      let own = 0; for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) if (a) own += once(a, a.array.byteLength);
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!seen.has(m)) { seen.add(m); for (const v of Object.values(m) as unknown[]) if (v instanceof THREE.Texture) { const im = v.image as { width?: number; height?: number } | null; own += once(v, (im?.width ?? 0) * (im?.height ?? 0) * 5.3); } }
+      if (items.size && size + own > limit) { out.push({ place, items }); items = new Set(); size = 0; }
+      items.add(o); size += own;
+    });
+    if (items.size) out.push({ place, items });
+  }
+  return out;
+}
+
 /**
  * Renderer, sky, lighting and the post-processing chain.
  * Lighting: physical sky shader for the backdrop, an outdoor PMREM environment for reflections
@@ -161,6 +182,11 @@ export class SceneRig {
   readonly sky: THREE.Object3D;
   private readonly theme: SkyTheme;
   private readonly outdoorFog: THREE.Fog;
+  private readonly fill: THREE.HemisphereLight;
+  private readonly climate: ClimateKey[] | undefined;
+  /** Reflection environments along the climate, by key pair and step (made up front, so none is made while driving). */
+  private readonly environments = new Map<string, THREE.Texture>();
+  private climateState = '';
   private readonly sun: THREE.DirectionalLight | null = null;
   private readonly csm: CSM | null = null;
   private readonly csmMaterials = new WeakSet<THREE.Material>();
@@ -196,6 +222,7 @@ export class SceneRig {
    */
   constructor(container: HTMLElement, preset: QualityPreset, overrides: Partial<PresetSpec> = {}, venue = 'monza') {
     const theme = (this.theme = venueOf(venue).sky);
+    this.climate = venueOf(venue).climate;
     this.preset = preset;
     const spec = (this.spec = { ...PRESETS[preset], ...overrides });
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -252,7 +279,9 @@ export class SceneRig {
     // distant stands soften (was 300–2200 m: everything up to 300 m equally crisp).
     this.outdoorFog = new THREE.Fog(theme.haze, theme.fogNear, theme.fogFar);
     this.scene.fog = this.outdoorFog;
-    this.scene.add(new THREE.HemisphereLight(...theme.fill));
+    this.fill = new THREE.HemisphereLight(...theme.fill);
+    this.scene.add(this.fill);
+    this.buildEnvironments();
 
     if (spec.cascades > 0) {
       const csm = new CSM({
@@ -332,8 +361,43 @@ export class SceneRig {
       const old = this.scene.environment;
       this.scene.environment = outdoorEnvironment(renderer, this.sunDir, this.theme);
       old?.dispose();
+      this.buildEnvironments();
+      this.climateState = '';
       this.onContextRestored?.();
     });
+  }
+
+  private steps(i: number, j: number): number {
+    const k = this.climate!;
+    return k[i].sky === k[j].sky ? 0 : k[j].s - k[i].s > 200 ? 3 : 1;
+  }
+  private buildEnvironments(): void {
+    const k = this.climate;
+    if (!k) return;
+    for (const t of this.environments.values()) t.dispose();
+    this.environments.clear();
+    const made = new Map<SkyTheme, THREE.Texture>();
+    const make = (sky: SkyTheme): THREE.Texture => { let t = made.get(sky); if (!t) made.set(sky, (t = outdoorEnvironment(this.renderer, sunDirection(sky), sky))); return t; };
+    k.forEach((a, i) => { const j = (i + 1) % k.length, n = this.steps(i, j); for (let q = 0; q <= n; q++) this.environments.set(`${i}:${q}`, make(mixSky(a.sky, k[j].sky, n ? q / n : 0))); });
+  }
+
+  /** Set the light, sky, haze and reflections for track position `s` (circuits with several climates only). */
+  setPlace(s: number, length: number): void {
+    const k = this.climate;
+    if (!k) return;
+    const { i, j, t } = climateAt(k, s, length), same = k[i].sky === k[j].sky, state = `${i}:${same ? 0 : Math.round(t * 400)}`;
+    if (state === this.climateState) return;
+    this.climateState = state;
+    const e = same ? 0 : THREE.MathUtils.smoothstep(t, 0, 1), sky = mixSky(k[i].sky, k[j].sky, e), n = this.steps(i, j);
+    sunDirection(sky, this.sunDir);
+    paintDome(this.sky as THREE.Mesh, sky, this.sunDir);
+    this.outdoorFog.color.set(sky.haze); this.outdoorFog.near = sky.fogNear; this.outdoorFog.far = sky.fogFar;
+    this.fill.color.set(sky.fill[0]); this.fill.groundColor.set(sky.fill[1]); this.fill.intensity = sky.fill[2];
+    if (this.csm) { this.csm.lightDirection.copy(this.sunDir).negate(); for (const l of this.csm.lights) { l.color.set(sky.sun); l.intensity = sky.sunIntensity; } }
+    if (this.sun) { this.sun.color.set(sky.sun); this.sun.intensity = sky.sunIntensity; this.sun.position.copy(this.sunDir).multiplyScalar(100); }
+    const env = this.environments.get(`${i}:${Math.round(e * n)}`);
+    if (env) this.scene.environment = env;
+    setAir(sky.sun, sky.haze, sky.fogNear, sky.fogFar);
   }
 
   get maxAnisotropy(): number { return this.renderer.capabilities.getMaxAnisotropy(); }
@@ -369,6 +433,46 @@ export class SceneRig {
    * Render one frame. `dt` is the real frame time (for the motion-blur shutter); `car` is the
    * player car root, kept sharp by the motion blur.
    */
+  /** Compile everything in the scene before the first frame, all at once in the driver's own threads; drawn cold, each material would wait for the one before. */
+  async compile(): Promise<void> {
+    if (this.contextLost) return;
+    if (this.csm) this.setupNewMaterials();
+    const r = this.renderer, old = r.getRenderTarget(); r.setRenderTarget(this.sceneTarget ?? this.composer.readBuffer);
+    const done = r.compileAsync(this.scene, this.camera); r.setRenderTarget(old);
+    await Promise.race([done, new Promise((z) => setTimeout(z, 20000))]); // never hold the game back for good
+  }
+
+  private warming: { of: readonly THREE.Object3D[]; left: { place: THREE.Object3D; items: Set<THREE.Object3D> }[]; ready: boolean } | null = null;
+  /** Get scenery that is not in view yet ready, so driving into it does not stall: shaders first (they compile in the
+   *  background), then a portion of one place per call is drawn into a single pixel, which uploads its shapes and pictures.
+   *  Small portions: a whole city in one go is a burst of 80 MB, which stalls the game and strains the browser. */
+  prepare(places: readonly THREE.Object3D[]): void {
+    if (this.contextLost || !places.length) return;
+    if (this.warming?.of !== places) this.warming = null; // another circuit
+    if (this.warming && !this.warming.left.length) return;
+    const r = this.renderer, target = this.sceneTarget ?? this.composer.readBuffer, old = r.getRenderTarget();
+    if (!this.warming) {
+      const w: NonNullable<SceneRig['warming']> = { of: places, left: portions(places, 12e6), ready: false }; this.warming = w;
+      if (this.csm) this.setupNewMaterials();
+      r.setRenderTarget(target); const all = places.map((p) => r.compileAsync(p, this.camera, this.scene)); r.setRenderTarget(old);
+      void Promise.all(all).then(() => { w.ready = true; });
+      return;
+    }
+    if (!this.warming.ready) return;
+    const { place: next, items } = this.warming.left.shift()!, others: [THREE.Object3D, number][] = [], shown = places.map((p) => p.visible), culled: THREE.Object3D[] = [], lods: THREE.LOD[] = [], auto = r.shadowMap.autoUpdate, clear = r.autoClear;
+    places.forEach((p) => { p.visible = p === next; });
+    next.traverse((o) => { if (drawable(o) && !items.has(o)) { others.push([o, o.layers.mask]); o.layers.mask = 0; } if (o instanceof THREE.LOD && o.autoUpdate) { o.autoUpdate = false; o.levels[0].object.visible = true; lods.push(o); } if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    r.shadowMap.autoUpdate = false; r.autoClear = false; r.setRenderTarget(target);
+    target.scissorTest = true; target.scissor.set(0, 0, 1, 1); r.setRenderTarget(target);
+    r.render(this.scene, this.camera);
+    target.scissorTest = false; target.scissor.set(0, 0, target.width, target.height);
+    r.setRenderTarget(old); r.shadowMap.autoUpdate = auto; r.autoClear = clear;
+    for (const [o, mask] of others) o.layers.mask = mask;
+    for (const o of culled) o.frustumCulled = true;
+    for (const o of lods) o.autoUpdate = true;
+    places.forEach((p, i) => { p.visible = shown[i]; });
+  }
+
   render(dt = 1 / 60, car: THREE.Object3D | null = null): void {
     if (this.contextLost) return;
     const t0 = performance.now();
