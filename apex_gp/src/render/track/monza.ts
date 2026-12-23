@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Rng } from '../../sim/math/rng';
 import { createProjection, type TrackModel } from '../../sim/track/trackModel';
 import type { Footprint } from './scenery';
@@ -190,5 +191,32 @@ export function buildMonzaScenery(track: TrackModel, footprints: Footprint[], an
   const g = new THREE.Group();
   g.name = 'monza-scenery';
   g.add(buildBanking(track, aniso, footprints), buildPodium(track), buildTower(track));
-  return g;
+  return mergeByMaterial(g);
+}
+
+/**
+ * Nothing here moves, so parts that look alike are drawn together: about 20 draw calls instead of over
+ * 100, which weak computers feel. The picture is unchanged.
+ */
+function mergeByMaterial(source: THREE.Group): THREE.Group {
+  source.updateMatrixWorld(true);
+  const batches = new Map<string, { first: THREE.Mesh; parts: THREE.BufferGeometry[] }>();
+  source.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const key = `${(o.material as THREE.Material).uuid},${o.castShadow},${o.receiveShadow}`;
+    let batch = batches.get(key);
+    if (!batch) batches.set(key, (batch = { first: o, parts: [] }));
+    batch.parts.push((o.geometry as THREE.BufferGeometry).clone().applyMatrix4(o.matrixWorld));
+  });
+  const out = new THREE.Group();
+  out.name = source.name;
+  for (const { first, parts } of batches.values()) {
+    const geometry = mergeGeometries(parts);
+    if (!geometry) return source; // parts that cannot be joined: draw them one by one, as before
+    const m = new THREE.Mesh(geometry, first.material);
+    m.castShadow = first.castShadow;
+    m.receiveShadow = first.receiveShadow;
+    out.add(m);
+  }
+  return out;
 }
