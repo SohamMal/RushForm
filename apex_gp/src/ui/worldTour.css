@@ -13,6 +13,7 @@
 .wt-plate > *,.wt-move,.wt-drift,.wt-view {position:absolute;inset:0;width:100%;height:100%}
 .wt-sky {scale:1.12;transform-origin:50% 40%}
 .wt-front {scale:1.015;transform-origin:50% 100%}
+.wt-name.over {z-index:1;filter:drop-shadow(0 .3cqw .9cqw #0a0614b3)}
 .wt-plate svg {position:absolute;left:var(--x);top:var(--top);width:min(var(--w),92cqw);height:auto;translate:-50% 0;overflow:visible;fill:var(--ink)}
 .wt-floor {position:absolute;inset:0;background:linear-gradient(0deg,var(--g1),var(--g2) 19%,transparent 34%)}
 /* The old view leaves a little later than the new one arrives, so the ground never thins out. */

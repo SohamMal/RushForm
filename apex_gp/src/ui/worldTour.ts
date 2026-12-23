@@ -9,7 +9,7 @@ import { CITY_NAMES, DOORWAYS } from './worldTourArt';
  * DOM only; the main menu owns it and starts sessions.
  */
 export type TourCity = keyof typeof CITY_NAMES & TrackId;
-interface View { file: string; place: string; /** Top links' colour, where the picture needs another one. */ nav?: string }
+interface View { file: string; place: string; /** Top links' colour, where the picture needs another one. */ nav?: string; /** The name stands in front of this view: something here would hide too much of it. */ over?: true }
 interface City {
   name: string; mood: string;
   /** The name's place in the picture: top, width, centre (% of the picture) and colour. */
@@ -51,10 +51,10 @@ export const TOUR: Record<TourCity, City> = {
     ],
   },
   wonders: {
-    name: 'Wonders', mood: 'All seven in one sunset lap', top: 12.5, width: 84, ink: '#fffaf2', shade: ['#141b2eeb', '#141b2e8c'],
+    name: 'Wonders', mood: 'Seven wonders, seven skies', top: 12.5, width: 84, ink: '#fffaf2', shade: ['#141b2eeb', '#141b2e8c'],
     views: [
       { file: 'wonders', place: 'Taj Mahal' }, { file: 'wonders-colosseum', place: 'Colosseum' }, { file: 'wonders-wall', place: 'Great Wall of China' },
-      { file: 'wonders-petra', place: 'Petra' }, { file: 'wonders-pyramid', place: 'Chichén Itzá' }, { file: 'wonders-machu', place: 'Machu Picchu' },
+      { file: 'wonders-petra', place: 'Petra', over: true }, { file: 'wonders-pyramid', place: 'Chichén Itzá' }, { file: 'wonders-machu', place: 'Machu Picchu' },
       { file: 'wonders-christ', place: 'Christ the Redeemer' },
     ],
   },
@@ -206,7 +206,7 @@ export class WorldTour {
     e.className = 'wt-city';
     e.innerHTML = `<div class="wt-zoom" style="--top:${c.top}%;--w:${c.width}%;--x:${c.centre ?? 50}%;--ink:${c.ink};--g1:${c.shade[0]};--g2:${c.shade[1]}"><div class="wt-plate">
       <div class="wt-sky"><div class="wt-move" data-depth=".25"><div class="wt-drift">${layer('sky')}</div></div></div>
-      <div class="wt-move" data-depth=".6"><svg viewBox="0 0 ${n.w} ${n.h}" role="img" aria-label="${c.name}"><path fill-rule="evenodd" d="${n.d}"/></svg></div>
+      <div class="wt-move wt-name" data-depth=".6"><svg viewBox="0 0 ${n.w} ${n.h}" role="img" aria-label="${c.name}"><path fill-rule="evenodd" d="${n.d}"/></svg></div>
       <div class="wt-front"><div class="wt-move" data-depth="1">${layer('front')}</div></div>
       </div><div class="wt-floor"></div></div>`;
     this.el.prepend(e);
@@ -224,6 +224,7 @@ export class WorldTour {
     const c = TOUR[id], v = c.views[i]!, s = this.scene(id), about = this.el.querySelector('.wt-about')!;
     this.view = i;
     for (const q of ['.wt-sky', '.wt-front']) s.querySelectorAll(`${q} .wt-view`).forEach((e, j) => e.classList.toggle('on', j === i));
+    s.querySelector('.wt-name')!.classList.toggle('over', !!v.over);
     about.querySelector('h1')!.textContent = v.place;
     about.querySelector('p')!.textContent = `${c.mood}, ${Number(trackLengthKm(id)).toFixed(1)} km`;
     this.el.querySelector<HTMLElement>('nav')!.style.color = v.nav ?? c.nav ?? '';
