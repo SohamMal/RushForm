@@ -100,6 +100,8 @@ export class TrackView {
   update(camX: number, camZ: number) { this.terrain.update(camX, camZ); }
   /** Parts of the scenery drawn only from their own stretch of the lap (see countries.ts). */
   readonly places: THREE.Object3D[] = [];
+  /** Scenery to get ready while driving, before it comes into view: the places, or all of Sahyadri (drawn as one piece). */
+  readonly ahead: THREE.Object3D[] = [];
   /** Show the scenery that belongs to track position `s`. */
   setPlace(s: number, length: number) { if (this.places.length) showPlaces(this.places, s, length); }
 
@@ -329,6 +331,7 @@ export class TrackView {
     // Distant woodland ring, 250 m beyond the farthest point of the circuit from its centre.
     if (venue.hillForest) g.add(buildHillForest(this.terrain, venue.hillForest, anisotropy));
     g.traverse((o) => { if (o.userData.place) this.places.push(o); });
+    this.ahead.push(...(this.places.length ? this.places : def.id === 'sahyadri' ? [g] : []));
     if (venue.treeline) g.add(forestSkyline(c.x, c.z, reach + 250, anisotropy, (x, z) => this.terrain.heightAt(x, z)));
   }
 

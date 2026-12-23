@@ -1340,7 +1340,7 @@ async function boot(): Promise<void> {
     }
     if (wet) { car.root.userData.reflect = true; wetCars.push({ x: view.x, y: view.y, yaw: view.yaw, speed: sim.vehicle.speed }); wet.spray.set(wetCars); }
     // Light, weather and scenery follow the camera round the lap (circuits that cross several countries).
-    { const c = rig.camera.position; sim.track.project(c.x, -c.z, cameraAt); rig.setPlace(cameraAt.s, sim.track.length); trackView.setPlace(cameraAt.s, sim.track.length); rig.prepare(trackView.places); }
+    { const c = rig.camera.position; sim.track.project(c.x, -c.z, cameraAt); rig.setPlace(cameraAt.s, sim.track.length); trackView.setPlace(cameraAt.s, sim.track.length); rig.prepare(trackView.ahead); }
     rig.render(paused ? 0 : frameTime, car.root);
     const screen = rig.renderer.domElement;
     if (!TOUCH) nameTags.update(modal.visible || mainMenu.visible || mode !== 'race' ? null : race, rig.camera,
